@@ -51,6 +51,107 @@ from _skimage2.feature.blob import _prune_blobs
 print("scikit-image", ski.__version__)
 ```
 
+The fixed box route of `on_hessian_det_approx.md` is on the `surf-fixes`
+branch of scikit-image. To time it beside the released code in one
+environment, the next cells fetch its Pythran source at a fixed commit, by
+hash, and compile it once, with the C++ flags that scikit-image's build uses.
+The released source is compiled the same way, and its output and time are
+checked against the installed module, so that the two compiled versions are
+comparable.
+
+```{code-cell} ipython3
+# Comparator: the box route of the surf-fixes branch, compiled from source.
+import ast
+import importlib.util
+import os
+import subprocess
+import sys
+import sysconfig
+
+import pooch
+
+SURF_FIXES = ("https://raw.githubusercontent.com/matthew-brett/scikit-image/"
+              "dffbec96b9a93307b313c6fbd432b51aceef2a02/src/_skimage2/feature/")
+RELEASED = ("https://raw.githubusercontent.com/scikit-image/scikit-image/"
+            "8dd4c63927588c324d4d2c87c4b3f127e08c449e/src/_skimage2/feature/")
+
+
+def compiled_pythran(url, sha256, name):
+    """Fetch a Pythran source by hash, compile it once, and import it."""
+    module_name = f"{name}_{sha256[:8]}"
+    source = pooch.retrieve(url, known_hash=f"sha256:{sha256}", fname=f"{module_name}.py")
+    library = os.path.join(os.path.dirname(source),
+                           module_name + sysconfig.get_config_var("EXT_SUFFIX"))
+    if not os.path.exists(library):
+        subprocess.run([sys.executable, "-m", "pythran.run", "-O3", "-DNDEBUG",
+                        "-DPYTHRAN_BLAS_NONE", source, "-o", library],
+                       check=True, capture_output=True)
+    spec = importlib.util.spec_from_file_location(module_name, library)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FIXED_DET = compiled_pythran(
+    SURF_FIXES + "_hessian_det_appx_pythran.py",
+    "9c151e192f48378494b432cd6ef26c27e14216469466ac05ce151c71147c6b58", "fixed_det")
+RELEASED_DET = compiled_pythran(
+    RELEASED + "_hessian_det_appx_pythran.py",
+    "e149cefecb6694b356d9080f9c3851d6d81a4c4a7e786af479ddbf250c42bf59", "released_det")
+```
+
+`blob_doh` of the branch is its own source, run in the namespace of the
+installed `blob` module, with the compiled fixed filters in place of the
+released ones:
+
+```{code-cell} ipython3
+import _skimage2.feature.blob as blob_module
+from _skimage2.feature._hessian_det_appx import _hessian_matrix_det as installed_det
+
+FIXED_BLOB_SOURCE = open(pooch.retrieve(
+    SURF_FIXES + "blob.py",
+    known_hash="sha256:9bc76bd8de30c595e376d481602aa1d8a4eb079bb28a990fda927967de49d417",
+    fname="fixed_blob_9bc76bd8.py")).read()
+fixed_namespace = dict(vars(blob_module))
+fixed_namespace.update(_hessian_matrix_det=FIXED_DET._hessian_matrix_det,
+                       _surf_lobe=FIXED_DET._surf_lobe)
+blob_doh_node = next(node for node in ast.parse(FIXED_BLOB_SOURCE).body
+                     if isinstance(node, ast.FunctionDef) and node.name == "blob_doh")
+exec(compile(ast.Module([blob_doh_node], []), "surf-fixes blob.py", "exec"),
+     fixed_namespace)
+blob_doh_fixed = fixed_namespace["blob_doh"]
+```
+
+Three checks. The released source, compiled here, gives the installed
+output. The fixed `blob_doh` gives the output that its own docstring
+example records, on `coins`. And the two compiled released modules take the
+same time:
+
+```{code-cell} ipython3
+import timeit
+
+camera_integral = ski.transform.integral_image(ski.util.img_as_float(ski.data.camera()))
+print("released, compiled here == installed:",
+      np.array_equal(RELEASED_DET._hessian_matrix_det(camera_integral, 3.0),
+                     installed_det(camera_integral, 3.0)))
+
+doc = ast.get_docstring(blob_doh_node)
+example = doc[doc.index(">>> feature.blob_doh(img)"):].split("\n", 1)[1].split("\n\n")[0]
+expected = eval(example.strip(), {"array": np.array})
+print("fixed blob_doh on coins equals its docstring example:",
+      np.allclose(blob_doh_fixed(ski.data.coins()), expected))
+
+
+def plane_ms(func):
+    """Best time of `func(camera_integral, 3.0)`, in milliseconds."""
+    return min(timeit.repeat(lambda: func(camera_integral, 3.0), number=3, repeat=5)) / 3 * 1e3
+
+
+print(f"one plane on camera, ms: installed {plane_ms(installed_det):.2f}, "
+      f"released compiled here {plane_ms(RELEASED_DET._hessian_matrix_det):.2f}, "
+      f"fixed {plane_ms(FIXED_DET._hessian_matrix_det):.2f}")
+```
+
 ```{code-cell} ipython3
 # Categorical slots 1-4 of the default palette. validate_palette.js, light
 # mode: all checks pass; worst adjacent CVD ΔE 11.8; contrast WARN for slots
@@ -566,7 +667,8 @@ images = {"coins (303 × 384)": ski.util.img_as_float(ski.data.coins()),
 rows = []
 for name, image in images.items():
     row = {"image": name,
-           "box, current": best_time(lambda: blob_doh(image))}
+           "box, current": best_time(lambda: blob_doh(image)),
+           "box, surf-fixes": best_time(lambda: blob_doh_fixed(image))}
     for route, make in (("FD", lambda: fd_planes(image, DEFAULT_SIGMAS)),
                         ("FD cascade", lambda: fd_planes(image, DEFAULT_SIGMAS, True)),
                         ("hybrid", lambda: hybrid_planes(image, DEFAULT_SIGMAS)),
@@ -577,16 +679,21 @@ for name, image in images.items():
     rows.append(row)
 detector_times = pd.DataFrame(rows)
 show_table(detector_times, floatfmt=".0f")
-ratios = detector_times.set_index("image").div(
-    detector_times.set_index("image")["box, current"], axis=0)
-show_table(ratios.reset_index(), floatfmt=".2f")
+for baseline in ("box, current", "box, surf-fixes"):
+    ratios = detector_times.set_index("image").div(
+        detector_times.set_index("image")[baseline], axis=0)
+    print(f"times over {baseline}:")
+    show_table(ratios.reset_index(), floatfmt=".2f")
 ```
 
-The first table is in milliseconds; the second divides each time by the
-current box time. The FD detector costs 3.2 to 3.4 times the current box
-detector, the cascade about 2 times, and the hybrid a little more than FD.
-The hybrid cascade costs about 2.1 to 2.2 times, a little more than the
-cascade. `blob_log` costs 8 to 10 times. Where the time goes, for FD on `camera`:
+The first table is in milliseconds; the other two divide each time by the
+released box detector and by the fixed one. With these 10 default scales the
+fixed `blob_doh` costs 1.11 to 1.15 times the released one: each plane costs
+more, and it computes one plane per `sigma`. Over the released box detector,
+FD costs 3.3 to 3.4 times, the cascade about 2 times, and the hybrid a
+little more than FD; the hybrid cascade costs 2.2 times, a little more than
+the cascade, and `blob_log` 8 to 10 times. Over the fixed box detector, each
+ratio is about a tenth lower: the hybrid cascade costs 1.9 to 2.0 times. Where the time goes, for FD on `camera`:
 
 ```{code-cell} ipython3
 fd_cube = fd_planes(camera, DEFAULT_SIGMAS)
@@ -902,6 +1009,12 @@ photos = {"coins": ski.util.img_as_float(ski.data.coins()), "camera": camera}
 box_times = {name: best_time(lambda: blob_doh(photo, BOX_SIGMAS[0], BOX_SIGMAS[-1],
                                               len(BOX_SIGMAS), log_scale=True))
              for name, photo in photos.items()}
+fixed_box_times = {name: best_time(lambda: blob_doh_fixed(
+                       photo, BOX_SIGMAS[0], BOX_SIGMAS[-1], len(BOX_SIGMAS), log_scale=True))
+                   for name, photo in photos.items()}
+print("blob_doh at these scales, ms:",
+      {name: (round(box_times[name], 1), round(fixed_box_times[name], 1))
+       for name in photos}, "(released, surf-fixes)")
 rows = []
 for switch in (0, 2, 3, 4, 5, 8, 20):
     row = {"switch": str(switch),
@@ -913,9 +1026,11 @@ for switch in (0, 2, 3, 4, 5, 8, 20):
         row[f"matched / gold, {name}"] = len(g) / len(gold)
         row[f"matched / found, {name}"] = len(g) / len(blobs)
     for name, photo in photos.items():
-        row[f"time / box, {name}"] = best_time(lambda: detect(
+        elapsed = best_time(lambda: detect(
             hybrid_cascade_planes(photo, GOLD_SIGMAS, switch), GOLD_SIGMAS,
-            GOLD_THRESHOLD), repeats=1) / box_times[name]
+            GOLD_THRESHOLD), repeats=1)
+        row[f"time / box, {name}"] = elapsed / box_times[name]
+        row[f"time / fixed box, {name}"] = elapsed / fixed_box_times[name]
     rows.append(row)
 switch_scan = pd.DataFrame(rows)
 show_table(switch_scan, floatfmt=".2f")
@@ -924,8 +1039,12 @@ show_table(switch_scan, floatfmt=".2f")
 The match rises steeply up to a switch of 3 or 4 and slowly after it: from
 two thirds at switch 0 to 96% and 99% at 4, and to 99% on both images at 5.
 GD alone gives 100%. The time rises with each scale moved to GD, from about
-1.6 times `blob_doh` at switch 0, to about 2.4 at 4, 2.8 at 5, about 4 at
-8, and 6.7 to 7.1 for GD alone. Each time here is from one run, so it is
+1.6 times the released `blob_doh` at switch 0, to about 2.4 to 2.6 at 4, 2.7
+to 2.8 at 5, about 3.7 at 8, and 6.6 to 7.1 for GD alone. At these 11 scales the
+fixed `blob_doh` is faster than the released one, because several scales
+share an odd lobe and it computes each lobe once, so each ratio over the
+fixed box detector is about a tenth higher: 1.8 at switch 0, 2.7 to 2.8 at
+4. Each time here is from one run, so it is
 less exact than the times of §6. Every switch keeps 94% or more of its blobs
 on gold blobs. The best trade-off on this corpus is a switch of 4 or 5;
 above 5 the time grows faster than the match.
@@ -934,6 +1053,384 @@ These times are higher than those of §6 at the same switch, because these
 11 scales are spaced by a constant factor, so more of them are small: at
 switch 4, five of the 11 go to GD, against one of the 10 default scales of
 §6.
+
+(sec-variance-matched)=
+### 7.5 The crossover at the switch, and variance-matched FD
+
+At the switch the response changes from GD, which is exact, to FD, which is
+low (§7.1). The first cell measures the step on Gaussian blobs, at the scale
+where each blob peaks:
+
+```{code-cell} ipython3
+n_blob = 161
+rb, cb = np.indices((n_blob, n_blob)) - n_blob // 2
+centre = (n_blob // 2, n_blob // 2)
+
+
+def gaussian_blob(width):
+    """Gaussian blob of unit peak, at the centre of the frame."""
+    return np.exp(-(rb**2 + cb**2) / (2 * width**2))
+
+
+show_table(pd.DataFrame([
+    {"sigma = width": s,
+     "GD": gd_plane(gaussian_blob(s), s)[centre],
+     "FD / GD": fd_plane(gaussian_blob(s), s)[centre] / gd_plane(gaussian_blob(s), s)[centre]}
+    for s in (2, 3, 4, 6, 12)]), floatfmt=".4f")
+```
+
+GD gives $1/16$ at every scale; FD is 6% low at `sigma` 4. A step down at
+the switch can move the chosen scale of a blob whose scale is just above the
+switch to the last GD scale, and it can make two maxima across scale. Scan
+blob widths around a switch of 4, on a grid of `sigma` in steps of 0.25, and
+record the scale of the largest response at the blob centre and the number
+of local maxima across scale:
+
+```{code-cell} ipython3
+SCAN = np.round(np.arange(1.0, 14.01, 0.25), 2)
+
+
+def scale_choice(responses):
+    """(sigma of the largest response, number of local maxima across sigma)."""
+    responses = np.asarray(responses)
+    maxima = int(np.sum(np.diff(np.sign(np.diff(responses))) < 0))
+    return float(SCAN[int(np.argmax(responses))]), maxima
+
+
+def fd_vm_plane(image, sigma, d=0.5):
+    """`fd_plane` with the smoothing variance reduced by `d` (see below)."""
+    return fd_from_smoothed(
+        ndi.gaussian_filter(image, np.sqrt(sigma**2 - d), mode="nearest"), sigma)
+
+
+rows = []
+for width in (3.5, 4.0, 4.25, 4.5, 5.0):
+    image = gaussian_blob(width)
+    gd = [gd_plane(image, s)[centre] for s in SCAN]
+    fd = [fd_plane(image, s)[centre] for s in SCAN]
+    fd_vm = [fd_vm_plane(image, s)[centre] for s in SCAN]
+    rows.append({"width": width,
+                 "GD": scale_choice(gd),
+                 "hybrid, switch 4": scale_choice(
+                     [g if s < 4 else f for s, g, f in zip(SCAN, gd, fd)]),
+                 "hybrid, variance-matched FD": scale_choice(
+                     [g if s < 4 else f for s, g, f in zip(SCAN, gd, fd_vm)])})
+show_table(pd.DataFrame(rows))
+```
+
+Each cell is (chosen `sigma`, number of maxima). GD chooses the width of the
+blob, with one maximum. The hybrid chooses 3.75, the last GD scale, for
+blobs of width 4 and 4.25, and gives two maxima for widths 4.25 and 4.5.
+
+#### Where the FD error comes from
+
+`np.gradient` applied twice is the second difference $[1, 0, -2, 0, 1]/4$.
+Its frequency response is $-\sin^2 \omega$, where the second derivative has
+$-\omega^2$. The ratio is
+
+$$
+\left(\frac{\sin \omega}{\omega}\right)^2 = 1 - \frac{\omega^2}{3} + \dots
+\approx e^{-\omega^2 v / 2}, \qquad v = \frac{2}{3},
+$$
+
+so, to first order, the FD $H_{rr}$ is the exact $H_{rr}$ after extra
+Gaussian smoothing of variance $v$ along $r$ only.
+
+At the centre of a Gaussian blob of width $w$, smoothed to variances
+$s_r^2$ along $r$ and $s_c^2$ along $c$,
+
+$$
+H_{rr} = -\frac{w^2}{s_r^3\, s_c}.
+$$
+
+The exact value has $s_r^2 = s_c^2 = S^2 = w^2 + \sigma^2$. FD, with the
+image smoothed to variance $\sigma^2 - d$ instead of $\sigma^2$, has
+$s_r^2 = S^2 - d + v$ and $s_c^2 = S^2 - d$. To first order in $1/S^2$,
+
+$$
+\frac{H_{rr}^{\text{FD}}}{H_{rr}} = 1 + \frac{\tfrac{3}{2}(d - v) + \tfrac{1}{2} d}{S^2}
+= 1 + \frac{2d - \tfrac{3}{2} v}{S^2},
+$$
+
+which is 1 when $d = \tfrac{3}{4} v = \tfrac{1}{2}$. The extra blur is along
+one axis; $H_{rr}$ depends on that axis with weight $3/2$ and on the other,
+through the amplitude, with weight $1/2$. A reduction of the isotropic
+smoothing acts on both, so it removes only $3/4$ of $v$. With $d = 0$ the
+determinant, the product of two such factors, is $1 - 2/S^2$ of the exact
+value. In $N$ dimensions the other axes add $(N - 1)/2$, so
+$d = 3v / (N + 2) = 2 / (N + 2)$: $2/5$ in 3-D.
+
+*Variance-matched FD* smooths to variance $\sigma^2 - 1/2$ and keeps the
+normalisation $\sigma^4$. In a cascade only the first step changes, because
+every scale's target variance moves by the same $d$.
+
+#### Tests of the derivation
+
+Three predictions. Without the correction, the determinant at a blob centre
+is about $1 - 2/S^2$ of the exact value; with $d = 1/2$ the error falls as
+$1/S^4$. `truncate=8` removes the variance that scipy's kernel, truncated at
+$4\sigma$ by default, loses:
+
+```{code-cell} ipython3
+def fd_det_centre(image, sigma, d, truncate=4.0):
+    """sigma^4 det H at the centre, by FD after smoothing to sigma^2 - d."""
+    smoothed = ndi.gaussian_filter(image, np.sqrt(sigma**2 - d), mode="nearest",
+                                   truncate=truncate)
+    return fd_from_smoothed(smoothed, sigma)[centre]
+
+
+rows = []
+for s in (1.5, 2, 3, 4, 6, 12):
+    image, S2 = gaussian_blob(s), 2 * s**2
+    exact = s**4 * (s**2 / S2) ** 2 / S2**2
+    corrected = fd_det_centre(image, s, 0.5) / exact - 1
+    rows.append({"sigma = width": s,
+                 "d = 0": fd_det_centre(image, s, 0) / exact,
+                 "1 - 2 / S^2": 1 - 2 / S2,
+                 "d = 1/2, error": corrected,
+                 "error x S^4": corrected * S2**2,
+                 "d = 1/2, truncate 8, error": fd_det_centre(image, s, 0.5, 8.0) / exact - 1})
+show_table(pd.DataFrame(rows), floatfmt=".3g")
+```
+
+Uncorrected FD approaches $1 - 2/S^2$ as `sigma` grows. With $d = 1/2$,
+error × $S^4$ is near −0.15 from `sigma` 1.5 to 3, so the error falls as
+$1/S^4$. From `sigma` 6 a small positive error remains with the default
+truncation; with `truncate=8` it goes, so it comes from the truncated
+kernel.
+
+In 3-D the best $d$ is $2/5$, not $1/2$:
+
+```{code-cell} ipython3
+m = 61
+zz, yy, xx = np.indices((m, m, m)) - m // 2
+k = m // 2
+rows = []
+for s in (2.0, 3.0):
+    volume, S2 = np.exp(-(xx**2 + yy**2 + zz**2) / (2 * s**2)), 2 * s**2
+    exact = (-((s**2 / S2) ** 1.5) / S2) ** 3      # off-diagonals are zero at the centre
+    row = {"sigma = width": s}
+    for d in (0, 1 / 3, 2 / 5, 1 / 2, 2 / 3):
+        smoothed = ndi.gaussian_filter(volume, np.sqrt(s**2 - d), mode="nearest")
+        diagonal = [np.gradient(np.gradient(smoothed, axis=a), axis=a)[k, k, k]
+                    for a in range(3)]
+        row[f"d = {d:.3g}"] = np.prod(diagonal) / exact - 1
+    rows.append(row)
+show_table(pd.DataFrame(rows), floatfmt="+.4f")
+```
+
+The derivation covers a round blob, where $H_{rc} = 0$ at the centre. Blobs
+that are elongated, and turned so that $H_{rc} \ne 0$, test the rest. The
+exact determinant at the centre comes from the covariance $C$ of the smoothed
+blob: the Hessian there is $-a\, C^{-1}$, with peak $a$:
+
+```{code-cell} ipython3
+def elongated_blob(width_r, width_c, angle):
+    """Gaussian blob of unit peak with axes of these widths, turned by `angle`."""
+    u = np.cos(angle) * rb + np.sin(angle) * cb
+    v = -np.sin(angle) * rb + np.cos(angle) * cb
+    return np.exp(-(u**2 / (2 * width_r**2) + v**2 / (2 * width_c**2)))
+
+
+def elongated_exact(width_r, width_c, angle, sigma):
+    """sigma^4 det H at the centre of the smoothed elongated blob."""
+    R = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    C = R @ np.diag([width_r**2, width_c**2]) @ R.T + sigma**2 * np.eye(2)
+    peak = width_r * width_c / np.sqrt(np.linalg.det(C))
+    return sigma**4 * np.linalg.det(-peak * np.linalg.inv(C))
+
+
+rows = []
+for width_r, width_c, angle in ((3, 3, 0), (3, 6, 0), (3, 9, 0), (3, 6, 45), (3, 9, 45)):
+    image = elongated_blob(width_r, width_c, np.radians(angle))
+    exact = elongated_exact(width_r, width_c, np.radians(angle), 3.0)
+    rows.append({"widths": (width_r, width_c), "angle": angle,
+                 "d = 0": fd_det_centre(image, 3.0, 0) / exact - 1,
+                 "d = 1/2": fd_det_centre(image, 3.0, 0.5) / exact - 1})
+show_table(pd.DataFrame(rows), floatfmt="+.4f")
+```
+
+At `sigma` 3, $d = 1/2$ removes the error at the centre for every shape and
+angle tested, although the derivation does not cover the elongated cases.
+
+#### On the gold standard
+
+The variance-matched hybrid cascade, against the plain one, on the scales and
+gold blobs of §7.3. First $d$ itself, with FD alone (switch 0) and with GD
+below `sigma` 2. Each cell is matched / gold and matched / found:
+
+```{code-cell} ipython3
+def fd_vm_planes(image, sigmas, d=0.5):
+    """Cascade FD that smooths each scale to variance sigma^2 - d."""
+    planes, smoothed, previous = [], image, 0.0
+    for sigma in sigmas:
+        target = sigma**2 - d
+        smoothed = ndi.gaussian_filter(smoothed, np.sqrt(target - previous), mode="nearest")
+        previous = target
+        planes.append(fd_from_smoothed(smoothed, sigma))
+    return np.stack(planes, axis=-1)
+
+
+def hybrid_vm_planes(image, sigmas, switch=2, d=0.5):
+    """GD below `switch`; variance-matched cascade FD at and above it."""
+    small = [s for s in sigmas if s < switch]
+    large = [s for s in sigmas if s >= switch]
+    planes = [gd_plane(image, s) for s in small]
+    if large:
+        planes += list(np.moveaxis(fd_vm_planes(image, large, d), -1, 0))
+    return np.stack(planes, axis=-1)
+
+
+def gold_score(cube, gold):
+    """'matched / gold, matched / found' for the blobs of `cube`."""
+    blobs = detect(cube, GOLD_SIGMAS, GOLD_THRESHOLD)
+    g, f = match(gold, blobs)
+    return f"{len(g) / len(gold):.2f}, {len(g) / len(blobs):.2f}"
+
+
+rows = []
+for switch in (0, 2):
+    for d in (0.0, 0.4, 0.5, 0.6, 0.7):
+        rows.append({"switch": switch, "d": d, **{
+            name: gold_score(hybrid_vm_planes(image, GOLD_SIGMAS, switch, d), gold)
+            for name, (image, gold) in canvases.items()}})
+show_table(pd.DataFrame(rows))
+```
+
+A larger $d$ raises the response at small scales above the exact value, so
+more peaks pass the threshold: the match rises and the fraction of found
+blobs that are gold falls. With FD alone, $d = 1/2$ is where the two balance.
+With GD below `sigma` 2, the result is flat from 0.4 to 0.6.
+
+Then the switch scan of §7.4, plain and variance-matched, with the time over
+`blob_doh` at the same scales:
+
+```{code-cell} ipython3
+rows = []
+for switch in (0, 2, 3, 4):
+    for label, make in (("plain", hybrid_cascade_planes), ("variance-matched", hybrid_vm_planes)):
+        row = {"switch": switch, "FD": label}
+        for name, (image, gold) in canvases.items():
+            row[name] = gold_score(make(image, GOLD_SIGMAS, switch), gold)
+        for name, photo in photos.items():
+            elapsed = best_time(lambda: detect(
+                make(photo, GOLD_SIGMAS, switch), GOLD_SIGMAS, GOLD_THRESHOLD), repeats=1)
+            row[f"time / box, {name}"] = elapsed / box_times[name]
+            row[f"time / fixed box, {name}"] = elapsed / fixed_box_times[name]
+        rows.append(row)
+show_table(pd.DataFrame(rows), floatfmt=".2f")
+```
+
+At switches 2 to 4 the two forms take the same time, within the noise of one
+run; at switch 0 the variance-matched detector takes 2% to 6% longer. With FD
+alone it finds about as many gold blobs as the plain hybrid with a switch of
+4, at close to the time of the FD cascade. With GD below
+`sigma` 2 or 3 it finds 97% to 100% on both photographs. GD is then needed
+only at the smallest scales, where the first-order correction is least exact
+(−0.8% at `sigma` 1.5, in the first table of this subsection). Because GD and
+variance-matched FD agree to that level from `sigma` 2 on, the step of the
+response at a switch there is small, and the scale bias and double maxima of
+the first scan do not arise:
+
+```{code-cell} ipython3
+rows = []
+for width in (1.5, 1.75, 2.0, 2.25, 2.5, 3.0):
+    image = gaussian_blob(width)
+    gd = [gd_plane(image, s)[centre] for s in SCAN]
+    fd_vm = [fd_vm_plane(image, s)[centre] for s in SCAN]
+    rows.append({"width": width, "GD": scale_choice(gd),
+                 "hybrid, switch 2, variance-matched FD": scale_choice(
+                     [g if s < 2 else f for s, g, f in zip(SCAN, gd, fd_vm)])})
+show_table(pd.DataFrame(rows))
+```
+
+#### The other tests, for the variance-matched route
+
+The variance-matched hybrid cascade with GD below `sigma` 2, on the tests of
+§5, §7.1 and §7.2, beside the box route of `surf-fixes` (`blob_doh_fixed`,
+compiled in §1). First the 12 disks of §5, with the `sigma` and thresholds
+of §5; the radius is $\sqrt{2}\,\sigma$ for the Gaussian route and `sigma`
+for the box route:
+
+```{code-cell} ipython3
+disk_routes = {
+    "box, surf-fixes": (blob_doh_fixed(disks, 2, 40, 40, threshold=0.005), 1.0),
+    "variance-matched hybrid": (detect(hybrid_vm_planes(disks, SIGMAS), SIGMAS, 0.005),
+                                np.sqrt(2)),
+}
+rows = []
+for route, (blobs, radius_factor) in disk_routes.items():
+    offsets, errors = [], []
+    for (r0, c0), radius in zip(DISK_CENTRES, DISK_RADII):
+        b = blobs[np.argmin(np.hypot(blobs[:, 0] - r0, blobs[:, 1] - c0))]
+        offsets.append(np.hypot(b[0] - r0, b[1] - c0))
+        errors.append(radius_factor * b[2] / radius - 1)
+    rows.append({"route": route, "blobs found": len(blobs),
+                 "largest offset": max(offsets),
+                 "smallest radius error": min(errors), "largest radius error": max(errors)})
+show_table(pd.DataFrame(rows), floatfmt=".3g")
+```
+
+Then the peak response at the centre of Gaussian blobs over their best
+`sigma`, as in §7.1. With a switch of 2, every scale below 2 goes to GD, so
+the variance-matched FD never needs $\sigma^2 < 1/2$:
+
+```{code-cell} ipython3
+rows = []
+n_blob = 201
+rb, cb = np.indices((n_blob, n_blob)) - n_blob // 2
+centre = (n_blob // 2, n_blob // 2)
+for width in (1.5, 2, 3, 4, 6, 8, 12):
+    image = np.exp(-(rb**2 + cb**2) / (2 * width**2))
+    grid = np.arange(0.5, 2.5 * width + 0.01, 0.05 * width)
+    integral = ski.transform.integral_image(image)
+    rows.append({
+        "width": width,
+        "box, surf-fixes": max(FIXED_DET._hessian_matrix_det(integral, float(L))[centre]
+                               for L in range(1, int(4 * width) + 4, 2)),
+        "variance-matched hybrid": hybrid_vm_planes(image, grid)[centre].max()})
+vm_peaks = pd.DataFrame(rows)
+show_table(vm_peaks, floatfmt=".4f")
+show_table((vm_peaks.drop(columns="width").max() / vm_peaks.drop(columns="width").min() - 1)
+           .rename("largest / smallest - 1").reset_index(), floatfmt=".3f")
+```
+
+Then the edges and lines of §7.2, at `sigma` 7, with the box route at the
+lobe nearest to $\sqrt{2} \times 7$:
+
+```{code-cell} ipython3
+rows = []
+for name, func in (
+        ("box, surf-fixes",
+         lambda im: FIXED_DET._hessian_matrix_det(ski.transform.integral_image(im),
+                                                  7 * np.sqrt(2))),
+        ("variance-matched FD", lambda im: fd_vm_plane(im, 7))):
+    reference = np.abs(func(disk_10)[near_centre]).max()
+    rows.append({"operator": name,
+                 **{f"{shape} / disk": np.abs(func(image)[inside]).max() / reference
+                    for shape, image in (("edge", edge), ("line", line),
+                                         ("diagonal edge", diagonal_edge),
+                                         ("diagonal line", diagonal_line),
+                                         ("constant", constant))}})
+show_table(pd.DataFrame(rows), floatfmt=".2g")
+```
+
+On these tests the variance-matched route does as well as GD and FD:
+
+* on the disks it finds all 12, with every centre exact and radii within
+  −5% to +4%, the range of the other Gaussian routes in §5; the box route of
+  `surf-fixes` also puts every centre exactly, and reports radii 3% to 40%
+  too large;
+* its peak response is $1/16$ at every width, a spread of 0.2%, against 16%
+  for the box route;
+* it gives zero for edges, lines and a constant image in every direction
+  tested; the box route gives zero along the axes and 8% of the disk response
+  along the diagonal.
+
+So the box route of `surf-fixes` corrects the position of the box filters,
+but not their approximation of the Gaussian determinant: its radius error,
+its response spread and its diagonal response are those of the fixed layout
+in §5, §7.1 and §7.2.
 
 ## 8. Comparators
 
@@ -963,6 +1460,13 @@ The measurements support a Gaussian route for `blob_doh`:
   cost of the cascade (§6, §7.3). §7.4 gives the cost and the accuracy of
   each switch point. Its first FD scale is smoothed directly, so the narrow
   steps of the cascade start only above the switch.
+* **Variance-matched FD** smooths each scale to variance $\sigma^2 - 1/2$
+  instead of $\sigma^2$ (§7.5). It cancels, to first order, the extra blur
+  of the `np.gradient` differences, so FD agrees with GD to 0.25% from
+  `sigma` 2 on, at no extra cost in the planes. With it, FD alone finds
+  about as many gold blobs as the plain hybrid with a switch of 4, and GD is
+  needed only below `sigma` 2 or 3. The constant is $2 / (N + 2)$ in $N$
+  dimensions, not a tuning parameter.
 * A **pyramid**, which smooths and then halves the image at each octave, would
   make the cost of the large scales close to flat. It needs care with
   resampling and with coordinates, and is not tested here.
@@ -1000,23 +1504,35 @@ Either way, the box route needs the fixes of `on_hessian_det_approx.md`.
 * **Do not call a Gaussian `blob_doh` "a slower `blob_log`".** The
   determinant does not respond to edges and lines; the Laplacian does (§7.2).
   On fitted photographs the two find mostly different blobs (§7.3).
-* **Do not use FD alone at small `sigma`.** At the threshold of the exact
-  detector it misses a third of the gold blobs, nearly all small (§7.3).
+* **Do not use FD alone at small `sigma` without variance matching.** At the
+  threshold of the exact detector it misses a third of the gold blobs, nearly
+  all small (§7.3).
+* **Do not switch from GD to plain FD where FD is still low.** At a switch of
+  4 the response steps down by 6%, which moves the scale of blobs just above
+  the switch to the last GD scale and gives some blobs two maxima across
+  scale (§7.5).
+* **Do not take $d = 2/3$ from the second difference alone.** It
+  over-corrects: the amplitude of the blob also depends on the smoothing
+  (§7.5).
 
 ## 12. Summary
 
-| route | largest centre offset (px) | radius error on 12 disks | spread of peak response, Gaussian blobs | edge and line response / disk | gold blobs matched, fitted photos | time, × current box |
-| --- | --- | --- | --- | --- | --- | --- |
-| box, current | 1.4 | +4% to +57% | 16% | 0.02 to 0.14; 0.04 for a constant | 25% to 36%, same count | 1 |
-| box, fixed | 0 | +3% to +40% | 16% | 0 on axes, 0.08 diagonal | 27% to 60%, same count | 1.0 (NumPy, beside the current layout) |
-| FD | 0 | −5% to +4% | 49% | 0 | 66% to 69% | 3.2 to 3.4 |
-| FD cascade | 0 | −5% to +4% | 91% with steps from 0.28 | 0 | 66% to 69% | 2.1 |
-| hybrid (GD below `sigma` 4) | 0 | −5% to +4% | 2.9% | 0 (GD and FD rows) | 96% to 99% | 3.2 to 3.4 |
-| hybrid cascade (GD below `sigma` 4) | 0 | −5% to +4% | 2.9% | 0 (GD and FD rows) | 96% to 99% | 2.1 to 2.2 |
-| `blob_log` | 0 | −5% to +4% | 4.2% | 0.23 to 0.34 | 21% to 50%, same count; another detector | 8.6 to 9.9 |
+| route | largest centre offset (px) | radius error on 12 disks | spread of peak response, Gaussian blobs | edge and line response / disk | gold blobs matched, fitted photos | time, × released box | time, × fixed box |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| box, released | 1.4 | +4% to +57% | 16% | 0.02 to 0.14; 0.04 for a constant | 25% to 36%, same count | 1 | 0.87 to 0.90 |
+| box, fixed (`surf-fixes`) | 0 | +3% to +40% | 16% | 0 on axes, 0.08 diagonal | 27% to 60%, same count | 1.11 to 1.15 | 1 |
+| FD | 0 | −5% to +4% | 49% | 0 | 66% to 69% | 3.3 to 3.4 | 2.8 to 3.0 |
+| FD cascade | 0 | −5% to +4% | 91% with steps from 0.28 | 0 | 66% to 69% | 2.1 | 1.8 |
+| hybrid (GD below `sigma` 4) | 0 | −5% to +4% | 2.9% | 0 (GD and FD rows) | 96% to 99% | 3.4 | 2.9 to 3.1 |
+| hybrid cascade (GD below `sigma` 4) | 0 | −5% to +4% | 2.9% | 0 (GD and FD rows) | 96% to 99% | 2.2 | 1.9 to 2.0 |
+| variance-matched hybrid cascade (GD below `sigma` 2) | 0 | −5% to +4% | 0.2% | 0 | 97% to 100% | 1.9 (11 scales) | 2.1 (11 scales) |
+| `blob_log` | 0 | −5% to +4% | 4.2% | 0.23 to 0.34 | 21% to 50%, same count; another detector | 8.4 to 9.9 | 7.3 to 8.9 |
 
 The response columns come from §7.1 and §7.2, the gold column from §7.3, the
-times from §6. "Same count" means that the route keeps as many blobs as the
+times from §6, with the 10 default scales of `blob_doh`. The variance-matched
+row comes from §7.5, which measures it on the tests of §5, §7.1 and §7.2, and its times are over `blob_doh` at the 11 scales of
+§7.3, which give GD more work than the 10 default scales, and over which the
+fixed `blob_doh` is the faster of the two box detectors. "Same count" means that the route keeps as many blobs as the
 gold standard, because its response is in other units. GD, the reference,
 matches 100% of the gold blobs.
 
@@ -1025,10 +1541,14 @@ more closely than the box routes and keeps the determinant's rejection of
 edges and lines. With GD below `sigma` 4, it finds 96% to 99% of the blobs
 of an exact detector on fitted photographs, where the box routes find 25% to
 60%. The best trade-off measured is the hybrid cascade: the accuracy of the
-hybrid, at 2.1 to 2.2 times the current box detector with the default scales
-of `blob_doh`, against 3.2 to 3.4 for the hybrid and 8 to 10 for
-`blob_log`. A switch of 5 instead of 4 raises its match to 99% on both
-photographs (§7.4). Its costs are a new meaning for `sigma` and for
+hybrid, at 2.2 times the released box detector, or 1.9 to 2.0 times the fixed
+one, with the default scales of `blob_doh`, against about 3 for the hybrid
+and 7 to 10 for `blob_log`. A switch of 5 instead of 4 raises its match to 99% on both
+photographs (§7.4). Variance-matched FD (§7.5) improves on it: with GD below
+`sigma` 2 it finds 97% to 100% of the gold blobs at about 1.9 times the
+released `blob_doh`, or 2.1 times the fixed one, over the 11 scales of §7.3,
+where the plain hybrid needs a switch of 4 and 2.4 to 2.6, or 2.7 to 2.8,
+times for the same match, and the response no longer steps at the switch. Its costs are a new meaning for `sigma` and for
 `threshold`.
 
 ### Limits
@@ -1043,5 +1563,16 @@ photographs (§7.4). Its costs are a new meaning for `sigma` and for
 * All times come from one run on one machine, and absolute times change with
   the load on the machine. Compare times only within one table.
 * A pyramid and a recursive Gaussian filter are not tested.
-* The fixed box route is a NumPy transcription. It is timed only against a
-  NumPy transcription of the current layout.
+* The derivation of $d = 1/2$ is first order, for a round Gaussian blob at
+  its centre. Elongated blobs, the 3-D blob and the two photographs support
+  it; other shapes and off-centre pixels are not tested. The variance-matched
+  route is tested with one switch, 2, on the disks of §5 and the edges of
+  §7.2.
+* The notebook takes about two minutes, over the one-minute target, because
+  §7.5 repeats the gold-standard detection for each $d$ and switch.
+* The fixed box route's accuracy (§5, §7.1 to §7.3) comes from a NumPy
+  transcription. Its times come from the `surf-fixes` source, compiled here
+  with the flags of scikit-image's build, and its `blob_doh` from the branch
+  source run in the installed `blob` module; the branch itself is not
+  installed. The released source compiled the same way matches the installed
+  module in output and time (§1).

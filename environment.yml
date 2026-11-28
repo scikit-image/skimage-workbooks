@@ -21,6 +21,7 @@ dependencies:
   - diplib
   - itk-filtering
   - mahotas
+  - pythran
   - pip
   - pip:
       - "scikit-image@git+https://github.com/scikit-image/scikit-image@main"
