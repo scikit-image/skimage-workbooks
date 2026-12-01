@@ -14,6 +14,17 @@ kernelspec:
 
 # Hessian review
 
+:::{changelog}
+2026-11-30 | claude-code:claude-opus-5-5 | Make the band-limited Hessian of each mode the exact standard (§3.7)
+2026-11-25 | Matthew Brett | Revise for the Gaussian sum images
+2026-11-16 | Matthew Brett | Refactor references
+2026-11-14 | Matthew Brett, Claude Opus 5.5 | Add math markup
+2026-09-22 | claude-code:claude-opus-5 | Add the title and creation date
+2026-09-16 | Matthew Brett | Continue refactoring and re-evaluation
+2026-09-15 | claude-code:claude-sonnet-5 | Port from Jupyter Book to mystmd
+2026-09-14 | Matthew Brett | Create workbook
+:::
+
 `skimage.feature.hessian_matrix` computes second derivatives of an image at a
 chosen scale. Four filters depend on it — `frangi`, `sato`, `meijering` and
 `hessian` — and it has been through three implementations in as many years.
@@ -630,10 +641,12 @@ show_table(pd.DataFrame(rows))
 one blob, `SCENE` for mixed widths and ridges — and is the only yardstick that
 does not assume a band-limited interpolant. The DCT continuous gold (§3.6) is
 the band-limited exact answer for an arbitrary image under half-sample
-reflection. The supersampler is what remains when the pad mode must match the
-code under test (`nearest`, and so on). On Gaussian scenes these are not
-competing opinions: the closed forms are identities, and both numerical
-standards converge to them on the interior.
+reflection. §3.7 gives the band-limited exact answer under every `mode`, so
+that the pad mode can match the code under test; the supersampler converges to
+it for `reflect` and `wrap`, and comes within $10^{-4}$ of it for the other
+modes. On Gaussian scenes these are not competing opinions: the closed forms
+are identities, and the numerical standards converge to them on the
+interior.
 
 At $\sigma \ge 1.5$ the shipped filter, the supersampler, and the multi-Gaussian
 analytic agree to the printed precision on the interior. Below that they part
@@ -827,27 +840,215 @@ differentiates with sampled kernels, the other weights coefficients in a
 transform. Agreeing to $10^{-14}$ on a photograph is evidence neither is
 carrying an artefact of its own.
 
-**When to use which.** `dct_hessian` is the primary standard. It is exact
-rather than convergent, it has no refinement parameter whose adequacy has to be
-argued, it satisfies the semi-group property to machine precision — which is
-the criterion Rey-Otero and Delbracio use — and it costs one pair of transforms
-instead of `factor**2` of everything. Use it for every interior score, at any
-`mode`, and for border scores when the method under test uses `mode='reflect'`.
+### 3.7 Every mode, exactly
 
-`gold_hessian` is kept for the one thing the DCT cannot do: score the border
-under a boundary rule that is not half-sample reflection. `hessian_matrix`
-itself defaults to `mode='constant'`, and the methods compared in sections 6 to
-8 run at `mode='nearest'`, so that is not a hypothetical — section 8 is entirely
-supersampler work. For images built as sums of Gaussians the closed form of
-§3.1 / §3.3 remains the simplest exact answer, and is the only one of the three
-that does not assume the image is band-limited.
+`dct_hessian` covers one boundary rule. The other four — `nearest`,
+`mirror`, `wrap` and `constant` — have the same band-limited answer, and it can
+be computed exactly too. The construction here comes from Stefan van der
+Walt's `test_hessian_schemes.py`, written for the review of the one-pass
+change.
 
-That last point is worth keeping in view. The DCT and the supersampler are not
-independent: both model the image as a trigonometric polynomial, so their
-agreement is a check on implementation, not on the model. The closed form is
-what tests the model, and it only exists for images we construct. On a
-photograph the band-limited assumption is an assumption, and no measurement in
-this notebook can discharge it.
+Along one axis, the Gaussian-smoothed derivative of order $k$ of the
+band-limited interpolant, at pixel $p$, is
+
+$$
+\sum_n x_n\, h_k(p - n), \qquad
+h_k(t) = \frac{1}{2\pi} \int_{-\pi}^{\pi} (i\omega)^k\,
+e^{-\sigma^2 \omega^2 / 2}\, e^{i \omega t}\, d\omega ,
+$$
+
+where $x$ is the row or column padded without limit by `mode`. Every padded
+value is a copy of one pixel of the axis, or zero, so the infinite sum
+collects into a matrix $A$ on the pixels of the axis: $A_{pq}$ is the sum of
+$h_k(p - n)$ over every $n$ whose value is a copy of pixel $q$. The Hessian is
+$A_r\, u\, A_c^\top$ for the orders $(2, 0)$, $(1, 1)$ and $(0, 2)$, and the
+padded image is never built.
+
+* `wrap`, `reflect` and `mirror` pad with period $n$, $2n$ and $2n - 2$; $h_k$
+  summed over the periods is one inverse DFT. With an even period, the
+  pattern that alternates in sign at each pixel does not fix the first
+  derivative; the construction takes the even interpolant, $\cos \pi t$.
+* `constant` pads with zeros, so $A_{pq} = h_k(p - q)$.
+* `nearest` repeats each border pixel without limit; the edge columns of $A$
+  hold the sum of $h_k$ over each run, from the spectrum of a run of ones,
+  $\pi\delta(\omega) + \tfrac12 - \tfrac{i}{2}\cot(\omega/2)$.
+
+For `constant` and `nearest`, composite Gauss–Legendre quadrature on
+$[-\pi, \pi]$ gives $h_k$ and the run sums.
+
+```{code-cell} ipython3
+import functools
+from scipy.special import roots_legendre
+
+
+@functools.cache
+def _band_nodes(panels=256, order=32):
+    """Composite Gauss-Legendre nodes and weights on [-pi, pi]."""
+    x, w = roots_legendre(order)
+    edges = np.linspace(-np.pi, np.pi, panels + 1)
+    half = np.diff(edges)[:, None] / 2
+    centre = (edges[:-1, None] + edges[1:, None]) / 2
+    return (centre + half * x).ravel(), (half * w).ravel()
+
+
+def _band_response(omega, sigma, k):
+    """Smoothed derivative of order `k` at frequency `omega`."""
+    return (1j * omega) ** k * np.exp(-(sigma**2) * omega**2 / 2)
+
+
+@functools.cache
+def _line_sums(n, sigma):
+    """h_k and the run sums R_k(t) = sum over j >= 0 of h_k(t - j), for k = 0, 1, 2."""
+    t = np.arange(-(n - 1), n, dtype=float)
+    omega, weight = _band_nodes()
+    waves = np.exp(1j * np.outer(t, omega)) * weight / (2 * np.pi)
+    sums = {}
+    for k in (0, 1, 2):
+        response = _band_response(omega, sigma, k)
+        h = np.real(waves @ response)
+        tail = np.real(waves @ (response * -0.5j / np.tan(omega / 2)))
+        sums[k] = h, (k == 0) / 2 + h / 2 + tail
+    return sums
+
+
+@functools.cache
+def _axis_operator(n, sigma, k, mode):
+    """Matrix from the pixels of one axis to the smoothed derivative of order k."""
+    p = np.arange(n)
+    offset = p[:, None] - p[None, :]
+    if mode in ("wrap", "reflect", "mirror"):
+        period = {"wrap": n, "reflect": 2 * n, "mirror": 2 * n - 2}[mode]
+        response = _band_response(2 * np.pi * np.fft.fftfreq(period), sigma, k)
+        if period % 2 == 0:
+            response[period // 2] = response[period // 2].real  # even interpolant
+        kernel = np.real(np.fft.ifft(response))
+        operator = kernel[offset % period]
+        if mode == "reflect":   # the second copy of pixel q in each period
+            operator += kernel[(offset - (2 * n - 1) + 2 * p[None, :]) % period]
+        if mode == "mirror":
+            twin = kernel[(offset - (2 * n - 2) + 2 * p[None, :]) % period]
+            twin[:, [0, n - 1]] = 0  # the end pixels have no twin
+            operator += twin
+        return operator
+    h, run = _line_sums(n, sigma)[k]
+    operator = h[offset + n - 1]
+    if mode == "nearest":       # runs of border pixels; h_k has parity (-1)^k
+        operator[:, 0] = (-1) ** k * run[n - 1 - p]
+        operator[:, -1] = run[p]
+    return operator
+
+
+def band_limited_hessian(image, sigma, mode="nearest"):
+    """[Hrr, Hrc, Hcc] of the band-limited interpolant padded by `mode`, smoothed by sigma.
+
+    `mode='constant'` pads with zeros, as `cval=0` does.
+    """
+    rows, cols = image.shape
+    return [_axis_operator(rows, sigma, a, mode) @ image @ _axis_operator(cols, sigma, b, mode).T
+            for a, b in ((2, 0), (1, 1), (0, 2))]
+```
+
+Three checks. At `reflect` it is the DCT standard of §3.6, by different code,
+over the whole image, border included:
+
+```{code-cell} ipython3
+show_table(pd.DataFrame([
+    {"sigma": sigma,
+     "band-limited vs dct, camera, whole image":
+         f"{error_against(band_limited_hessian(CAMERA, sigma, 'reflect'), dct_hessian(CAMERA, sigma), slice(None)):.1e}"}
+    for sigma in (0.5, 1.0, 2.0)]))
+```
+
+In every mode it gives the closed-form Hessian of a smoothed Gaussian. A
+Gaussian of width 3 in a 101 × 101 frame is band-limited and zero at the
+border to rounding, so every mode pads it the same way:
+
+```{code-cell} ipython3
+x3 = np.arange(101, dtype=float) - 50
+blob3 = np.exp(-(x3[:, None] ** 2 + x3[None, :] ** 2) / (2 * 3.0**2))
+rows = []
+for sigma in (0.5, 1.0, 2.0):
+    v = 9 + sigma**2
+    g = np.exp(-(x3**2) / (2 * v))
+    g1, g2 = -x3 / v * g, (x3**2 - v) / v**2 * g
+    truth = [9 / v * np.outer(g2, g), 9 / v * np.outer(g1, g1), 9 / v * np.outer(g, g2)]
+    rows.append({"sigma": sigma, **{
+        mode: f"{max(np.abs(a - b).max() for a, b in zip(band_limited_hessian(blob3, sigma, mode), truth)):.0e}"
+        for mode in ("nearest", "reflect", "mirror", "wrap", "constant")}})
+show_table(pd.DataFrame(rows))
+```
+
+And against the supersampler of §3.2, mode by mode, on `CAMERA`:
+
+```{code-cell} ipython3
+BORDER = np.ones(CAMERA.shape, dtype=bool)
+BORDER[40:-40, 40:-40] = False
+rows = []
+for mode in ("reflect", "wrap", "mirror", "nearest", "constant"):
+    for sigma in (1.0, 2.0):
+        exact = band_limited_hessian(CAMERA, sigma, mode)
+        scale = max(np.abs(e).max() for e in exact)
+        row = {"mode": mode, "sigma": sigma}
+        for k in (4, 8):
+            gold = gold_hessian(CAMERA, sigma, factor=k, mode=mode)
+            gaps = np.max([np.abs(a - b) for a, b in zip(gold, exact)], axis=0) / scale
+            row[f"k={k}, interior"] = f"{gaps[~BORDER].max():.1e}"
+            row[f"k={k}, border"] = f"{gaps[BORDER].max():.1e}"
+        rows.append(row)
+show_table(pd.DataFrame(rows))
+```
+
+For `reflect` and `wrap` the supersampler is the exact answer to rounding. For
+`mirror`, `nearest` and `constant` it differs, and refining from $k = 4$ to
+$k = 8$ does not change the difference, so the difference is in its
+reconstruction, not its kernels. §3.2 makes the cause plain: `resample` reads
+the padded array as periodic, and the padded array is a whole number of
+periods only for `reflect`, whose period is twice the image. A `nearest` or
+`constant` extension is not periodic at all, and the `mirror` period,
+$2n - 2$, does not divide the padded length. The supersampler's interpolant
+then wraps beyond the pad, where the true extension does not. The difference
+is near Nyquist, so it falls by six orders of magnitude from `sigma` 1 to 2.
+It is small beside the errors the supersampler judges in §6 to §8, but it was
+the reference for those modes.
+
+The time to compute the three elements on the 512 × 512 `camera` at
+`sigma` 1:
+
+```{code-cell} ipython3
+import time
+
+FULL_CAMERA = ski.util.img_as_float(ski.data.camera())
+_axis_operator.cache_clear()
+_line_sums.cache_clear()
+timings = {}
+for label, func in (
+        ("band-limited, nearest, first call", lambda: band_limited_hessian(FULL_CAMERA, 1.0)),
+        ("band-limited, nearest, matrices cached", lambda: band_limited_hessian(FULL_CAMERA, 1.0)),
+        ("dct_hessian", lambda: dct_hessian(FULL_CAMERA, 1.0)),
+        ("gold_hessian, k=4, nearest", lambda: gold_hessian(FULL_CAMERA, 1.0, factor=4))):
+    start = time.perf_counter()
+    func()
+    timings[label] = f"{time.perf_counter() - start:.2f} s"
+show_table(pd.DataFrame([timings]))
+```
+
+**When to use which.** `band_limited_hessian` is the primary standard. It is
+exact rather than convergent, for every `mode`, border included, and it costs
+two small matrix products per element once the per-axis matrices exist. Sections
+6 to 8 score against it in the mode of the method under test. `dct_hessian`
+stays as the independent check at `reflect`: the two share the model and no
+code. The supersampler stays as the demonstration of §3.3 that refining a
+sampled filter converges, and of §3.6 that its padding must be periodic; it is
+exact only for `reflect` and `wrap`.
+
+For images built as sums of Gaussians the closed form of §3.1 / §3.3 remains
+the simplest exact answer, and is the only one that does not assume the image
+is band-limited. The DCT, the band-limited operators and the supersampler all
+model the image as band-limited, so their agreement is a check on
+implementation, not on the model. The closed form tests the model, and it only
+exists for images we construct. On a photograph the band-limited assumption is
+an assumption, and the border scores of §6 to §8 measure agreement with the
+padding that `mode` defines, not with the scene beyond the frame.
 
 ## 4. Why the library moved from differences to Gaussian derivatives
 
@@ -1176,7 +1377,7 @@ PHOTO = ski.util.img_as_float(ski.data.camera())[::2, ::2]
 
 def border_and_interior(method, image, sigma, margin=20):
     """Worst disagreement with the standard, at the border and away from it."""
-    truth = gold_hessian(image, sigma)
+    truth = band_limited_hessian(image, sigma, "nearest")
     got = method(image, sigma)
     scale = max(np.abs(e).max() for e in truth)
     inner = (slice(margin, -margin),) * 2
@@ -1202,7 +1403,7 @@ order at larger scales.
 
 ```{code-cell} ipython3
 sigma = 1.5
-truth = gold_hessian(PHOTO, sigma)
+truth = band_limited_hessian(PHOTO, sigma, "nearest")
 gap = np.abs(two_pass(PHOTO, sigma)[1] - truth[1])
 
 fig, axes = plt.subplots(1, 3, figsize=(9.6, 2.8))
@@ -1377,7 +1578,7 @@ remove that, and the last part of this section says why.
 
 ```{code-cell} ipython3
 sigma = 1.5
-truth = gold_hessian(PHOTO, sigma)
+truth = band_limited_hessian(PHOTO, sigma, "nearest")
 gap_two = np.abs(two_pass(PHOTO, sigma)[1] - truth[1])
 gap_one = np.abs(one_pass(PHOTO, sigma)[1] - truth[1])
 
@@ -1509,34 +1710,31 @@ moves when `mode` changes has a defect that has nothing to do with boundaries.
 That makes it a useful probe, and the three methods answer it differently.
 
 The standard has to be computed in the matching mode, or the comparison
-measures the mismatch. This is the section the DCT cannot referee: its boundary
-rule is half-sample reflection by construction, so four of these five are out of
-its reach and the supersampler does the work.
-
-The check below is refinement stability, which section 3.6 showed is a partial
-test — it sees the fine-grid kernels and not the reconstruction. It is reported
-here for what it is; what makes the reference sound at the border is the
-periodic padding of section 3.2, and the agreement with the DCT at `reflect`.
+measures the mismatch. `band_limited_hessian` (§3.7) gives the exact
+band-limited Hessian for each of the five modes, so it referees all of them.
+At `sigma` 1.5, against the supersampler and, at `reflect`, the DCT:
 
 ```{code-cell} ipython3
 MODES = ("nearest", "reflect", "mirror", "wrap", "constant")
 
 rows = []
 for mode in MODES:
-    coarse = gold_hessian(PHOTO, 1.5, factor=2, mode=mode)
-    finer = gold_hessian(PHOTO, 1.5, factor=4, mode=mode)
-    scale = max(np.abs(e).max() for e in finer)
-    gap = max(np.abs(a - b).max() for a, b in zip(coarse, finer)) / scale
-    row = {"mode": mode, "k=2 vs k=4": f"{gap:.1e}"}
-    if mode == "reflect":          # the one mode the exact standard can check
-        row["vs dct"] = f"{error_against(finer, dct_hessian(PHOTO, 1.5), slice(None)):.1e}"
+    exact = band_limited_hessian(PHOTO, 1.5, mode)
+    row = {"mode": mode,
+           "supersampler k=4 vs band-limited":
+               f"{error_against(gold_hessian(PHOTO, 1.5, factor=4, mode=mode), exact, slice(None)):.1e}"}
+    if mode == "reflect":
+        row["dct vs band-limited"] = f"{error_against(dct_hessian(PHOTO, 1.5), exact, slice(None)):.1e}"
     rows.append(row)
 show_table(pd.DataFrame(rows).fillna("—"))
 ```
 
+At `sigma` 1.5 the supersampler agrees with the exact standard to $10^{-7}$ or
+better in every mode, so the scores below are those an exact referee gives.
+
 ```{code-cell} ipython3
 def mode_error(method, sigma, mode, margin=20):
-    truth = gold_hessian(PHOTO, sigma, mode=mode)
+    truth = band_limited_hessian(PHOTO, sigma, mode)
     got = method(PHOTO, sigma, mode=mode)
     scale = max(np.abs(e).max() for e in truth)
     inner = (slice(margin, -margin),) * 2
@@ -1562,7 +1760,7 @@ show_table(pd.DataFrame(rows))
 sigma = 1.5
 fig, axes = plt.subplots(1, 5, figsize=(12.0, 2.4))
 for ax, mode in zip(axes, MODES):
-    truth = gold_hessian(PHOTO, sigma, mode=mode)
+    truth = band_limited_hessian(PHOTO, sigma, mode)
     gap = np.abs(two_pass(PHOTO, sigma, mode=mode)[1] - truth[1])
     show(ax, gap, mode)
 fig.suptitle("two-pass |error| against the standard, by mode (sigma = 1.5)",
@@ -1609,7 +1807,7 @@ for name, image, region in (
     ("solo Gaussian", solo, SCENE_INTERIOR),
     ("camera", PHOTO, slice(35, -35)),
 ):
-    truth = gold_hessian(image, 1.5, mode="nearest")
+    truth = band_limited_hessian(image, 1.5, "nearest")
     got = route_a(image, 1.5, mode="nearest")
     scale = max(np.abs(e).max() for e in truth)
     err = max(np.abs(a[region, region] - b[region, region]).max()
@@ -1806,8 +2004,8 @@ And `meijering`'s normalisation needs deciding on its own terms.
 
 Measured with scikit-image from this working tree, on the 201×201 Gaussian
 scenes (`SOLO` and multi-blob/ridge `SCENE`, closed form) and the 256×256
-`camera` photograph, against the IPOL DCT continuous Hessian and a
-supersampled reference at refinement factor 4.
+`camera` photograph, against the exact band-limited Hessian for each `mode`
+(§3.7) and the IPOL DCT continuous Hessian.
 
 ```{code-cell} ipython3
 print(f"scikit-image {ski.__version__}")
