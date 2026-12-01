@@ -212,6 +212,11 @@ fraction of the largest absolute value of the reference. The *border strip*
 is every pixel within `int(8 * sigma + 0.5) + 1` of an edge, where the
 filter's kernel reads past the frame; the *interior* is the rest.
 
+`radial_power` multiplies the image by a Hann window before the DFT. The DFT
+treats the image as periodic, so without the window the jump between
+opposite edges adds power at all frequencies, and that power hides the top
+of the band.
+
 ```{code-cell} ipython3
 def border_strip(shape, sigma):
     """True on the pixels whose kernel reads past the frame."""
@@ -230,8 +235,9 @@ def errors(got, truth, sigma):
 
 
 def radial_power(image):
-    """Mean power of the DFT in rings of |omega|, with the ring centres."""
-    spectrum = np.abs(np.fft.fft2(image - image.mean())) ** 2
+    """Mean power of the Hann-windowed DFT in rings of |omega|, with the ring centres."""
+    window = np.outer(np.hanning(image.shape[0]), np.hanning(image.shape[1]))
+    spectrum = np.abs(np.fft.fft2((image - image.mean()) * window)) ** 2
     wr = 2 * np.pi * np.fft.fftfreq(image.shape[0])[:, None]
     wc = 2 * np.pi * np.fft.fftfreq(image.shape[1])[None, :]
     radius = np.hypot(wr, wc)
@@ -383,7 +389,152 @@ for name, values in (("wrap", BL_WRAP), ("reflect", BL_REFLECT)):
           f"{np.abs(values[on_pixels] - SCENE_PIXELS).max():.1e}")
 ```
 
-### 3.3 The Gaussian sum
+### 3.3 Two sums of bumps
+
+The interpolant can also be written as a sum of bumps, one per pixel,
+centred on the pixel and scaled by its value. On an unbounded line this is
+the Whittaker–Shannon formula [@wikipedia_whittaker_shannon]:
+
+$$
+f(t) = \sum_n x_n \operatorname{sinc}(t - n), \qquad
+\operatorname{sinc}(u) = \frac{\sin \pi u}{\pi u} .
+$$
+
+With `mode='wrap'` on $N$ pixels the bump is the periodic sinc. For even
+$N$, with the even Nyquist term of §3.2, it is
+
+$$
+D_N(u) = \frac{\sin \pi u}{N \tan(\pi u / N)} .
+$$
+
+For `reflect`, the bump is the matching kernel of the DCT. The cell checks
+that $D_N$ gives the interpolant of §3.2:
+
+```{code-cell} ipython3
+def periodic_sinc(u, n):
+    """D_n(u): the bump of the band-limited interpolant, mode 'wrap', even n."""
+    u = np.asarray(u, dtype=float)
+    denominator = n * np.tan(np.pi * u / n)
+    at_pixel = np.isclose(np.sin(np.pi * u / n), 0)  # u a multiple of n
+    return np.where(at_pixel, 1.0,
+                    np.sin(np.pi * u) / np.where(at_pixel, 1.0, denominator))
+
+
+bumps = periodic_sinc(T[:, None] - np.arange(N_SCENE)[None, :], N_SCENE)
+print("largest |bump matrix - band_limited_matrix|, wrap:",
+      f"{np.abs(bumps - band_limited_matrix(N_SCENE, T, 'wrap')).max():.1e}")
+```
+
+The Gaussian sum has the same form: Gaussian bumps on a grid, each scaled
+by an amplitude. The two forms differ in the bump. The sinc is 1 at its own
+pixel and 0 at every other pixel. So the weights of the interpolant are the
+pixel values themselves, and no fit is needed. A Gaussian of width 1.5 is
+far from 0 at the next pixels:
+
+```{code-cell} ipython3
+offsets = np.arange(4)
+show_table(pd.DataFrame({
+    "offset (pixels)": offsets,
+    "sinc": np.round(np.sinc(offsets), 12) + 0.0,  # + 0.0 turns -0.0 into 0.0
+    "Gaussian, width 1.5": np.exp(-(offsets**2) / (2 * 1.5**2))}), floatfmt=".2f")
+```
+
+So the bumps of neighbouring centres overlap. The amplitudes must come from
+a fit (§2.4), and the sum need not pass through the pixels.
+
+The figure shows the two bumps in space and in frequency, then each kind of
+bump summed along row 13 of the scene. The Gaussian panel uses a sum with
+one width, 1.5, on one axis, fitted to that row by the ridge solve of
+`gaussian_sum.py`. It is a simplified form of the 2-D sum, which has five
+levels.
+
+```{code-cell} ipython3
+DELTA_MIN = gs.DELTAS[-1]
+ROW = 13
+pixel_row = SCENE_PIXELS[ROW]
+columns = np.arange(N_SCENE, dtype=float)
+centres = gs.grid_centres(N_SCENE, DELTA_MIN)
+one_level = gs.ridge_solve(gs.basis(columns, centres, DELTA_MIN),
+                           pixel_row[:, None], gs.RIDGE)[:, 0]
+gauss_bumps = one_level[None, :] * gs.basis(T, centres, DELTA_MIN)
+sinc_bumps = pixel_row[None, :] * bumps
+miss = gs.basis(columns, centres, DELTA_MIN) @ one_level - pixel_row
+print(f"one-level Gaussian sum on row {ROW}: RMS miss at the pixels {np.sqrt(np.mean(miss**2)):.3f}")
+
+fig, axes = plt.subplots(2, 2, figsize=(9, 5.8), layout="constrained")
+u = np.linspace(-6, 6, 961)
+ax = axes[0, 0]
+ax.plot(u, np.sinc(u), color=COLOURS["photograph"], lw=1.5, label="sinc")
+ax.plot(u, np.exp(-(u**2) / (2 * DELTA_MIN**2)), color=COLOURS["Gaussian sum"], lw=1.5,
+        label=f"Gaussian, width {DELTA_MIN}")
+ax.plot(np.arange(-6, 7), np.zeros(13), "o", color=INK, ms=3, label="pixel positions")
+ax.set_title("one bump, in space")
+ax.set_xlabel("offset from its pixel (pixels)")
+ax.legend(frameon=False, fontsize=8)
+
+ax = axes[0, 1]
+w = np.linspace(0, 2.5, 501)  # omega / Nyquist
+ax.plot(w, (w <= 1).astype(float), color=COLOURS["photograph"], lw=1.5, label="sinc: a box")
+for delta, style in ((DELTA_MIN, "-"), (0.5, ":")):
+    ax.plot(w, np.exp(-(delta * np.pi * w) ** 2 / 2), style, color=COLOURS["Gaussian sum"],
+            lw=1.5, label=f"Gaussian, width {delta}")
+ax.axvline(1, color=MUTED, lw=0.8, ls=":")
+ax.set_title("one bump, in frequency (relative to its value at 0)")
+ax.set_xlabel("omega / Nyquist")
+ax.legend(frameon=False, fontsize=8)
+
+near = (T >= 4) & (T <= 30)
+for ax, (parts, colour, title) in zip(axes[1], (
+        (sinc_bumps, COLOURS["photograph"], "periodic sinc bumps, scaled by the pixels"),
+        (gauss_bumps, COLOURS["Gaussian sum"], f"Gaussian bumps, width {DELTA_MIN}, fitted amplitudes"))):
+    ax.plot(T[near], parts[near], color=MUTED, lw=0.5)
+    ax.plot(T[near], parts.sum(axis=1)[near], color=colour, lw=2, label="sum of the bumps")
+    ax.plot(columns[4:31], pixel_row[4:31], "o", color=INK, ms=3, label="pixels")
+    ax.set_title(title)
+    ax.set_xlabel(f"column (pixels), row {ROW}")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+for ax in axes.flat:
+    ax.axhline(0, color=INK, lw=0.5)
+    ax.grid(color=GRID, lw=0.6)
+```
+
+Every property of the band-limited interpolant in §3.5 follows from the
+shape of its bump:
+
+* **Exact at the pixels.** Each sinc is 0 at every other pixel, so the sum
+  equals each pixel value.
+* **Ringing.** The sinc's tails change sign every pixel and fall off only as
+  $1/t$. Away from an edge, the tails of neighbouring bumps cancel. At a
+  jump they do not, and the tails that are left make the oscillation.
+* **Long reach.** Through the same slow tails, a jump affects the
+  interpolant far away. With `mode='wrap'`, the jump at the frame edge rings
+  across the frame.
+* **A box spectrum.** The band limit is the spectrum of the sinc: flat up to
+  Nyquist, then zero.
+
+A Gaussian bump keeps one sign and has very short tails, so a jump
+disturbs the sum only near the jump. In the lower right panel, the sum
+overshoots once on each side of the disk edge and does not oscillate along
+the row. The fitted amplitudes can be negative, and neighbouring bumps then
+cancel in part. The spectrum of a Gaussian falls smoothly and has no edge.
+The cost is the overlap, which forces a fit. This one-level sum misses the
+pixels of the row by 0.043 RMS (printed above the figure). Narrowing the Gaussian brings its bump closer
+to 0 at the next pixel, and makes its spectrum flatter below Nyquist and
+larger above Nyquist (width 0.5 in the frequency panel). That is the trade
+that §3.6 measures.
+
+The polynomial fit is similar: $N$ points fix one
+polynomial of degree $N - 1$. In the same way, $N$ pixels fix one sum of
+waves with frequencies up to Nyquist, so the band limit plays the part of
+the degree. Both fits are exact and unique. Neither constrains the curve
+between the points, and both wiggle where the data change suddenly. The
+analogy is loose: a polynomial wiggles most near the ends of its interval
+(Runge's phenomenon), and the band-limited interpolant wiggles at a jump
+(the Gibbs phenomenon).
+
++++
+
+### 3.4 The Gaussian sum
 
 The Gaussian sum is a continuous image in its own right. §2.4 fits it to a
 photograph, with widths from 16 down to 1.5 pixels. Here it is fitted to
@@ -411,7 +562,7 @@ image.
 
 +++
 
-### 3.4 Side by side
+### 3.5 Side by side
 
 The scene, its pixels, and the two continuous images made from those
 pixels. Each panel runs 8 pixels past the frame on every side; the dashed
@@ -442,7 +593,6 @@ the frame, and the sum shows bright and dark patches that no pixel asked
 for. One row, through the disk, shows the differences:
 
 ```{code-cell} ipython3
-ROW = 13
 row = np.array([float(ROW)])
 profiles = {
     "scene": (scene(ROW, T), dict(color=INK, lw=2)),
@@ -490,7 +640,7 @@ print("band-limited, wrap: value at column -8 minus value at column 24:",
   period of about 2 pixels. The oscillation is largest beside the disk edge
   and continues along the whole row; that is ringing. The Gaussian sum
   overshoots once on each side of each edge, and misses the pixels at the
-  edge (§3.3). More than 2 pixels from the disk edge, the largest error of
+  edge (§3.4). More than 2 pixels from the disk edge, the largest error of
   either kind is about 0.04 to 0.05 (first column of the table). Neither
   image follows the jump of the scene, and §7.2 measures what that does to
   the Hessian.
@@ -527,7 +677,7 @@ smooth image follows.
 
 +++
 
-### 3.5 The narrowest Gaussian sets the trade
+### 3.6 The narrowest Gaussian sets the trade
 
 The sum misses the pixels because its narrowest Gaussian has width 1.5. A
 narrower one would follow the pixels more closely, at a cost. A Gaussian of
@@ -583,20 +733,21 @@ ax.grid(color=GRID, lw=0.6)
 
 Both curves pass through the same pixels and differ between them. A test on
 such a sum would partly measure detail the pixels cannot carry, not the
-filter. So the narrowest width of 1.5, with the ridge penalty of §2.4, keeps
+filter. So the narrowest width of 1.5, with the ridge penalty of `gaussian_sum.py`, keeps
 the sum close to band-limited, and the price is detail finer than about 1.5
 pixels.
 
 +++
 
-### 3.6 The contrast
+### 3.7 The contrast
 
 | | band-limited interpolant | Gaussian sum |
 | --- | --- | --- |
-| At the pixels | equal to them, to rounding (§3.2) | misses them (§3.3; for `camera`, §2.4) |
-| Between the pixels | the one image with no content above Nyquist; rings at a sharp edge (§3.4, §7.2) | smooth; loses detail finer than its narrowest Gaussian (§3.4, §3.5) |
-| Content above Nyquist | none | a factor $1.5\times10^{-5}$ at width 1.5 (§3.5) |
-| Past the frame | set by `mode`: the frame repeated, mirrored or padded (§2.2, §3.4) | set by the Gaussians nearest the edge, then zero; the truth for a test, not for the original scene (§3.4, §6) |
+| The bump at each centre | a periodic sinc: 0 at every other pixel, with slow tails that change sign (§3.3) | a Gaussian: overlaps its neighbours, with short tails that keep one sign (§3.3) |
+| At the pixels | equal to them, to rounding (§3.2) | misses them (§3.4; for `camera`, §2.4) |
+| Between the pixels | the one image with no content above Nyquist; rings at a sharp edge (§3.5, §7.2) | smooth; loses detail finer than its narrowest Gaussian (§3.5, §3.6) |
+| Content at Nyquist | none | each bump of width 1.5 is down by $1.5\times10^{-5}$ (§3.6); the power of the `camera` sum is about $10^{-4}$ of the photograph's at 0.9 of Nyquist (§7.3) |
+| Past the frame | set by `mode`: the frame repeated, mirrored or padded (§2.2, §3.5) | set by the Gaussians nearest the edge, then zero; the truth for a test, not for the original scene (§3.5, §6) |
 | Smoothed Hessian | exact, for the interpolant in each `mode` (§7.1) | closed form, at every point and `sigma` (§2.4) |
 | What it gives up | the scene at sharp edges and past the frame | the detail of the photograph finer than about 1.5 pixels |
 
@@ -641,6 +792,13 @@ ax.set_title("two continuous signals through the same samples")
 ax.grid(color=GRID, lw=0.6)
 ```
 
+This is the freedom that the band-limited rule of §3.2 removes. A wave
+above Nyquist has the same pixel values as a wave below Nyquist. In the same way, a fast wheel in a film can seem to turn slowly
+backward. The pixels cannot tell such look-alike waves (aliases) apart. From
+each set of look-alikes, the band-limited interpolant takes the slowest.
+$N$ pixels fix exactly $N$ wave coefficients up to Nyquist, so that choice
+gives one answer.
+
 A smoothed derivative of the sampled image is a statement about one of these
 continuous signals. Smoothing by a Gaussian of width $\sigma$ multiplies each
 frequency $\omega$ by $e^{-\sigma^2\omega^2/2}$. The alias lies near the Nyquist
@@ -666,8 +824,8 @@ within an order of magnitude of that factor and falls with it. So Gaussian
 smoothing makes the answer almost independent of the continuous image chosen
 between the pixels once `sigma` is about 1 or more, and not at 0.5, where a
 tone at Nyquist keeps more than half its curvature.
-That is the half of the argument for the FFT that holds: inside the frame,
-any two reasonable continuous images give nearly the same smoothed Hessian.
+Inside the frame, any two reasonable continuous images therefore give
+nearly the same smoothed Hessian.
 
 +++
 
@@ -859,6 +1017,8 @@ ax.legend(frameon=False)
 ax.grid(color=GRID, lw=0.6)
 print("power ratio, sum / camera, at 0.9 of Nyquist:",
       f"{power_fit[radius / np.pi > 0.9][0] / power_camera[radius / np.pi > 0.9][0]:.1e}")
+print("first ring where the sum has less than half the power of camera:",
+      f"{radius[np.argmax(power_fit < power_camera / 2)] / np.pi:.2f} of Nyquist")
 ```
 
 ## 8. On the same pixels, the two standards agree
@@ -875,8 +1035,8 @@ for sigma in (1.0, 2.0):
 show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
-In the interior the two agree to $2\times10^{-4}$ at `sigma` 1 and to rounding
-at `sigma` 2. The sum has little content near Nyquist (§7.3), and §4 shows
+In the interior the two agree to $2\times10^{-4}$ at `sigma` 1 and to
+$1.4\times10^{-10}$ at `sigma` 2. The sum has little content near Nyquist (§7.3), and §4 shows
 that smoothing at `sigma` 1 or more removes most of the freedom that content
 leaves, so the band-limited interpolant of the sum and the sum itself have
 nearly the same smoothed Hessian. On the border strip they
@@ -919,9 +1079,10 @@ for fraction in (1.0, 0.8, 0.67, 0.5):
 show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
-With the band cut to two thirds of Nyquist, about where the power of the sum
-falls away (§7.3), the error on `camera` falls from $1.4\times10^{-2}$ to
-$5\times10^{-4}$, within a factor of two of the error on the sum. The response of the filter shows why.
+The power of the sum falls below half that of `camera` from 0.56 of
+Nyquist (§7.3). With the band cut to two thirds of Nyquist, the error on
+`camera` falls from $1.4\times10^{-2}$ to $5\times10^{-4}$, within a factor
+of two of the error on the sum. The response of the filter shows why.
 For one element, $H_{rr}$, the filter's frequency response is the product of
 the responses of its two kernels; the exact response is
 $-\omega_r^2 e^{-\sigma^2(\omega_r^2 + \omega_c^2)/2}$. Along the $\omega_r$
@@ -1290,8 +1451,6 @@ square.
 +++
 
 ## 13. What each standard is for
-
-The measurements so far divide the work.
 
 +++
 
