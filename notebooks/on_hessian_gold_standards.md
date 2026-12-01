@@ -8,7 +8,7 @@ kernelspec:
 ---
 
 :::{changelog}
-2026-11-30 | claude-code:claude-opus-5-5 | Create workbook
+2026-12-01 | claude-code:claude-opus-5-5 | Create workbook
 :::
 
 A test of `hessian_matrix` needs a reference: the Hessian that the filter
@@ -22,6 +22,15 @@ band-limited interpolant of the photograph itself, computed with the FFT,
 whose smoothed Hessian is exact in every boundary mode; for `mode='reflect'`
 it is the DCT construction of Rey Otero and Delbracio
 [@rey_otero2016computing_exact].
+
+The two references make a continuous image from pixels in different ways.
+The band-limited interpolant keeps every pixel value. Between the pixels it
+is the one image with no content above the Nyquist frequency, so it rings
+at sharp edges. Past the frame it takes its values from the boundary mode.
+The Gaussian sum is a continuous image in its own right, defined
+everywhere, and its pixels become the test image. It gives up the detail of
+the photograph that is finer than its narrowest Gaussian. §3 shows both on
+a small scene whose continuous form is known.
 
 The question is what each reference can establish about the filter and about
 the quantities computed from it. Coordinates are in array order: the first
@@ -128,7 +137,7 @@ h_k(t) = \frac{1}{2\pi}\int_{-\pi}^{\pi} (i\omega)^k e^{-\sigma^2\omega^2/2} e^{
 $$
 
 with $x$ the axis padded without limit by `mode`. The padding folds into one
-matrix per axis; §6.1 checks the result against a closed form.
+matrix per axis; §7.1 checks the result against a closed form.
 
 ```{code-cell} ipython3
 @functools.cache
@@ -237,7 +246,7 @@ def radial_power(image):
 
 `camera`, and the Gaussian sum fitted to it. The sum is rendered with a
 margin of 40 pixels and cropped, so that it continues past the frame as the
-sum does (§5).
+sum does (§6).
 
 ```{code-cell} ipython3
 CAMERA = ski.util.img_as_float(ski.data.camera())
@@ -262,7 +271,345 @@ print(f"fit RMS residual: {np.sqrt(np.mean(RESIDUAL**2)):.3f}; "
       f"largest |residual|: {np.abs(RESIDUAL).max():.2f}")
 ```
 
-## 3. The pixels do not fix the image between them
+### 2.5 Continuous images between the pixels
+
+§3 evaluates each continuous image at positions between the pixels and
+past the frame. `band_limited_matrix` is the 1-D band-limited interpolant of
+§3.2, written as a matrix from the pixels to the positions `t`;
+`gaussian_sum_at` evaluates a Gaussian sum at any positions.
+
+```{code-cell} ipython3
+def band_limited_matrix(n, t, mode):
+    """Matrix from n pixels to their band-limited interpolant at positions t."""
+    period = {"wrap": n, "reflect": 2 * n}[mode]
+    omega = 2 * np.pi * np.fft.fftfreq(period)
+    waves = np.exp(1j * np.outer(t, omega)) / period
+    if period % 2 == 0:
+        waves[:, period // 2] = np.cos(np.pi * t) / period  # even interpolant, as in §2.2
+    dft = np.fft.fft(np.eye(period), axis=0)
+    # wrap: the frame is one period; reflect: the frame, then its mirror image.
+    extend = np.eye(n) if mode == "wrap" else np.vstack([np.eye(n), np.eye(n)[::-1]])
+    return np.real(waves @ dft @ extend)
+
+
+def band_limited_at(image, t_r, t_c, mode):
+    """Band-limited interpolant of `image` at rows t_r and columns t_c."""
+    return (band_limited_matrix(image.shape[0], t_r, mode) @ image
+            @ band_limited_matrix(image.shape[1], t_c, mode).T)
+
+
+def gaussian_sum_at(levels, t_r, t_c):
+    """The Gaussian sum at rows t_r and columns t_c, not only at the pixels."""
+    return sum(gs.basis(t_r, level.row_centres, level.delta) @ level.amplitudes
+               @ gs.basis(t_c, level.col_centres, level.delta).T
+               for level in levels)
+```
+
+## 3. Two ways to make a continuous image from pixels
+
+A Hessian is a property of a continuous image, and an image is a grid of
+samples. So each reference starts by choosing the continuous image that the
+samples stand for. This section shows the two choices on a small scene whose
+continuous form is known. The later sections measure what each choice does
+to the Hessian.
+
++++
+
+### 3.1 A scene and its pixels
+
+The scene is a ramp, a smooth bump, and a disk with a sharp edge. The frame
+is 32 × 32 pixels. Each pixel is the mean of the scene over the pixel's
+square, as a camera sensor averages the light over its area. The mean is
+computed on 16 × 16 sub-samples per pixel.
+
+```{code-cell} ipython3
+N_SCENE, SUB = 32, 16
+DISK_CENTRE, DISK_RADIUS = (13.3, 18.6), 7.0
+
+
+def scene(r, c):
+    """The continuous scene: a ramp, a smooth bump and a sharp disk."""
+    disk = np.hypot(r - DISK_CENTRE[0], c - DISK_CENTRE[1]) <= DISK_RADIUS
+    bump = 0.5 * np.exp(-((r - 22) ** 2 + (c - 8) ** 2) / (2 * 3.0**2))
+    ramp = 0.3 * c / N_SCENE + 0.1 * r / N_SCENE
+    return ramp + bump + 0.6 * disk
+
+
+# Pixel n covers [n - 1/2, n + 1/2] on each axis.
+sub = (np.arange(N_SCENE * SUB) + 0.5) / SUB - 0.5
+SCENE_PIXELS = scene(*np.meshgrid(sub, sub, indexing="ij")).reshape(
+    N_SCENE, SUB, N_SCENE, SUB).mean(axis=(1, 3))
+
+# Positions for the continuous images: 8 per pixel, from 8 pixels before
+# the frame to 8 pixels past it.
+T = np.arange(-8 * 8, (N_SCENE + 8) * 8 + 1) / 8
+IN_FRAME = (T >= 0) & (T <= N_SCENE - 1)
+SCENE_FINE = scene(*np.meshgrid(T, T, indexing="ij"))
+```
+
+### 3.2 The band-limited interpolant
+
+Take the $N$ samples $x_n$ of one axis, with discrete Fourier transform
+$X_k$ at the frequencies $\omega_k = 2\pi k / N$, for $k$ from $-N/2$ to
+$N/2 - 1$. The band-limited interpolant is
+
+$$
+f(t) = \frac{1}{N} \sum_k X_k\, e^{i \omega_k t} .
+$$
+
+At every integer $t = n$ it equals the sample $x_n$. It has no frequency
+above the Nyquist frequency $\pi$. For even $N$ the term at Nyquist takes
+the even form $\cos(\pi t)$, which has the same values at the pixels. With
+that choice, $f$ is the only continuous signal of period $N$, with no
+content above Nyquist, that passes through the samples. On an image the
+interpolant is applied to each axis in turn.
+
+So the interpolant keeps the pixels exactly. Between the pixels it is a
+choice: the smoothest one in the sense of frequency. Past the frame it is
+another choice. The DFT treats the frame as one period, so the interpolant
+repeats the frame (`mode='wrap'`). Applied to the frame followed by its
+mirror image, the interpolant reflects at the edges instead
+(`mode='reflect'`); that is the DCT construction
+[@rey_otero2016computing_exact]. §2.2 pads with the other modes. In every
+case the continuation past the frame comes from `mode`, not from the
+pixels.
+
+```{code-cell} ipython3
+BL_WRAP = band_limited_at(SCENE_PIXELS, T, T, "wrap")
+BL_REFLECT = band_limited_at(SCENE_PIXELS, T, T, "reflect")
+on_pixels = np.ix_(IN_FRAME & (T == np.round(T)), IN_FRAME & (T == np.round(T)))
+for name, values in (("wrap", BL_WRAP), ("reflect", BL_REFLECT)):
+    print(f"band-limited, {name}: largest |interpolant - pixel| at the pixels "
+          f"{np.abs(values[on_pixels] - SCENE_PIXELS).max():.1e}")
+```
+
+### 3.3 The Gaussian sum
+
+The Gaussian sum is a continuous image in its own right. §2.4 fits it to a
+photograph, with widths from 16 down to 1.5 pixels. Here it is fitted to
+the 32 × 32 pixels of the scene in the same way. The sum is defined at every
+point, inside and outside the frame. Its smoothed Hessian has a closed form
+at every point and every `sigma` [@mobahi2016closed_form]. But it does not
+pass through the pixels:
+
+```{code-cell} ipython3
+SCENE_LEVELS, scene_residual = gs.fit(SCENE_PIXELS)
+GS_FINE = gaussian_sum_at(SCENE_LEVELS, T, T)
+worst = np.unravel_index(np.abs(scene_residual).argmax(), scene_residual.shape)
+print(f"Gaussian sum at the pixels: RMS miss {np.sqrt(np.mean(scene_residual**2)):.3f}, "
+      f"largest miss {np.abs(scene_residual).max():.3f} at pixel {worst}")
+print(f"distance of that pixel from the disk edge: "
+      f"{abs(np.hypot(worst[0] - DISK_CENTRE[0], worst[1] - DISK_CENTRE[1]) - DISK_RADIUS):.2f}")
+print(f"range of the pixel values: {np.ptp(SCENE_PIXELS):.2f}")
+```
+
+The largest miss is at the disk's edge, where the scene changes faster than
+the narrowest Gaussian can follow. A test therefore does not use the
+photograph as the test image. It uses the pixels of the sum (`FIT`, §2.4),
+so that the test image and the reference come from the same continuous
+image.
+
++++
+
+### 3.4 Side by side
+
+The scene, its pixels, and the two continuous images made from those
+pixels. Each panel runs 8 pixels past the frame on every side; the dashed
+square is the frame.
+
+```{code-cell} ipython3
+half = 0.5 / 8
+fine_extent = (T[0] - half, T[-1] + half, T[-1] + half, T[0] - half)
+fig, axes = plt.subplots(1, 4, figsize=(10, 2.9), layout="constrained")
+panels = ((SCENE_FINE, "scene", fine_extent),
+          (SCENE_PIXELS, "pixels", (-0.5, N_SCENE - 0.5, N_SCENE - 0.5, -0.5)),
+          (BL_REFLECT, "band-limited, reflect", fine_extent),
+          (GS_FINE, "Gaussian sum", fine_extent))
+for ax, (image, title, extent) in zip(axes, panels):
+    ax.imshow(image, cmap="gray", vmin=-0.1, vmax=1.3, extent=extent,
+              interpolation="nearest")
+    ax.add_patch(plt.Rectangle((-0.5, -0.5), N_SCENE, N_SCENE, fill=False,
+                               ec=COLOURS["photograph"], ls="--", lw=0.8))
+    ax.set_xlim(fine_extent[:2]), ax.set_ylim(fine_extent[2:])
+    ax.set_title(title)
+    ax.set_xticks([]), ax.set_yticks([])
+```
+
+Inside the frame, both continuous images look like blurred copies of the
+scene. The sum has a dark halo around the disk, where it overshoots the
+edge. Outside the frame they differ: the band-limited interpolant mirrors
+the frame, and the sum shows bright and dark patches that no pixel asked
+for. One row, through the disk, shows the differences:
+
+```{code-cell} ipython3
+ROW = 13
+row = np.array([float(ROW)])
+profiles = {
+    "scene": (scene(ROW, T), dict(color=INK, lw=2)),
+    "band-limited, wrap": (band_limited_at(SCENE_PIXELS, row, T, "wrap")[0],
+                           dict(color=COLOURS["photograph"], lw=1.2)),
+    "band-limited, reflect": (band_limited_at(SCENE_PIXELS, row, T, "reflect")[0],
+                              dict(color=COLOURS["third"], lw=1.2, ls="--")),
+    "Gaussian sum": (gaussian_sum_at(SCENE_LEVELS, row, T)[0],
+                     dict(color=COLOURS["Gaussian sum"], lw=1.5)),
+}
+fig, ax = plt.subplots(figsize=(8, 3.4), layout="constrained")
+for name, (values, style) in profiles.items():
+    ax.plot(T, values, label=name, **style)
+ax.plot(np.arange(N_SCENE), SCENE_PIXELS[ROW], "o", color=INK, ms=3.5, label="pixels")
+for edge in (-0.5, N_SCENE - 0.5):
+    ax.axvline(edge, color=MUTED, lw=0.8, ls=":")
+ax.set_xlabel("column (pixels); dotted lines are the frame edges")
+ax.set_title(f"row {ROW}: the scene and three continuous images from its pixels")
+ax.legend(frameon=False, ncol=3, loc="upper left")
+ax.grid(color=GRID, lw=0.6)
+```
+
+Three contrasts, measured on this row:
+
+```{code-cell} ipython3
+edge_distance = np.abs(np.hypot(ROW - DISK_CENTRE[0], T - DISK_CENTRE[1]) - DISK_RADIUS)
+away = IN_FRAME & (edge_distance > 2) & (T >= 3) & (T <= N_SCENE - 4)
+outside = {"4 before the frame": T == -4, "4 past the frame": T == N_SCENE + 3}
+rows = []
+for name, (values, _) in profiles.items():
+    if name == "scene":
+        continue
+    error = np.abs(values - profiles["scene"][0])
+    rows.append({"continuous image": name,
+                 "max |error|, frame, > 2 from the disk edge": error[away].max(),
+                 **{f"|error| at {key}": error[where][0] for key, where in outside.items()}})
+show_table(pd.DataFrame(rows), floatfmt=".3f")
+wrap_row = profiles["band-limited, wrap"][0]
+print("band-limited, wrap: value at column -8 minus value at column 24:",
+      f"{wrap_row[T == -8][0] - wrap_row[T == 24][0]:.1e}")
+```
+
+* **At the sharp edge.** A signal with no content above Nyquist cannot
+  jump. So the band-limited interpolants oscillate about the scene with a
+  period of about 2 pixels. The oscillation is largest beside the disk edge
+  and continues along the whole row; that is ringing. The Gaussian sum
+  overshoots once on each side of each edge, and misses the pixels at the
+  edge (§3.3). More than 2 pixels from the disk edge, the largest error of
+  either kind is about 0.04 to 0.05 (first column of the table). Neither
+  image follows the jump of the scene, and §7.2 measures what that does to
+  the Hessian.
+* **At the frame edge.** The `wrap` interpolant also rings at both frame
+  edges. The ramp makes the right side of the frame brighter than the left,
+  so repeating the frame puts a jump at the edge. Past the frame, `wrap`
+  repeats the frame: its value 8 pixels before the frame equals its value at
+  column 24, to rounding. `reflect` mirrors the frame and has no jump.
+* **Past the frame.** No pixel constrains any of the three there. `wrap`
+  and `reflect` take their values from the frame. The sum takes its values
+  from the Gaussians nearest the edge: 4 pixels before the frame it is
+  within 0.01 of the scene, and 4 pixels past the frame it is 0.19 away
+  (last two columns of the table). Beyond its outermost centres, one coarse
+  spacing past the frame, it falls to zero. For a test, the sum is the
+  scene, so its continuation is the truth by definition. As a guess at the
+  original scene, it is no better than a `mode`. §6 shows what the choice
+  does to the Hessian at the border.
+
+Over the whole frame, neither continuous image is the scene:
+
+```{code-cell} ipython3
+in_frame = np.ix_(IN_FRAME, IN_FRAME)
+show_table(pd.DataFrame([
+    {"continuous image": name,
+     "RMS |image - scene| in the frame": np.sqrt(np.mean((values - SCENE_FINE)[in_frame] ** 2))}
+    for name, values in (("band-limited, wrap", BL_WRAP),
+                         ("band-limited, reflect", BL_REFLECT),
+                         ("Gaussian sum", GS_FINE))]), floatfmt=".3f")
+```
+
+On this scene, the band-limited interpolants are a little closer to the
+scene than the sum. Both errors come mostly from the sharp disk, which no
+smooth image follows.
+
++++
+
+### 3.5 The narrowest Gaussian sets the trade
+
+The sum misses the pixels because its narrowest Gaussian has width 1.5. A
+narrower one would follow the pixels more closely, at a cost. A Gaussian of
+width $\delta$ multiplies frequency $\omega$ by $e^{-\delta^2\omega^2/2}$,
+so at Nyquist its content is down by $e^{-\pi^2\delta^2/2}$. As $\delta$
+falls, the sum gains content above Nyquist, which the pixels cannot carry.
+Then the pixels of the sum no longer fix the sum between them.
+
+The table fits the scene with five choices of the narrowest width. For each
+fit, it gives the RMS miss at the pixels, the Nyquist factor, and the
+largest difference between the sum and the band-limited interpolant of the
+sum's own pixels. That difference is taken more than 6 pixels from the frame
+edge, where the padding of the interpolant has little effect:
+
+```{code-cell} ipython3
+core = (T >= 6) & (T <= N_SCENE - 7)
+pixel_positions = np.arange(N_SCENE, dtype=float)
+rows, narrow = [], {}
+for finest in (2.0, 1.5, 1.0, 0.7, 0.5):
+    deltas = tuple(d for d in gs.DELTAS[:-1] if d > finest) + (finest,)
+    levels, residual = gs.fit(SCENE_PIXELS, deltas=deltas)
+    on_grid = gaussian_sum_at(levels, pixel_positions, pixel_positions)
+    narrow[finest] = levels, on_grid
+    gap = gaussian_sum_at(levels, T, T) - band_limited_at(on_grid, T, T, "reflect")
+    rows.append({"narrowest width": finest,
+                 "RMS miss at the pixels": np.sqrt(np.mean(residual**2)),
+                 "Nyquist factor exp(-pi^2 delta^2 / 2)": np.exp(-np.pi**2 * finest**2 / 2),
+                 "max |sum - interpolant of its pixels|, core": np.abs(gap[np.ix_(core, core)]).max()})
+show_table(pd.DataFrame(rows), floatfmt=".1e")
+```
+
+With width 1.5, the sum and the interpolant of its pixels agree to about
+$2\times10^{-4}$, so the pixels almost fix the sum, as the sampling theorem
+asks. With width 0.5, the sum fits the pixels to $2\times10^{-4}$, but it
+differs from the interpolant of its own pixels by $4\times10^{-2}$. Along
+row 13, near the left edge of the disk:
+
+```{code-cell} ipython3
+levels, on_grid = narrow[0.5]
+near = (T >= 6) & (T <= 18)
+fig, ax = plt.subplots(figsize=(7, 3), layout="constrained")
+ax.plot(T[near], gaussian_sum_at(levels, row, T)[0][near], color=COLOURS["Gaussian sum"],
+        lw=1.5, label="Gaussian sum, narrowest width 0.5")
+ax.plot(T[near], band_limited_at(on_grid, row, T, "reflect")[0][near],
+        color=COLOURS["photograph"], lw=1.2, ls="--", label="band-limited interpolant of its pixels")
+sel = (pixel_positions >= 6) & (pixel_positions <= 18)
+ax.plot(pixel_positions[sel], on_grid[ROW][sel], "o", color=INK, ms=3.5, label="its pixels")
+ax.set_xlabel("column (pixels)")
+ax.set_title("the same pixels, two different curves between them")
+ax.legend(frameon=False, loc="upper left")
+ax.grid(color=GRID, lw=0.6)
+```
+
+Both curves pass through the same pixels and differ between them. A test on
+such a sum would partly measure detail the pixels cannot carry, not the
+filter. So the narrowest width of 1.5, with the ridge penalty of §2.4, keeps
+the sum close to band-limited, and the price is detail finer than about 1.5
+pixels.
+
++++
+
+### 3.6 The contrast
+
+| | band-limited interpolant | Gaussian sum |
+| --- | --- | --- |
+| At the pixels | equal to them, to rounding (§3.2) | misses them (§3.3; for `camera`, §2.4) |
+| Between the pixels | the one image with no content above Nyquist; rings at a sharp edge (§3.4, §7.2) | smooth; loses detail finer than its narrowest Gaussian (§3.4, §3.5) |
+| Content above Nyquist | none | a factor $1.5\times10^{-5}$ at width 1.5 (§3.5) |
+| Past the frame | set by `mode`: the frame repeated, mirrored or padded (§2.2, §3.4) | set by the Gaussians nearest the edge, then zero; the truth for a test, not for the original scene (§3.4, §6) |
+| Smoothed Hessian | exact, for the interpolant in each `mode` (§7.1) | closed form, at every point and `sigma` (§2.4) |
+| What it gives up | the scene at sharp edges and past the frame | the detail of the photograph finer than about 1.5 pixels |
+
+Both continuous images are smooth, and both are close to band-limited. The
+band-limited interpolant keeps the pixels and accepts ringing and a
+continuation chosen by `mode`. The Gaussian sum gives up the finest detail
+of the photograph. In return it is a known continuous image, defined
+everywhere. A test takes the sum as the scene, so it needs no assumption
+about the border.
+
++++
+
+## 4. The pixels do not fix the image between them
 
 Take a smooth curve, and add to it a function that is zero at every integer:
 
@@ -324,18 +671,18 @@ any two reasonable continuous images give nearly the same smoothed Hessian.
 
 +++
 
-## 4. Smoothing is applied to the samples, not before them
+## 5. Smoothing is applied to the samples, not before them
 
 The smoothing in `hessian_matrix` is applied to the sampled image. It does not
 make the original scene band-limited, and it cannot undo aliasing that
 happened when the scene was sampled. What it controls is how much the answer
-depends on the choice of interpolant, which §3 measures. So the claim that
+depends on the choice of interpolant, which §4 measures. So the claim that
 "Gaussian smoothing guarantees sampling above Nyquist" is right about the
 output, and only for `sigma` near 1 and above.
 
 +++
 
-## 5. The pixels do not fix the image beyond the frame
+## 6. The pixels do not fix the image beyond the frame
 
 Outside the frame there are no samples at all, and smoothing cannot help: the
 kernel reads the values that `mode` supplies. The Gaussian sum gives a scene
@@ -379,11 +726,11 @@ at the edge.
 
 +++
 
-## 6. Two ways to fix the continuous image
+## 7. Two ways to fix the continuous image
 
 +++
 
-### 6.1 The band-limited interpolant
+### 7.1 The band-limited interpolant
 
 The band-limited standard takes the continuous image to be the band-limited
 interpolant of the samples, padded without limit by `mode`. Check the
@@ -406,10 +753,10 @@ for sigma in (0.5, 1.0, 2.0):
 show_table(pd.DataFrame(rows), floatfmt=".0e")
 ```
 
-### 6.2 The band-limited model at a sharp edge
+### 7.2 The band-limited model at a sharp edge
 
 The band-limited interpolant of a photograph is one continuous image among
-many (§3), chosen by an assumption. Where the scene has a sharp edge, the
+many (§4), chosen by an assumption. Where the scene has a sharp edge, the
 assumption is wrong: a band-limited signal cannot jump, so its interpolant
 rings. The smoothed second derivative across a step of height 1 at
 $x = 31.5$, in a row of 64 pixels: for the band-limited interpolant (by the
@@ -478,7 +825,7 @@ Hessian of the scene.
 
 +++
 
-### 6.3 Gaussian sums
+### 7.3 Gaussian sums
 
 The second standard fixes the continuous image differently: fit a sum of
 Gaussians to the photograph and take the sum as the scene. The sum is defined
@@ -514,7 +861,7 @@ print("power ratio, sum / camera, at 0.9 of Nyquist:",
       f"{power_fit[radius / np.pi > 0.9][0] / power_camera[radius / np.pi > 0.9][0]:.1e}")
 ```
 
-## 7. On the same pixels, the two standards agree
+## 8. On the same pixels, the two standards agree
 
 Give both standards the same pixels: the rendered Gaussian sum. The
 band-limited standard takes the band-limited interpolant of those pixels; the
@@ -529,17 +876,17 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
 In the interior the two agree to $2\times10^{-4}$ at `sigma` 1 and to rounding
-at `sigma` 2. The sum has little content near Nyquist (§6.3), and §3 shows
+at `sigma` 2. The sum has little content near Nyquist (§7.3), and §4 shows
 that smoothing at `sigma` 1 or more removes most of the freedom that content
 leaves, so the band-limited interpolant of the sum and the sum itself have
 nearly the same smoothed Hessian. On the border strip they
 disagree, because the band-limited standard pads with `mode` and the sum
-continues as itself (§5). So where both apply, the standards are not
+continues as itself (§6). So where both apply, the standards are not
 competing opinions. They differ in which image they are given.
 
 +++
 
-## 8. How big is the filter's error on each
+## 9. How big is the filter's error on each
 
 The one-pass filter, against the band-limited standard on `camera`, and
 against the closed form on the Gaussian sum, in the interior:
@@ -556,7 +903,7 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 
 At `sigma` 1 the filter is about 60 times further from the reference on the
 photograph than on the sum. The difference is in the images, not the
-standards (§7). The sum lacks the top of the band (§6.3), and the filter is
+standards (§8). The sum lacks the top of the band (§7.3), and the filter is
 least accurate there. Remove the top of the band from `camera` and measure
 again:
 
@@ -573,7 +920,7 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
 With the band cut to two thirds of Nyquist, about where the power of the sum
-falls away (§6.3), the error on `camera` falls from $1.4\times10^{-2}$ to
+falls away (§7.3), the error on `camera` falls from $1.4\times10^{-2}$ to
 $5\times10^{-4}$, within a factor of two of the error on the sum. The response of the filter shows why.
 For one element, $H_{rr}$, the filter's frequency response is the product of
 the responses of its two kernels; the exact response is
@@ -610,7 +957,7 @@ where the photograph has power and the sum has little.
 
 +++
 
-## 9. The interior error is fixed by the spectrum
+## 10. The interior error is fixed by the spectrum
 
 The filter is linear and shift-invariant. Under `mode='wrap'` both the filter
 and the band-limited standard are periodic, and the error image is the inverse
@@ -663,7 +1010,7 @@ show_table(pd.DataFrame([
 ```
 
 The response errors here are fractions of the peak of the exact response,
-and the errors of §8 are fractions of the peak of an image's Hessian, so the
+and the errors of §9 are fractions of the peak of an image's Hessian, so the
 two columns do not compare directly; the bound that connects them is the RMS
 bound above. For the interior of a linear, shift-invariant filter, the
 frequency test therefore carries the information that either photograph
@@ -673,7 +1020,7 @@ content that the Gaussian sums lack.
 
 +++
 
-## 10. The border follows from the interior
+## 11. The border follows from the interior
 
 On `hessian-refactor`, the filter extends each axis once by `mode`. So its
 output on the border strip equals its output on the image padded by `mode` and
@@ -692,7 +1039,7 @@ show_table(pd.DataFrame(rows), floatfmt=".0e")
 ```
 
 The two are bit-identical, so the accuracy of the border is the interior
-accuracy of a padded image, and §9 bounds it. The band-limited standard
+accuracy of a padded image, and §10 bounds it. The band-limited standard
 measures it directly, for each mode:
 
 ```{code-cell} ipython3
@@ -711,9 +1058,9 @@ the pad-once identity and the frequency bound.
 
 +++
 
-## 11. Nonlinear consumers
+## 12. Nonlinear consumers
 
-§9 bounds the error of the Hessian elements. The quantities that callers use
+§10 bounds the error of the Hessian elements. The quantities that callers use
 are mostly nonlinear in the elements: the determinant, the eigenvalues, the
 shape index, the vesselness filters, blob detection. A bound on the elements
 does not carry over to them by itself. This section measures three, with the
@@ -744,7 +1091,7 @@ def shape_index(H):
     return (2 / np.pi) * np.arctan2(-(larger + smaller), larger - smaller)
 ```
 
-### 11.1 The determinant and the shape index
+### 12.1 The determinant and the shape index
 
 The determinant is a product of elements, so an element error $\epsilon$
 moves it by about $2\epsilon$ times the size of the Hessian. The shape index is
@@ -809,12 +1156,12 @@ reference Hessian.
 
 +++
 
-### 11.2 Blob detection
+### 12.2 Blob detection
 
 Blob detection takes local maxima of the scale-normalised determinant over
 position and scale, as `blob_doh` does, at 11 `sigma` from 1.5 to 16 and a
 threshold of 0.005. Blobs whose kernel reads past the frame depend on the
-continuation (§5), so the comparison keeps only blobs farther than the kernel
+continuation (§6), so the comparison keeps only blobs farther than the kernel
 reach from every edge. A filter blob matches a reference blob within the
 larger of 2 pixels and half the reference `sigma`:
 
@@ -869,11 +1216,11 @@ On both images the filter's blobs are the reference's, at the reference
 scale, with one extra blob on the Gaussian sum. So the filter is faithful to
 either reference through the detector. What neither row can show is whether
 the reference blobs are those of the scene: for `camera` the reference is
-the band-limited interpolant, chosen by assumption (§6.2).
+the band-limited interpolant, chosen by assumption (§7.2).
 
 +++
 
-### 11.3 A sharp square: the reference that a consumer needs
+### 12.3 A sharp square: the reference that a consumer needs
 
 A square of value 1 with sharp edges, covering pixels 32 to 63 of a 96 × 96
 frame, has a closed-form smoothed Hessian, because it is the product of two
@@ -942,31 +1289,31 @@ square.
 
 +++
 
-## 12. What each standard is for
+## 13. What each standard is for
 
 The measurements so far divide the work.
 
 +++
 
-### 12.1 The frequency test bounds the filter
+### 13.1 The frequency test bounds the filter
 
 For the interior of a linear,
 shift-invariant filter it carries the information of any photograph test
-(§9), and the pad-once identity carries it to the border (§10). Neither
+(§10), and the pad-once identity carries it to the border (§11). Neither
 photograph standard is needed to bound the filter's error.
 
 +++
 
-### 12.2 The band-limited standard checks the filter on real images
+### 13.2 The band-limited standard checks the filter on real images
 
-It checks end to end, and it covers every mode at the border with one exact number (§10). It shows the
-size of the error on real content at `sigma` 1 (§8). Its reference is exact
+It checks end to end, and it covers every mode at the border with one exact number (§11). It shows the
+size of the error on real content at `sigma` 1 (§9). Its reference is exact
 for the band-limited interpolant padded by `mode`; it is not the Hessian of
-the scene at a sharp edge (§6.2), or beyond the frame (§5).
+the scene at a sharp edge (§7.2), or beyond the frame (§6).
 
 +++
 
-### 12.3 The Gaussian sums give a known scene
+### 13.3 The Gaussian sums give a known scene
 
 Three uses follow from that, and
 none of them is a bound on the filter:
@@ -974,19 +1321,19 @@ none of them is a bound on the filter:
 * *A test of the model.* Every Fourier reference — the frequency test, the
   band-limited standard, the DCT — assumes the image is band-limited. Their
   agreement checks the code against that assumption. A scene with a known
-  continuous Hessian shows how far the assumption is from the scene: §6.2
-  measures it for a step, §7 for the sum.
+  continuous Hessian shows how far the assumption is from the scene: §7.2
+  measures it for a step, §8 for the sum.
 * *An independent derivation.* The closed form comes from Mobahi's smoothing
   identity and the separable fit. It uses no DFT, no interpolant, no padding
   rule and no quadrature, so an error of convention shared by the filter and
   a Fourier reference would not pass it. This is a reading of how the two are
   built; no cell here plants such an error.
 * *A scene for nonlinear consumers.* A bound on the elements does not bound
-  a ratio such as the shape index (§11.1). On the same samples the filter
-  follows either reference through the blob detector (§11.2). Where filter
+  a ratio such as the shape index (§12.1). On the same samples the filter
+  follows either reference through the blob detector (§12.2). Where filter
   and band-limited reference are wrong together, as at the corners of a sharp
   square, the band-limited reference cannot show it and a known scene does
-  (§11.3). `on_blob_doh_alternatives.md`
+  (§12.3). `on_blob_doh_alternatives.md`
   §7.3 uses the Gaussian sums as the gold standard for `blob_doh` for that
   reason.
 
@@ -996,36 +1343,36 @@ interpolant is also defined between the pixels, and the per-axis operators of
 
 +++
 
-## 13. What not to do
+## 14. What not to do
 
 * **Do not read the Gaussian-sum score at `sigma` 1 as the error on
   photographs.** The sum lacks the top of the band, where the filter is least
-  accurate; the error on `camera` is about 60 times larger (§8).
+  accurate; the error on `camera` is about 60 times larger (§9).
 * **Do not read a band-limited border score as the error at the edge of a
   scene.** It is the error against the padding that `mode` defines. Against a
-  true continuation every mode is far off (§5).
+  true continuation every mode is far off (§6).
 * **Do not call the band-limited answer the Hessian of a photograph.** At a
-  sharp edge it is the Hessian of a ringing interpolant (§6.2).
+  sharp edge it is the Hessian of a ringing interpolant (§7.2).
 * **Do not drop the Gaussian sums on the ground that they add no information.**
-  That holds for bounding a linear filter's interior error (§9), not for the
-  model test or the nonlinear consumers (§11, §12).
+  That holds for bounding a linear filter's interior error (§10), not for the
+  model test or the nonlinear consumers (§12, §13).
 
 +++
 
-## 14. Summary
+## 15. Summary
 
 | question | frequency test | band-limited standard | Gaussian sums |
 | --- | --- | --- | --- |
 | What is the reference? | the exact response, per frequency | the band-limited interpolant of the image, padded by `mode` | a smooth scene fitted to the image |
-| Bounds the filter's interior error? | yes, in RMS, for every image in the band (§9) | on the images it is given | on smooth images only (§8) |
-| Covers the border? | through the pad-once identity (§10) | directly, per mode (§10) | against the true continuation (§5) |
-| Content near Nyquist | all of it, at the bands chosen | all of the photograph's | little (§6.3) |
-| Tests the band-limited model? | no | no | yes (§6.2, §7) |
-| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§11.2); for the scene at sharp edges, no (§11.3) | yes (§11.2, §11.3) |
+| Bounds the filter's interior error? | yes, in RMS, for every image in the band (§10) | on the images it is given | on smooth images only (§9) |
+| Covers the border? | through the pad-once identity (§11) | directly, per mode (§11) | against the true continuation (§6) |
+| Content near Nyquist | all of it, at the bands chosen | all of the photograph's | little (§7.3) |
+| Tests the band-limited model? | no | no | yes (§7.2, §8) |
+| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§12.2); for the scene at sharp edges, no (§12.3) | yes (§12.2, §12.3) |
 
 The FFT suggestion is right that smoothing makes the interior answer almost
-independent of the interpolant at `sigma` 1 and above (§3), and right that the
-band-limited answer can be computed exactly in every mode (§6.1). For bounding
+independent of the interpolant at `sigma` 1 and above (§4), and right that the
+band-limited answer can be computed exactly in every mode (§7.1). For bounding
 the filter it adds no information to the frequency test and the pad-once
 identity, but it does add an explicit check on real photographs. The Gaussian
 sums stay for what no Fourier reference can do: test the band-limited model
@@ -1041,8 +1388,8 @@ Hessian.
   detection.
 * The filter is a transcription of the `hessian-refactor` kernel, not the
   branch build.
-* The independence of the closed form (§12) is argued from how the two are
+* The independence of the closed form (§13) is argued from how the two are
   built, not demonstrated with a planted error.
 * The nonlinear consumers measured are the determinant, the shape index and
-  blob detection (§11); the vesselness filters are not measured. The sharp
+  blob detection (§12); the vesselness filters are not measured. The sharp
   square is the only scene here with sharp edges and a known Hessian.
