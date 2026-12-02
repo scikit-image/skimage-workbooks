@@ -8,7 +8,7 @@ kernelspec:
 ---
 
 :::{changelog}
-2026-12-01 | claude-code:claude-opus-5-5 | Create workbook
+2026-12-02 | claude-code:claude-opus-5-5 | Create workbook
 :::
 
 A test of `hessian_matrix` needs a reference: the Hessian that the filter
@@ -23,13 +23,14 @@ whose smoothed Hessian is exact in every boundary mode; for `mode='reflect'`
 it is the DCT construction of Rey Otero and Delbracio
 [@rey_otero2016computing_exact].
 
+§3 explains why a Hessian of pixels needs a model of the continuous image.
 The two references make a continuous image from pixels in different ways.
 The band-limited interpolant keeps every pixel value. Between the pixels it
 is the one image with no content above the Nyquist frequency, so it rings
 at sharp edges. Past the frame it takes its values from the boundary mode.
 The Gaussian sum is a continuous image in its own right, defined
 everywhere, and its pixels become the test image. It gives up the detail of
-the photograph that is finer than its narrowest Gaussian. §3 shows both on
+the photograph that is finer than its narrowest Gaussian. §4 shows both on
 a small scene whose continuous form is known.
 
 The question is what each reference can establish about the filter and about
@@ -137,7 +138,7 @@ h_k(t) = \frac{1}{2\pi}\int_{-\pi}^{\pi} (i\omega)^k e^{-\sigma^2\omega^2/2} e^{
 $$
 
 with $x$ the axis padded without limit by `mode`. The padding folds into one
-matrix per axis; §7.1 checks the result against a closed form.
+matrix per axis; §8.1 checks the result against a closed form.
 
 ```{code-cell} ipython3
 @functools.cache
@@ -252,7 +253,7 @@ def radial_power(image):
 
 `camera`, and the Gaussian sum fitted to it. The sum is rendered with a
 margin of 40 pixels and cropped, so that it continues past the frame as the
-sum does (§6).
+sum does (§7).
 
 ```{code-cell} ipython3
 CAMERA = ski.util.img_as_float(ski.data.camera())
@@ -279,9 +280,9 @@ print(f"fit RMS residual: {np.sqrt(np.mean(RESIDUAL**2)):.3f}; "
 
 ### 2.5 Continuous images between the pixels
 
-§3 evaluates each continuous image at positions between the pixels and
+§4 evaluates each continuous image at positions between the pixels and
 past the frame. `band_limited_matrix` is the 1-D band-limited interpolant of
-§3.2, written as a matrix from the pixels to the positions `t`;
+§4.2, written as a matrix from the pixels to the positions `t`;
 `gaussian_sum_at` evaluates a Gaussian sum at any positions.
 
 ```{code-cell} ipython3
@@ -311,17 +312,603 @@ def gaussian_sum_at(levels, t_r, t_c):
                for level in levels)
 ```
 
-## 3. Two ways to make a continuous image from pixels
+### 2.6 Models of one line of pixels
 
-A Hessian is a property of a continuous image, and an image is a grid of
-samples. So each reference starts by choosing the continuous image that the
-samples stand for. This section shows the two choices on a small scene whose
+§3.5 compares four continuous models of a line of 64 pixels, at positions
+$-32$ to 31. Each model is evaluated on a fine grid of 64 positions per
+pixel. `fit_gaussian_sum_1d` is the coarse-to-fine fit of `gaussian_sum.py`
+on one axis. Smoothing a 1-D Gaussian of width $\delta$ by $\sigma$ gives
+width $\sqrt{\delta^2 + \sigma^2}$ and multiplies its amplitude by
+$\delta / \sqrt{\delta^2 + \sigma^2}$ [@mobahi2016closed_form], so
+`gaussian_sum_1d` gives the smoothed sum and its derivatives exactly.
+
+```{code-cell} ipython3
+from scipy.interpolate import CubicSpline
+
+LINE_N, LINE_STEPS = 64, 64
+LINE_PIXELS = np.arange(LINE_N) - LINE_N // 2          # pixel positions -32 .. 31
+LINE_FINE = np.arange(LINE_PIXELS[0] * LINE_STEPS, LINE_PIXELS[-1] * LINE_STEPS + 1) / LINE_STEPS
+ON_PIXELS = slice(None, None, LINE_STEPS)               # LINE_FINE[ON_PIXELS] are the pixels
+MODEL_NAMES = ("linear", "cubic spline", "band-limited", "Gaussian sum")
+
+
+def fit_gaussian_sum_1d(values, deltas=gs.DELTAS):
+    """Levels (delta, centres, amplitudes) of a 1-D sum, fitted coarse to fine."""
+    residual = np.asarray(values, dtype=float)[:, None]
+    positions = LINE_PIXELS.astype(float)
+    levels = []
+    for delta in deltas:
+        centres = gs.grid_centres(LINE_N, delta) + LINE_PIXELS[0]
+        basis = gs.basis(positions, centres, delta)
+        amplitudes = gs.ridge_solve(basis, residual, gs.RIDGE)
+        residual = residual - basis @ amplitudes
+        levels.append((delta, centres, amplitudes[:, 0]))
+    return levels
+
+
+def gaussian_sum_1d(levels, x, sigma=0.0, order=0):
+    """The 1-D sum smoothed by sigma, or its derivative of `order`, at x."""
+    out = 0.0
+    for delta, centres, amplitudes in levels:
+        width = np.sqrt(delta**2 + sigma**2)
+        out = out + (delta / width) * gs.basis(x, centres, width, order) @ amplitudes
+    return out
+
+
+def line_models(values):
+    """The four continuous models of a line of pixels, on LINE_FINE."""
+    return {
+        "linear": np.interp(LINE_FINE, LINE_PIXELS, values),
+        "cubic spline": CubicSpline(LINE_PIXELS, values, bc_type="natural")(LINE_FINE),
+        "band-limited": band_limited_matrix(LINE_N, LINE_FINE - LINE_PIXELS[0], "reflect") @ values,
+        "Gaussian sum": gaussian_sum_1d(fit_gaussian_sum_1d(values), LINE_FINE),
+    }
+
+
+def smoothed_second(fine_values, sigma):
+    """Second derivative of a fine-grid model smoothed by sigma, on LINE_FINE."""
+    return ndi.gaussian_filter1d(fine_values, sigma * LINE_STEPS, order=2,
+                                 mode="nearest", truncate=8) * LINE_STEPS**2
+```
+
+## 3. Why the Hessian needs a continuous image
+
+The second derivative is a limit:
+
+$$
+f''(x) = \lim_{h \to 0} \frac{f(x + h) - 2 f(x) + f(x - h)}{h^2} .
+$$
+
+The limit needs $f$ at points as near to $x$ as we like. An image gives $f$
+only at the pixels, one unit apart, so the pixels alone have no second
+derivative. A method that computes a Hessian from pixels assumes values
+between the pixels. That assumption is a model of the continuous image.
+This section uses 1-D examples, with pixels at the integers.
+
+The examples use the Nyquist frequency. It is half a cycle per pixel:
+$\omega = \pi$ radians per pixel, a wave with a period of 2 pixels. Pixels
+one unit apart cannot show a faster wave. A wave above Nyquist gives the
+same pixels as a wave below Nyquist (§6). The Nyquist frequency does not
+depend on the size of the image, and it applies to each axis separately.
+`camera` has no stated pixel size, so its Nyquist frequency is known in
+pixel units only:
+
+```{code-cell} ipython3
+n_rows, n_cols = CAMERA.shape
+dft_cycles = np.fft.fftfreq(n_rows) * n_rows   # DFT frequencies, cycles per image height
+print(f"camera: {n_rows} x {n_cols} pixels")
+print(f"Nyquist: 0.5 cycles per pixel = {0.5 * n_rows:g} cycles per image height; "
+      f"the DFT frequencies run from {dft_cycles.min():g} to {dft_cycles.max():g}")
+print(f"largest |omega| in the 2-D DFT, at a corner, / Nyquist: "
+      f"{np.hypot(np.pi, np.pi) / np.pi:.3f}")
+```
+
+In the 2-D DFT, the largest frequency is at the corners, where both axes are
+at Nyquist: $\lvert\omega\rvert = \sqrt{2}\,\pi$. For that reason the figure
+in §11 runs to 1.41 times Nyquist.
+
+An edge has content above Nyquist when its transition is narrower than about
+one pixel. The derivative of an edge blurred to width $s$ is a Gaussian of
+width $s$, so its spectrum at Nyquist is $e^{-\pi^2 s^2/2}$ of its value at
+zero frequency. The height of the edge, and so the size of its gradient,
+scales the whole spectrum and does not change that fraction:
+
+```{code-cell} ipython3
+show_table(pd.DataFrame({
+    "transition width s (pixels)": [0.25, 0.5, 1.0, 1.5, 2.0],
+    "spectrum at Nyquist / at zero": [np.exp(-np.pi**2 * s**2 / 2) for s in (0.25, 0.5, 1.0, 1.5, 2.0)]}),
+    floatfmt=".1e")
+```
+
+A sharp step, of width zero, has content at every frequency. Its spectrum
+falls only as $1/\omega$.
+
++++
+
+### 3.1 A discrete formula is a model
+
+The stencil $[1, -2, 1]$ gives $f(x - 1) - 2 f(x) + f(x + 1)$. It is the
+exact second derivative of the parabola through the three samples:
+
+```{code-cell} ipython3
+import sympy as sp
+
+t_sym, a_, b_, c_ = sp.symbols("t a b c")
+p0, p1, p2 = sp.symbols("p0:3")
+parabola = p0 + p1 * t_sym + p2 * t_sym**2
+fit = sp.solve([parabola.subs(t_sym, -1) - a_, parabola.subs(t_sym, 0) - b_,
+                parabola.subs(t_sym, 1) - c_], [p0, p1, p2])
+print("second derivative of the parabola through (-1, a), (0, b), (1, c):",
+      sp.diff(parabola, t_sym, 2).subs(fit))
+```
+
+Two curves through the same three samples: the parabola, and the parabola
+plus $0.05 \sin^2(\pi t)$, which is zero at the three samples.
+
+```{code-cell} ipython3
+three_x = np.array([-1.0, 0.0, 1.0])
+three_y = np.array([0.2, 0.7, 0.5])
+p2c, p1c, p0c = np.polyfit(three_x, three_y, 2)
+u = np.linspace(-1.5, 1.5, 601)
+through_parabola = p0c + p1c * u + p2c * u**2
+through_other = through_parabola + 0.05 * np.sin(np.pi * u) ** 2
+print(f"stencil: {three_y[0] - 2 * three_y[1] + three_y[2]:.3f}; "
+      f"parabola f'': {2 * p2c:.3f}; "
+      f"other curve f''(0): {2 * p2c + 0.05 * 2 * np.pi**2:.3f}")
+
+fig, ax = plt.subplots(figsize=(6.5, 2.8), layout="constrained")
+ax.plot(u, through_parabola, color=COLOURS["photograph"], lw=2, label="parabola")
+ax.plot(u, through_other, color=COLOURS["Gaussian sum"], lw=1.5,
+        label="parabola + 0.05 sin^2(pi t)")
+ax.plot(three_x, three_y, "o", color=INK, ms=5, label="samples")
+ax.set_xlabel("position (pixels)")
+ax.set_title("one stencil value, two curvatures at the centre")
+ax.legend(frameon=False, loc="lower center")
+ax.grid(color=GRID, lw=0.6)
+```
+
+Both curves pass through the samples. The stencil gives $-0.700$, the
+parabola's second derivative. The other curve has a second derivative of
+$+0.287$ at the centre: it bends the other way there.
+
+So the stencil assumes that the image is a parabola near each pixel. Linear
+interpolation between pixels makes a different assumption. Its second
+derivative is zero between the pixels and is not defined at the pixels.
+The band-limited interpolant of §4.2 makes a third. The question is not
+whether to use a model, but which model. A gold standard must state its
+model, or its true Hessian is not defined.
+
++++
+
+### 3.2 The same pixels, a different curvature
+
+Take a smooth curve $f(t)$, a Gaussian of width 3, and add
+$a \sin^2(\pi t)$. The added term is zero at every integer, so the pixels do
+not change. Its second derivative at every integer is $2\pi^2 a$:
+
+```{code-cell} ipython3
+STEPS = 64                                    # fine positions per pixel
+x_fine = np.arange(-8 * STEPS, 8 * STEPS + 1) / STEPS
+at_pixel = slice(None, None, STEPS)           # x_fine[at_pixel] are the integers
+smooth_curve = np.exp(-(x_fine**2) / (2 * 3.0**2))
+bump_size = 0.1
+invisible = bump_size * np.sin(np.pi * x_fine) ** 2
+
+
+def second_derivative(values):
+    """Second difference on the fine grid, as a second derivative per pixel^2."""
+    out = np.full_like(values, np.nan)
+    out[1:-1] = (values[2:] - 2 * values[1:-1] + values[:-2]) * STEPS**2
+    return out
+
+
+change = second_derivative(smooth_curve + invisible) - second_derivative(smooth_curve)
+inner_pixels = slice(STEPS, -STEPS, STEPS)
+print(f"largest change at the pixels, values: {np.abs(invisible[at_pixel]).max():.1e}")
+print(f"change of f'' at the pixels: {change[inner_pixels].min():.3f} to "
+      f"{change[inner_pixels].max():.3f}; 2 pi^2 a = {2 * np.pi**2 * bump_size:.3f}")
+
+fig, ax = plt.subplots(figsize=(7, 2.8), layout="constrained")
+view = np.abs(x_fine) <= 6
+ax.plot(x_fine[view], (smooth_curve + invisible)[view], color=COLOURS["Gaussian sum"],
+        lw=1.2, label="f + a sin^2(pi t)")
+ax.plot(x_fine[view], smooth_curve[view], color=COLOURS["photograph"], lw=2, label="f")
+ax.plot(x_fine[at_pixel][np.abs(x_fine[at_pixel]) <= 6],
+        smooth_curve[at_pixel][np.abs(x_fine[at_pixel]) <= 6], "o", color=INK, ms=4,
+        label="pixels")
+ax.set_xlabel("position (pixels)")
+ax.set_title(f"two curves through the same pixels, a = {bump_size}")
+ax.legend(frameon=False, loc="upper right")
+ax.grid(color=GRID, lw=0.6)
+```
+
+The second derivative at every pixel moves by $2\pi^2 a$, and no pixel
+changes. The second difference on the fine grid gives 1.972 for the change,
+against 1.974 for $2\pi^2 a$; the difference is the error of the second
+difference at a spacing of 1/64. So the pixels do not fix the unsmoothed second derivative at all.
+
++++
+
+### 3.3 Smoothing reduces the freedom
+
+`hessian_matrix` computes the Hessian of the image smoothed by a Gaussian
+$g_\sigma$ of width $\sigma$:
+
+$$
+(f * g_\sigma)''(x) = \int f(t)\, g_\sigma''(x - t)\, dt .
+$$
+
+The integral uses $f$ at every $t$, between the pixels too. But smoothing
+multiplies each frequency $\omega$ by $e^{-\sigma^2\omega^2/2}$. Because
+$\sin^2(\pi t) = \tfrac{1}{2} - \tfrac{1}{2}\cos(2\pi t)$, the added term
+varies at frequency $2\pi$, twice Nyquist. Its smoothed second derivative
+at the pixels is $2\pi^2 a\, e^{-2\pi^2\sigma^2}$. The cell checks the
+formula on the fine grid. The fine grid holds 64 periods, so `mode='wrap'`
+continues it exactly.
+
+The term that smoothing damps least is a wave at Nyquist, $\pi$, that is
+zero at every pixel, such as $\sin(\pi t)$ times a slowly changing envelope
+(§5). Its curvature is damped by about $e^{-\pi^2\sigma^2/2}$. The last
+column gives that factor:
+
+```{code-cell} ipython3
+period_grid = np.arange(64 * STEPS) / STEPS   # 64 periods of sin^2(pi t)
+periodic_bump = bump_size * np.sin(np.pi * period_grid) ** 2
+rows = []
+for sigma in (0.25, 0.5, 1.0, 1.5, 2.0):
+    smoothed = ndi.gaussian_filter1d(periodic_bump, sigma * STEPS, order=2,
+                                     mode="wrap", truncate=12) * STEPS**2
+    rows.append({
+        "sigma": sigma,
+        "smoothed f'' of a sin^2, measured": np.abs(smoothed[::STEPS]).max(),
+        "2 pi^2 a exp(-2 pi^2 sigma^2)": 2 * np.pi**2 * bump_size * np.exp(-2 * np.pi**2 * sigma**2),
+        "Nyquist factor exp(-pi^2 sigma^2 / 2)": np.exp(-np.pi**2 * sigma**2 / 2)})
+show_table(pd.DataFrame(rows), floatfmt=".1e")
+```
+
+The fraction of each term's curvature that smoothing leaves, as a function
+of `sigma`. The dots are the rows of the table:
+
+```{code-cell} ipython3
+sigma_line = np.linspace(0.1, 2.5, 241)
+table_sigmas = np.array([row["sigma"] for row in rows])
+fig, ax = plt.subplots(figsize=(6.5, 3), layout="constrained")
+for frequency, colour, label in ((2 * np.pi, COLOURS["Gaussian sum"], "term at 2 pi: a sin^2(pi t)"),
+                                 (np.pi, COLOURS["photograph"], "term at pi: the Nyquist frequency")):
+    damping = lambda s: np.exp(-(s**2) * frequency**2 / 2)
+    ax.semilogy(sigma_line, damping(sigma_line), color=colour, lw=2, label=label)
+    ax.semilogy(table_sigmas, damping(table_sigmas), "o", color=colour, ms=4)
+ax.set_ylim(1e-20, 2)
+ax.set_xlabel("sigma (pixels)")
+ax.set_ylabel("curvature left / curvature before")
+ax.set_title("smoothing removes curvature between the pixels")
+ax.legend(frameon=False, loc="lower left")
+ax.grid(color=GRID, lw=0.6)
+```
+
+The measured value follows the formula until it reaches rounding, about
+$10^{-17}$. For an image that is smooth between the pixels, the choice of
+model therefore matters little once `sigma` is about 1.5 or more, and it
+matters a lot below 1.
+
++++
+
+### 3.4 A sharp edge
+
+Put a unit step between pixel 0 and pixel 1, at position $e$. Sampled at the
+pixel centres, the step gives the same pixels $\ldots, 0, 0, 1, 1, \ldots$ for
+any $e$ between 0 and 1. The smoothed step is $\Phi((x - e)/\sigma)$, with
+$\Phi$ the standard normal distribution function. Its second derivative is
+
+$$
+-\frac{z\, \phi(z)}{\sigma^2}, \qquad z = \frac{x - e}{\sigma},
+$$
+
+with $\phi$ the standard normal density. Camera pixels are the mean over
+each pixel's interval, $[n - \tfrac{1}{2}, n + \tfrac{1}{2}]$, not samples at
+the centres. The figure shows three edges with the same centre samples and
+their pixel means:
+
+```{code-cell} ipython3
+EDGES = (0.2, 0.5, 0.8)
+EDGE_COLOURS = dict(zip(EDGES, (COLOURS["photograph"], COLOURS["Gaussian sum"], COLOURS["third"])))
+centres = np.arange(-3, 5)
+sub_positions = (np.arange(STEPS) + 0.5) / STEPS - 0.5   # inside one pixel
+
+
+def pixel_means(edge):
+    """Mean of the unit step at `edge` over each pixel's interval."""
+    return np.array([np.mean(n + sub_positions > edge) for n in centres])
+
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 2.8), layout="constrained", sharey=True)
+line = np.linspace(-3, 4, 1401)
+for edge in EDGES:
+    axes[0].plot(line, (line > edge).astype(float), color=EDGE_COLOURS[edge], lw=1.5,
+                 label=f"edge at {edge}")
+    axes[1].plot(centres, pixel_means(edge), "o-", color=EDGE_COLOURS[edge], ms=4, lw=1,
+                 label=f"edge at {edge}")
+axes[0].plot(centres, (centres > 0.5).astype(float), "o", color=INK, ms=4,
+             label="samples at the centres")
+axes[0].set_title("three steps; the same centre samples")
+axes[1].set_title("pixel means: the edge pixel differs")
+for ax in axes:
+    ax.set_xlabel("position (pixels)")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    ax.grid(color=GRID, lw=0.6)
+show_table(pd.DataFrame({"pixel": centres, **{f"mean, edge at {e}": pixel_means(e) for e in EDGES}})
+           .query("pixel in (0, 1)"), floatfmt=".2f")
+```
+
+The smoothed second derivative at pixel 0, for the three edges. The cell
+checks the formula against smoothing on the fine grid:
+
+```{code-cell} ipython3
+step_grid = np.arange(-40 * STEPS, 40 * STEPS + 1) / STEPS
+origin = 40 * STEPS                           # index of x = 0
+rows, worst = [], 0.0
+for sigma in (0.5, 1.0, 2.0):
+    row = {"sigma": sigma}
+    for edge in EDGES:
+        z = (0 - edge) / sigma
+        exact = -z * norm.pdf(z) / sigma**2
+        # Each fine value is the step's mean over its own 1/STEPS interval, so
+        # the edge stays at `edge` between fine positions.
+        fine_step = np.clip((step_grid + 0.5 / STEPS - edge) * STEPS, 0, 1)
+        fine = ndi.gaussian_filter1d(fine_step, sigma * STEPS,
+                                     order=2, mode="nearest", truncate=12) * STEPS**2
+        worst = max(worst, abs(fine[origin] - exact))
+        row[f"edge at {edge}"] = exact
+    rows.append(row)
+show_table(pd.DataFrame(rows), floatfmt=".3f")
+print(f"largest |fine grid - formula|: {worst:.1e}")
+```
+
+The same second derivative at `sigma` 1 along the line, with its values at
+the pixels:
+
+```{code-cell} ipython3
+sigma = 1.0
+fig, ax = plt.subplots(figsize=(7, 3), layout="constrained")
+for edge in EDGES:
+    z_line, z_pixels = (line - edge) / sigma, (centres - edge) / sigma
+    ax.plot(line, -z_line * norm.pdf(z_line) / sigma**2, color=EDGE_COLOURS[edge], lw=1.5,
+            label=f"edge at {edge}")
+    ax.plot(centres, -z_pixels * norm.pdf(z_pixels) / sigma**2, "o", color=EDGE_COLOURS[edge], ms=4)
+ax.axvline(0, color=MUTED, lw=0.8, ls=":")
+ax.axhline(0, color=INK, lw=0.5)
+ax.set_xlabel("position (pixels); the dotted line is pixel 0")
+ax.set_title("smoothed second derivative of a step, sigma 1")
+ax.legend(frameon=False, loc="upper right")
+ax.grid(color=GRID, lw=0.6)
+```
+
+Each curve has the same shape, moved with its edge. The pixels sample each
+curve at different points of that shape, so the values at the pixels differ.
+
+At `sigma` 1 the answer at pixel 0 changes by a factor of 3 between edge
+positions that the centre samples cannot tell apart, and at `sigma` 2 by a
+factor of 3.7. The step does not lose this freedom with smoothing as
+$\sin^2(\pi t)$ does. The content between the pixels here is the position of
+the edge, and a change of position moves the whole response.
+
+The pixel means keep part of the position: the pixel that holds the edge
+takes a value between 0 and 1. A model must still turn those values back
+into a continuous image. The band-limited model cannot make a jump, and at
+a sharp step it rings (§8.2).
+
++++
+
+### 3.5 One spike and one step under four models
+
+A spike, one bright pixel, and a step, a jump between two pixels, are the
+cases where the models differ most. Each model is a rule for the values
+between the pixels:
+
+* *Linear*: a straight line between neighbouring pixels.
+* *Cubic spline*: a cubic between neighbouring pixels, with continuous first
+  and second derivatives and zero second derivative at the ends
+  [@scipy_cubicspline].
+* *Band-limited*: the FFT model of §4.2 with `mode='reflect'`, a sum of sinc
+  bumps (§4.3).
+* *Gaussian sum*: five widths, from 16 down to 1.5, fitted coarse to fine as
+  in §2.4, on one axis.
+
+The spike is 1 at pixel 0 and 0 elsewhere. The step is 0 up to pixel 0 and 1
+from pixel 1. The four models of each, through the same pixels:
+
+```{code-cell} ipython3
+LINES = {"spike": (LINE_PIXELS == 0).astype(float),
+          "step": (LINE_PIXELS >= 1).astype(float)}
+LINE_MODELS = {name: line_models(values) for name, values in LINES.items()}
+MODEL_COLOURS = dict(zip(MODEL_NAMES, (MUTED, COLOURS["third"], COLOURS["photograph"],
+                                       COLOURS["Gaussian sum"])))
+near_line = np.abs(LINE_FINE) <= 6
+near_pixels = np.abs(LINE_PIXELS) <= 6
+fig, axes = plt.subplots(2, 4, figsize=(10, 4.6), sharex=True, sharey="row", layout="constrained")
+for row_axes, (line_name, values) in zip(axes, LINES.items()):
+    for ax, model in zip(row_axes, MODEL_NAMES):
+        ax.plot(LINE_FINE[near_line], LINE_MODELS[line_name][model][near_line],
+                color=MODEL_COLOURS[model], lw=1.8)
+        ax.plot(LINE_PIXELS[near_pixels], values[near_pixels], "o", color=INK, ms=3.5)
+        ax.axhline(0, color=INK, lw=0.5)
+        ax.set_title(f"{line_name}: {model}")
+        ax.grid(color=GRID, lw=0.6)
+for ax in axes[1]:
+    ax.set_xlabel("position (pixels)")
+
+rows = []
+for line_name, values in LINES.items():
+    models = LINE_MODELS[line_name]
+    rows.append({"line": line_name,
+                 **{f"{model}: lowest value": models[model][near_line].min() for model in MODEL_NAMES},
+                 "Gaussian sum: largest miss at the pixels":
+                     np.abs(models["Gaussian sum"][ON_PIXELS] - values).max()})
+show_table(pd.DataFrame(rows), floatfmt=".3f")
+```
+
+All four models give the same pixels, and they differ between them:
+
+* The linear model has a corner at every pixel and stays between the pixel
+  values (its lowest value is 0).
+* The cubic spline is smooth. It dips below 0 beside the spike and the step,
+  and the dips fade within a few pixels.
+* The band-limited model ripples about 0 and changes sign about once a
+  pixel. Its lowest value is the most negative of the four. Away from the
+  spike its ripples fade slowly, because the sinc's tails fall off only as
+  $1/t$ (§4.3).
+* The Gaussian sum dips below 0 once on each side, and its dips are wider
+  than the spline's. It does not pass through the pixels: for the spike its
+  peak is 0.45 too low, and for the step it misses by up to 0.22.
+
+The second derivative of each model at pixel 0, before smoothing, shows how
+much the choice matters. The linear model has a straight line on each side
+of each pixel, so its second derivative is zero between the pixels and a
+spike, a Dirac delta, at each pixel. The weight of the delta at pixel $n$ is
+the second difference $x_{n-1} - 2x_n + x_{n+1}$:
+
+```{code-cell} ipython3
+centre_index = np.argmin(np.abs(LINE_FINE))
+rows = []
+for line_name, values in LINES.items():
+    models = LINE_MODELS[line_name]
+    k = np.flatnonzero(LINE_PIXELS == 0)[0]
+    weight = values[k - 1] - 2 * values[k] + values[k + 1]
+    band = models["band-limited"]
+    rows.append({
+        "line": line_name,
+        "linear": f"Dirac delta, weight {weight:g}",
+        # Exact for the spline and the Gaussian sum; a second difference on
+        # the fine grid for the band-limited model.
+        "cubic spline": f"{CubicSpline(LINE_PIXELS, values, bc_type='natural')(0.0, 2):.3f}",
+        "band-limited": f"{(band[centre_index + 1] - 2 * band[centre_index] + band[centre_index - 1]) * LINE_STEPS**2:.3f}",
+        "Gaussian sum": f"{gaussian_sum_1d(fit_gaussian_sum_1d(values), np.array([0.0]), order=2)[0]:.3f}"})
+show_table(pd.DataFrame(rows))
+```
+
+The second derivative at the spike is $-3.289$ for the band-limited model,
+close to $-\pi^2/3 \approx -3.290$, the second derivative of the sinc at its
+centre. It is $-4.392$ for the cubic spline and $-0.576$ for the Gaussian
+sum, and the linear model has no value there at all. The values are exact
+for the spline and the Gaussian sum. For the band-limited model the value is
+a second difference on the fine grid, with an error of about $10^{-3}$ at a
+spacing of 1/64. The pixels are the same in every case.
+
+Smoothing makes the four answers closer. The smoothed second derivative at
+`sigma` 1 along the line, for each model, with the band-limited answer as
+a dashed line in each panel:
+
+```{code-cell} ipython3
+sigma = 1.0
+fig, axes = plt.subplots(2, 4, figsize=(10, 4.6), sharex=True, sharey="row", layout="constrained")
+for row_axes, line_name in zip(axes, LINES):
+    reference = smoothed_second(LINE_MODELS[line_name]["band-limited"], sigma)
+    for ax, model in zip(row_axes, MODEL_NAMES):
+        curve = smoothed_second(LINE_MODELS[line_name][model], sigma)
+        ax.plot(LINE_FINE[near_line], reference[near_line], "--", color=INK, lw=0.9)
+        ax.plot(LINE_FINE[near_line], curve[near_line], color=MODEL_COLOURS[model], lw=1.8)
+        ax.plot(LINE_PIXELS[near_pixels], curve[ON_PIXELS][near_pixels], "o",
+                color=MODEL_COLOURS[model], ms=3.5)
+        ax.axhline(0, color=INK, lw=0.5)
+        ax.set_title(f"{line_name}: {model}")
+        ax.grid(color=GRID, lw=0.6)
+for ax in axes[1]:
+    ax.set_xlabel("position (pixels)")
+fig.suptitle("smoothed second derivative, sigma 1; dashed: band-limited", color=MUTED)
+```
+
+The largest difference from the band-limited answer at the pixels within 8
+of the centre, as a fraction of the band-limited peak there. The last column
+is the filter of §2.1 applied to the pixels:
+
+```{code-cell} ipython3
+central = np.abs(LINE_PIXELS) <= 8
+rows = []
+for line_name, values in LINES.items():
+    for sigma in (0.5, 1.0, 2.0):
+        reference = smoothed_second(LINE_MODELS[line_name]["band-limited"], sigma)[ON_PIXELS]
+        peak = np.abs(reference[central]).max()
+        row = {"line": line_name, "sigma": sigma}
+        for model in ("linear", "cubic spline", "Gaussian sum"):
+            got = smoothed_second(LINE_MODELS[line_name][model], sigma)[ON_PIXELS]
+            row[model] = np.abs(got - reference)[central].max() / peak
+        filtered = ndi.correlate1d(values, taps(sigma, 2), mode="nearest")
+        row["filter of §2.1"] = np.abs(filtered - reference)[central].max() / peak
+        rows.append(row)
+show_table(pd.DataFrame(rows), floatfmt=".1e")
+```
+
+At `sigma` 0.5 the linear model and the filter both differ from the
+band-limited answer by 17% of its peak, and the Gaussian sum by more than
+70%. At `sigma` 1 the cubic spline is within 4% of the band-limited answer,
+the filter within 2%, the linear model within 20%, and the Gaussian sum is
+38% away, because it misses the pixels. At `sigma` 2 all are within 6%, and
+the filter matches the band-limited answer to about $10^{-8}$. So the
+filter of §2.1 is closest to the band-limited model, and the closeness grows
+with `sigma`.
+
+The linear model has a simple discrete form. Its second derivative is a
+Dirac delta of weight $x_{n-1} - 2x_n + x_{n+1}$ at each pixel $n$, so its
+smoothed second derivative at pixel $m$ is
+
+$$
+(f * g_\sigma)''(m) = \sum_n (x_{n-1} - 2 x_n + x_{n+1})\, g_\sigma(m - n) .
+$$
+
+That is the stencil $[1, -2, 1]$ followed by the Gaussian sampled at the
+integers. A method that takes second differences of the pixels and then
+smooths them assumes the linear model. The cell checks the formula against
+the fine grid:
+
+```{code-cell} ipython3
+for line_name, values in LINES.items():
+    for sigma in (0.5, 1.0, 2.0):
+        offsets = np.arange(-int(8 * sigma + 1), int(8 * sigma + 1) + 1)
+        sampled_gaussian = norm.pdf(offsets / sigma) / sigma
+        formula = ndi.correlate1d(ndi.correlate1d(values, [1.0, -2.0, 1.0], mode="nearest"),
+                                  sampled_gaussian, mode="nearest")
+        fine = smoothed_second(LINE_MODELS[line_name]["linear"], sigma)[ON_PIXELS]
+        print(f"{line_name}, sigma {sigma}: largest |formula - fine grid| at the pixels "
+              f"{np.abs(formula - fine)[central].max():.1e}")
+```
+
+The formula and the fine grid agree to the accuracy of the fine grid.
+
++++
+
+### 3.6 What each reference chooses
+
+The kernel of `hessian_matrix` also reads values past the frame, where there
+are no pixels at all; those values come from `mode` or from the model (§7).
+
+So the pixels of a photograph do not fix one true Hessian. Each reference
+makes one by choosing the continuous image:
+
+* The band-limited interpolant takes the slowest curve through the pixels
+  (§4.2). Its Hessian is exact for that curve, which rings at edges (§8.2).
+* The Gaussian sum defines the continuous image first, and its pixels are
+  the test image (§4.4). Its Hessian is known by construction. It has no
+  detail finer than about 1.5 pixels (§4.6).
+* An analytic scene, such as a step or a square, has a known continuous
+  image and a stated pixel model (§3.4, §13.3).
+
+A filter is correct only with respect to one of these. For smooth content
+at `sigma` of about 1.5 or more, any reasonable model gives nearly the same
+answer (§3.3, §5). The models differ at `sigma` below 1 and at sharp edges
+and spikes (§3.2, §3.4, §3.5).
+
++++
+
+## 4. Two ways to make a continuous image from pixels
+
+Each reference starts by choosing the continuous image that the samples
+stand for (§3). This section shows the two choices on a small scene whose
 continuous form is known. The later sections measure what each choice does
 to the Hessian.
 
 +++
 
-### 3.1 A scene and its pixels
+### 4.1 A scene and its pixels
 
 The scene is a ramp, a smooth bump, and a disk with a sharp edge. The frame
 is 32 × 32 pixels. Each pixel is the mean of the scene over the pixel's
@@ -353,7 +940,7 @@ IN_FRAME = (T >= 0) & (T <= N_SCENE - 1)
 SCENE_FINE = scene(*np.meshgrid(T, T, indexing="ij"))
 ```
 
-### 3.2 The band-limited interpolant
+### 4.2 The band-limited interpolant
 
 Take the $N$ samples $x_n$ of one axis, with discrete Fourier transform
 $X_k$ at the frequencies $\omega_k = 2\pi k / N$, for $k$ from $-N/2$ to
@@ -389,7 +976,7 @@ for name, values in (("wrap", BL_WRAP), ("reflect", BL_REFLECT)):
           f"{np.abs(values[on_pixels] - SCENE_PIXELS).max():.1e}")
 ```
 
-### 3.3 Two sums of bumps
+### 4.3 Two sums of bumps
 
 The interpolant can also be written as a sum of bumps, one per pixel,
 centred on the pixel and scaled by its value. On an unbounded line this is
@@ -401,14 +988,14 @@ f(t) = \sum_n x_n \operatorname{sinc}(t - n), \qquad
 $$
 
 With `mode='wrap'` on $N$ pixels the bump is the periodic sinc. For even
-$N$, with the even Nyquist term of §3.2, it is
+$N$, with the even Nyquist term of §4.2, it is
 
 $$
 D_N(u) = \frac{\sin \pi u}{N \tan(\pi u / N)} .
 $$
 
 For `reflect`, the bump is the matching kernel of the DCT. The cell checks
-that $D_N$ gives the interpolant of §3.2:
+that $D_N$ gives the interpolant of §4.2:
 
 ```{code-cell} ipython3
 def periodic_sinc(u, n):
@@ -498,7 +1085,7 @@ for ax in axes.flat:
     ax.grid(color=GRID, lw=0.6)
 ```
 
-Every property of the band-limited interpolant in §3.5 follows from the
+Every property of the band-limited interpolant in §4.5 follows from the
 shape of its bump:
 
 * **Exact at the pixels.** Each sinc is 0 at every other pixel, so the sum
@@ -521,7 +1108,7 @@ The cost is the overlap, which forces a fit. This one-level sum misses the
 pixels of the row by 0.043 RMS (printed above the figure). Narrowing the Gaussian brings its bump closer
 to 0 at the next pixel, and makes its spectrum flatter below Nyquist and
 larger above Nyquist (width 0.5 in the frequency panel). That is the trade
-that §3.6 measures.
+that §4.6 measures.
 
 The polynomial fit is similar: $N$ points fix one
 polynomial of degree $N - 1$. In the same way, $N$ pixels fix one sum of
@@ -534,7 +1121,7 @@ analogy is loose: a polynomial wiggles most near the ends of its interval
 
 +++
 
-### 3.4 The Gaussian sum
+### 4.4 The Gaussian sum
 
 The Gaussian sum is a continuous image in its own right. §2.4 fits it to a
 photograph, with widths from 16 down to 1.5 pixels. Here it is fitted to
@@ -562,7 +1149,7 @@ image.
 
 +++
 
-### 3.5 Side by side
+### 4.5 Side by side
 
 The scene, its pixels, and the two continuous images made from those
 pixels. Each panel runs 8 pixels past the frame on every side; the dashed
@@ -640,9 +1227,9 @@ print("band-limited, wrap: value at column -8 minus value at column 24:",
   period of about 2 pixels. The oscillation is largest beside the disk edge
   and continues along the whole row; that is ringing. The Gaussian sum
   overshoots once on each side of each edge, and misses the pixels at the
-  edge (§3.4). More than 2 pixels from the disk edge, the largest error of
+  edge (§4.4). More than 2 pixels from the disk edge, the largest error of
   either kind is about 0.04 to 0.05 (first column of the table). Neither
-  image follows the jump of the scene, and §7.2 measures what that does to
+  image follows the jump of the scene, and §8.2 measures what that does to
   the Hessian.
 * **At the frame edge.** The `wrap` interpolant also rings at both frame
   edges. The ramp makes the right side of the frame brighter than the left,
@@ -656,7 +1243,7 @@ print("band-limited, wrap: value at column -8 minus value at column 24:",
   (last two columns of the table). Beyond its outermost centres, one coarse
   spacing past the frame, it falls to zero. For a test, the sum is the
   scene, so its continuation is the truth by definition. As a guess at the
-  original scene, it is no better than a `mode`. §6 shows what the choice
+  original scene, it is no better than a `mode`. §7 shows what the choice
   does to the Hessian at the border.
 
 Over the whole frame, neither continuous image is the scene:
@@ -677,7 +1264,7 @@ smooth image follows.
 
 +++
 
-### 3.6 The narrowest Gaussian sets the trade
+### 4.6 The narrowest Gaussian sets the trade
 
 The sum misses the pixels because its narrowest Gaussian has width 1.5. A
 narrower one would follow the pixels more closely, at a cost. A Gaussian of
@@ -739,16 +1326,16 @@ pixels.
 
 +++
 
-### 3.7 The contrast
+### 4.7 The contrast
 
 | | band-limited interpolant | Gaussian sum |
 | --- | --- | --- |
-| The bump at each centre | a periodic sinc: 0 at every other pixel, with slow tails that change sign (§3.3) | a Gaussian: overlaps its neighbours, with short tails that keep one sign (§3.3) |
-| At the pixels | equal to them, to rounding (§3.2) | misses them (§3.4; for `camera`, §2.4) |
-| Between the pixels | the one image with no content above Nyquist; rings at a sharp edge (§3.5, §7.2) | smooth; loses detail finer than its narrowest Gaussian (§3.5, §3.6) |
-| Content at Nyquist | none | each bump of width 1.5 is down by $1.5\times10^{-5}$ (§3.6); the power of the `camera` sum is about $10^{-4}$ of the photograph's at 0.9 of Nyquist (§7.3) |
-| Past the frame | set by `mode`: the frame repeated, mirrored or padded (§2.2, §3.5) | set by the Gaussians nearest the edge, then zero; the truth for a test, not for the original scene (§3.5, §6) |
-| Smoothed Hessian | exact, for the interpolant in each `mode` (§7.1) | closed form, at every point and `sigma` (§2.4) |
+| The bump at each centre | a periodic sinc: 0 at every other pixel, with slow tails that change sign (§4.3) | a Gaussian: overlaps its neighbours, with short tails that keep one sign (§4.3) |
+| At the pixels | equal to them, to rounding (§4.2) | misses them (§4.4; for `camera`, §2.4) |
+| Between the pixels | the one image with no content above Nyquist; rings at a sharp edge (§4.5, §8.2) | smooth; loses detail finer than its narrowest Gaussian (§4.5, §4.6) |
+| Content at Nyquist | none | each bump of width 1.5 is down by $1.5\times10^{-5}$ (§4.6); the power of the `camera` sum is about $10^{-4}$ of the photograph's at 0.9 of Nyquist (§8.3) |
+| Past the frame | set by `mode`: the frame repeated, mirrored or padded (§2.2, §4.5) | set by the Gaussians nearest the edge, then zero; the truth for a test, not for the original scene (§4.5, §7) |
+| Smoothed Hessian | exact, for the interpolant in each `mode` (§8.1) | closed form, at every point and `sigma` (§2.4) |
 | What it gives up | the scene at sharp edges and past the frame | the detail of the photograph finer than about 1.5 pixels |
 
 Both continuous images are smooth, and both are close to band-limited. The
@@ -760,9 +1347,11 @@ about the border.
 
 +++
 
-## 4. The pixels do not fix the image between them
+## 5. The pixels do not fix the image between them
 
-Take a smooth curve, and add to it a function that is zero at every integer:
+§3.2 adds a term at twice the Nyquist frequency, which smoothing removes
+fast. Smoothing damps a term at the Nyquist frequency least. Take a smooth
+curve, and add to it such a term, which is zero at every integer:
 
 $$
 a(t) = 0.2\, \sin(\pi t)\, e^{-t^2 / (2 \cdot 24^2)} .
@@ -792,7 +1381,7 @@ ax.set_title("two continuous signals through the same samples")
 ax.grid(color=GRID, lw=0.6)
 ```
 
-This is the freedom that the band-limited rule of §3.2 removes. A wave
+This is the freedom that the band-limited rule of §4.2 removes. A wave
 above Nyquist has the same pixel values as a wave below Nyquist. In the same way, a fast wheel in a film can seem to turn slowly
 backward. The pixels cannot tell such look-alike waves (aliases) apart. From
 each set of look-alikes, the band-limited interpolant takes the slowest.
@@ -829,18 +1418,59 @@ nearly the same smoothed Hessian.
 
 +++
 
-## 5. Smoothing is applied to the samples, not before them
+## 6. Smoothing is applied to the samples, not before them
 
 The smoothing in `hessian_matrix` is applied to the sampled image. It does not
 make the original scene band-limited, and it cannot undo aliasing that
 happened when the scene was sampled. What it controls is how much the answer
-depends on the choice of interpolant, which §4 measures. So the claim that
+depends on the choice of interpolant, which §5 measures. So the claim that
 "Gaussian smoothing guarantees sampling above Nyquist" is right about the
 output, and only for `sigma` near 1 and above.
 
+A wave above Nyquist shows the effect. A cosine at $1.25\pi$ has the same
+samples as a cosine at $0.75\pi$, because $\cos(1.25\pi n) = \cos(0.75\pi n)$
+for every integer $n$:
+
+```{code-cell} ipython3
+FAST, SLOW = 1.25 * np.pi, 0.75 * np.pi
+wave_line = np.linspace(0, 8, 801)
+wave_pixels = np.arange(9)
+fig, ax = plt.subplots(figsize=(7, 2.6), layout="constrained")
+ax.plot(wave_line, np.cos(FAST * wave_line), color=COLOURS["Gaussian sum"], lw=1.2,
+        label="scene: cos(1.25 pi t)")
+ax.plot(wave_line, np.cos(SLOW * wave_line), color=COLOURS["photograph"], lw=2,
+        label="alias: cos(0.75 pi t)")
+ax.plot(wave_pixels, np.cos(FAST * wave_pixels), "o", color=INK, ms=4, label="samples")
+ax.set_xlabel("position (pixels)")
+ax.set_title("a wave above Nyquist and its alias have the same samples")
+ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.08))
+ax.grid(color=GRID, lw=0.6)
+```
+
+The amplitude of the smoothed second derivative, for the scene, for the
+alias, and from the filter of §2.1 applied to the samples. 64 samples hold
+24 periods of the alias, so `mode='wrap'` continues them exactly:
+
+```{code-cell} ipython3
+samples_64 = np.cos(FAST * np.arange(64))
+rows = []
+for sigma in (1.0, 1.5, 2.0):
+    rows.append({
+        "sigma": sigma,
+        "scene: (1.25 pi)^2 exp(-sigma^2 (1.25 pi)^2 / 2)": FAST**2 * np.exp(-(sigma * FAST) ** 2 / 2),
+        "alias: (0.75 pi)^2 exp(-sigma^2 (0.75 pi)^2 / 2)": SLOW**2 * np.exp(-(sigma * SLOW) ** 2 / 2),
+        "filter on the samples": np.abs(ndi.correlate1d(samples_64, taps(sigma, 2), mode="wrap")).max()})
+show_table(pd.DataFrame(rows), floatfmt=".1e")
+```
+
+The filter gives the alias's answer, to the printed digits. At `sigma` 1
+that answer is 50 times the scene's: $3.5\times10^{-1}$ against
+$6.9\times10^{-3}$. Smoothing makes both answers small, but it cannot
+separate them, because the samples are the same.
+
 +++
 
-## 6. The pixels do not fix the image beyond the frame
+## 7. The pixels do not fix the image beyond the frame
 
 Outside the frame there are no samples at all, and smoothing cannot help: the
 kernel reads the values that `mode` supplies. The Gaussian sum gives a scene
@@ -884,11 +1514,11 @@ at the edge.
 
 +++
 
-## 7. Two ways to fix the continuous image
+## 8. Two ways to fix the continuous image
 
 +++
 
-### 7.1 The band-limited interpolant
+### 8.1 The band-limited interpolant
 
 The band-limited standard takes the continuous image to be the band-limited
 interpolant of the samples, padded without limit by `mode`. Check the
@@ -911,10 +1541,10 @@ for sigma in (0.5, 1.0, 2.0):
 show_table(pd.DataFrame(rows), floatfmt=".0e")
 ```
 
-### 7.2 The band-limited model at a sharp edge
+### 8.2 The band-limited model at a sharp edge
 
 The band-limited interpolant of a photograph is one continuous image among
-many (§4), chosen by an assumption. Where the scene has a sharp edge, the
+many (§5), chosen by an assumption. Where the scene has a sharp edge, the
 assumption is wrong: a band-limited signal cannot jump, so its interpolant
 rings. The smoothed second derivative across a step of height 1 at
 $x = 31.5$, in a row of 64 pixels: for the band-limited interpolant (by the
@@ -983,7 +1613,7 @@ Hessian of the scene.
 
 +++
 
-### 7.3 Gaussian sums
+### 8.3 Gaussian sums
 
 The second standard fixes the continuous image differently: fit a sum of
 Gaussians to the photograph and take the sum as the scene. The sum is defined
@@ -1021,7 +1651,7 @@ print("first ring where the sum has less than half the power of camera:",
       f"{radius[np.argmax(power_fit < power_camera / 2)] / np.pi:.2f} of Nyquist")
 ```
 
-## 8. On the same pixels, the two standards agree
+## 9. On the same pixels, the two standards agree
 
 Give both standards the same pixels: the rendered Gaussian sum. The
 band-limited standard takes the band-limited interpolant of those pixels; the
@@ -1036,17 +1666,17 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
 In the interior the two agree to $2\times10^{-4}$ at `sigma` 1 and to
-$1.4\times10^{-10}$ at `sigma` 2. The sum has little content near Nyquist (§7.3), and §4 shows
+$1.4\times10^{-10}$ at `sigma` 2. The sum has little content near Nyquist (§8.3), and §5 shows
 that smoothing at `sigma` 1 or more removes most of the freedom that content
 leaves, so the band-limited interpolant of the sum and the sum itself have
 nearly the same smoothed Hessian. On the border strip they
 disagree, because the band-limited standard pads with `mode` and the sum
-continues as itself (§6). So where both apply, the standards are not
+continues as itself (§7). So where both apply, the standards are not
 competing opinions. They differ in which image they are given.
 
 +++
 
-## 9. How big is the filter's error on each
+## 10. How big is the filter's error on each
 
 The one-pass filter, against the band-limited standard on `camera`, and
 against the closed form on the Gaussian sum, in the interior:
@@ -1063,7 +1693,7 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 
 At `sigma` 1 the filter is about 60 times further from the reference on the
 photograph than on the sum. The difference is in the images, not the
-standards (§8). The sum lacks the top of the band (§7.3), and the filter is
+standards (§9). The sum lacks the top of the band (§8.3), and the filter is
 least accurate there. Remove the top of the band from `camera` and measure
 again:
 
@@ -1080,7 +1710,7 @@ show_table(pd.DataFrame(rows), floatfmt=".1e")
 ```
 
 The power of the sum falls below half that of `camera` from 0.56 of
-Nyquist (§7.3). With the band cut to two thirds of Nyquist, the error on
+Nyquist (§8.3). With the band cut to two thirds of Nyquist, the error on
 `camera` falls from $1.4\times10^{-2}$ to $5\times10^{-4}$, within a factor
 of two of the error on the sum. The response of the filter shows why.
 For one element, $H_{rr}$, the filter's frequency response is the product of
@@ -1118,7 +1748,7 @@ where the photograph has power and the sum has little.
 
 +++
 
-## 10. The interior error is fixed by the spectrum
+## 11. The interior error is fixed by the spectrum
 
 The filter is linear and shift-invariant. Under `mode='wrap'` both the filter
 and the band-limited standard are periodic, and the error image is the inverse
@@ -1147,7 +1777,37 @@ image is the response error weighted by that image's spectrum. It follows
 that the RMS error is at most the largest response error times the RMS of the
 image, for every image whose content is in the band; the last line is that
 bound for `camera`, above the measured RMS error.
-That is what the frequency-response test of `hessian-refactor` measures, with
+
+The frequencies that make the error differ between images. The figure gives
+the cumulative share of $\sum \lvert E U \rvert^2$ below each $\lvert\omega\rvert$, for
+`camera` and for the Gaussian sum. Here $U$ is the DFT of the image after the
+Hann window of §2.3, so that the jump between opposite edges does not count:
+
+```{code-cell} ipython3
+hann = np.outer(np.hanning(CAMERA.shape[0]), np.hanning(CAMERA.shape[1]))
+ring = (np.hypot(W0, W1) / np.pi).ravel()
+by_ring = np.argsort(ring)
+fig, ax = plt.subplots(figsize=(6.5, 3), layout="constrained")
+for name, image, colour in (("camera", CAMERA, COLOURS["photograph"]),
+                            ("Gaussian sum", FIT, COLOURS["Gaussian sum"])):
+    share = (np.abs(E * np.fft.fft2((image - image.mean()) * hann)) ** 2).ravel()
+    share /= share.sum()
+    ax.plot(ring[by_ring], np.cumsum(share[by_ring]), color=colour, lw=2, label=name)
+    print(f"{name}: share of the squared error from |omega| above half of Nyquist: "
+          f"{share[ring > 0.5].sum():.2f}")
+ax.axvline(1, color=MUTED, lw=0.8, ls=":")
+ax.set_xlabel("|omega| / Nyquist (the dotted line is Nyquist on one axis)")
+ax.set_ylabel("cumulative share of the squared error")
+ax.set_title("Hrr error at sigma 1, by frequency")
+ax.legend(frameon=False, loc="lower right")
+ax.grid(color=GRID, lw=0.6)
+```
+
+For `camera`, all of the squared error, to two digits, comes from
+frequencies above half of Nyquist, most of it near Nyquist. For the Gaussian
+sum, 84% does, from frequencies between about 0.4 and 0.8 of Nyquist,
+because the sum has little content above that. The largest response error
+is what the frequency-response test of `hessian-refactor` measures, with
 an impulse:
 
 ```{code-cell} ipython3
@@ -1171,7 +1831,7 @@ show_table(pd.DataFrame([
 ```
 
 The response errors here are fractions of the peak of the exact response,
-and the errors of §9 are fractions of the peak of an image's Hessian, so the
+and the errors of §10 are fractions of the peak of an image's Hessian, so the
 two columns do not compare directly; the bound that connects them is the RMS
 bound above. For the interior of a linear, shift-invariant filter, the
 frequency test therefore carries the information that either photograph
@@ -1181,7 +1841,7 @@ content that the Gaussian sums lack.
 
 +++
 
-## 11. The border follows from the interior
+## 12. The border follows from the interior
 
 On `hessian-refactor`, the filter extends each axis once by `mode`. So its
 output on the border strip equals its output on the image padded by `mode` and
@@ -1200,7 +1860,7 @@ show_table(pd.DataFrame(rows), floatfmt=".0e")
 ```
 
 The two are bit-identical, so the accuracy of the border is the interior
-accuracy of a padded image, and §10 bounds it. The band-limited standard
+accuracy of a padded image, and §11 bounds it. The band-limited standard
 measures it directly, for each mode:
 
 ```{code-cell} ipython3
@@ -1219,9 +1879,9 @@ the pad-once identity and the frequency bound.
 
 +++
 
-## 12. Nonlinear consumers
+## 13. Nonlinear consumers
 
-§10 bounds the error of the Hessian elements. The quantities that callers use
+§11 bounds the error of the Hessian elements. The quantities that callers use
 are mostly nonlinear in the elements: the determinant, the eigenvalues, the
 shape index, the vesselness filters, blob detection. A bound on the elements
 does not carry over to them by itself. This section measures three, with the
@@ -1252,7 +1912,7 @@ def shape_index(H):
     return (2 / np.pi) * np.arctan2(-(larger + smaller), larger - smaller)
 ```
 
-### 12.1 The determinant and the shape index
+### 13.1 The determinant and the shape index
 
 The determinant is a product of elements, so an element error $\epsilon$
 moves it by about $2\epsilon$ times the size of the Hessian. The shape index is
@@ -1317,12 +1977,12 @@ reference Hessian.
 
 +++
 
-### 12.2 Blob detection
+### 13.2 Blob detection
 
 Blob detection takes local maxima of the scale-normalised determinant over
 position and scale, as `blob_doh` does, at 11 `sigma` from 1.5 to 16 and a
 threshold of 0.005. Blobs whose kernel reads past the frame depend on the
-continuation (§6), so the comparison keeps only blobs farther than the kernel
+continuation (§7), so the comparison keeps only blobs farther than the kernel
 reach from every edge. A filter blob matches a reference blob within the
 larger of 2 pixels and half the reference `sigma`:
 
@@ -1377,11 +2037,11 @@ On both images the filter's blobs are the reference's, at the reference
 scale, with one extra blob on the Gaussian sum. So the filter is faithful to
 either reference through the detector. What neither row can show is whether
 the reference blobs are those of the scene: for `camera` the reference is
-the band-limited interpolant, chosen by assumption (§7.2).
+the band-limited interpolant, chosen by assumption (§8.2).
 
 +++
 
-### 12.3 A sharp square: the reference that a consumer needs
+### 13.3 A sharp square: the reference that a consumer needs
 
 A square of value 1 with sharp edges, covering pixels 32 to 63 of a 96 × 96
 frame, has a closed-form smoothed Hessian, because it is the product of two
@@ -1450,29 +2110,29 @@ square.
 
 +++
 
-## 13. What each standard is for
+## 14. What each standard is for
 
 +++
 
-### 13.1 The frequency test bounds the filter
+### 14.1 The frequency test bounds the filter
 
 For the interior of a linear,
 shift-invariant filter it carries the information of any photograph test
-(§10), and the pad-once identity carries it to the border (§11). Neither
+(§11), and the pad-once identity carries it to the border (§12). Neither
 photograph standard is needed to bound the filter's error.
 
 +++
 
-### 13.2 The band-limited standard checks the filter on real images
+### 14.2 The band-limited standard checks the filter on real images
 
-It checks end to end, and it covers every mode at the border with one exact number (§11). It shows the
-size of the error on real content at `sigma` 1 (§9). Its reference is exact
+It checks end to end, and it covers every mode at the border with one exact number (§12). It shows the
+size of the error on real content at `sigma` 1 (§10). Its reference is exact
 for the band-limited interpolant padded by `mode`; it is not the Hessian of
-the scene at a sharp edge (§7.2), or beyond the frame (§6).
+the scene at a sharp edge (§8.2), or beyond the frame (§7).
 
 +++
 
-### 13.3 The Gaussian sums give a known scene
+### 14.3 The Gaussian sums give a known scene
 
 Three uses follow from that, and
 none of them is a bound on the filter:
@@ -1480,19 +2140,19 @@ none of them is a bound on the filter:
 * *A test of the model.* Every Fourier reference — the frequency test, the
   band-limited standard, the DCT — assumes the image is band-limited. Their
   agreement checks the code against that assumption. A scene with a known
-  continuous Hessian shows how far the assumption is from the scene: §7.2
-  measures it for a step, §8 for the sum.
+  continuous Hessian shows how far the assumption is from the scene: §8.2
+  measures it for a step, §9 for the sum.
 * *An independent derivation.* The closed form comes from Mobahi's smoothing
   identity and the separable fit. It uses no DFT, no interpolant, no padding
   rule and no quadrature, so an error of convention shared by the filter and
   a Fourier reference would not pass it. This is a reading of how the two are
   built; no cell here plants such an error.
 * *A scene for nonlinear consumers.* A bound on the elements does not bound
-  a ratio such as the shape index (§12.1). On the same samples the filter
-  follows either reference through the blob detector (§12.2). Where filter
+  a ratio such as the shape index (§13.1). On the same samples the filter
+  follows either reference through the blob detector (§13.2). Where filter
   and band-limited reference are wrong together, as at the corners of a sharp
   square, the band-limited reference cannot show it and a known scene does
-  (§12.3). `on_blob_doh_alternatives.md`
+  (§13.3). `on_blob_doh_alternatives.md`
   §7.3 uses the Gaussian sums as the gold standard for `blob_doh` for that
   reason.
 
@@ -1502,36 +2162,36 @@ interpolant is also defined between the pixels, and the per-axis operators of
 
 +++
 
-## 14. What not to do
+## 15. What not to do
 
 * **Do not read the Gaussian-sum score at `sigma` 1 as the error on
   photographs.** The sum lacks the top of the band, where the filter is least
-  accurate; the error on `camera` is about 60 times larger (§9).
+  accurate; the error on `camera` is about 60 times larger (§10).
 * **Do not read a band-limited border score as the error at the edge of a
   scene.** It is the error against the padding that `mode` defines. Against a
-  true continuation every mode is far off (§6).
+  true continuation every mode is far off (§7).
 * **Do not call the band-limited answer the Hessian of a photograph.** At a
-  sharp edge it is the Hessian of a ringing interpolant (§7.2).
+  sharp edge it is the Hessian of a ringing interpolant (§8.2).
 * **Do not drop the Gaussian sums on the ground that they add no information.**
-  That holds for bounding a linear filter's interior error (§10), not for the
-  model test or the nonlinear consumers (§12, §13).
+  That holds for bounding a linear filter's interior error (§11), not for the
+  model test or the nonlinear consumers (§13, §14).
 
 +++
 
-## 15. Summary
+## 16. Summary
 
 | question | frequency test | band-limited standard | Gaussian sums |
 | --- | --- | --- | --- |
 | What is the reference? | the exact response, per frequency | the band-limited interpolant of the image, padded by `mode` | a smooth scene fitted to the image |
-| Bounds the filter's interior error? | yes, in RMS, for every image in the band (§10) | on the images it is given | on smooth images only (§9) |
-| Covers the border? | through the pad-once identity (§11) | directly, per mode (§11) | against the true continuation (§6) |
-| Content near Nyquist | all of it, at the bands chosen | all of the photograph's | little (§7.3) |
-| Tests the band-limited model? | no | no | yes (§7.2, §8) |
-| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§12.2); for the scene at sharp edges, no (§12.3) | yes (§12.2, §12.3) |
+| Bounds the filter's interior error? | yes, in RMS, for every image in the band (§11) | on the images it is given | on smooth images only (§10) |
+| Covers the border? | through the pad-once identity (§12) | directly, per mode (§12) | against the true continuation (§7) |
+| Content near Nyquist | all of it, at the bands chosen | all of the photograph's | little (§8.3) |
+| Tests the band-limited model? | no | no | yes (§8.2, §9) |
+| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§13.2); for the scene at sharp edges, no (§13.3) | yes (§13.2, §13.3) |
 
 The FFT suggestion is right that smoothing makes the interior answer almost
-independent of the interpolant at `sigma` 1 and above (§4), and right that the
-band-limited answer can be computed exactly in every mode (§7.1). For bounding
+independent of the interpolant at `sigma` 1 and above (§5), and right that the
+band-limited answer can be computed exactly in every mode (§8.1). For bounding
 the filter it adds no information to the frequency test and the pad-once
 identity, but it does add an explicit check on real photographs. The Gaussian
 sums stay for what no Fourier reference can do: test the band-limited model
@@ -1547,8 +2207,8 @@ Hessian.
   detection.
 * The filter is a transcription of the `hessian-refactor` kernel, not the
   branch build.
-* The independence of the closed form (§13) is argued from how the two are
+* The independence of the closed form (§14) is argued from how the two are
   built, not demonstrated with a planted error.
 * The nonlinear consumers measured are the determinant, the shape index and
-  blob detection (§12); the vesselness filters are not measured. The sharp
+  blob detection (§13); the vesselness filters are not measured. The sharp
   square is the only scene here with sharp edges and a known Hessian.

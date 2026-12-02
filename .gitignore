@@ -34,3 +34,6 @@ notebooks/bresenham_nd_fixtures/zingl_line3d
 
 # Git worktrees for feature branches.
 worktrees/
+
+# Build script that shouldn't go into git.
+.build_pdf.sh
