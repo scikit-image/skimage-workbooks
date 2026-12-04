@@ -13,6 +13,7 @@ https://doi.org/10.1137/S0895479891222106 | Fausett & Fulton on Kronecker least 
 :::
 
 :::{changelog}
+2026-12-04 | opencode:glm-5.3 | Drop the `(sum k)·k0` subtraction from `taps`, and the rebuild before the scale, so it transcribes `_gaussian_derivative_kernel` on `hessian-refactor` bit for bit, as the text already claims; `on-taps` compares the two routes and keeps this one
 2026-11-28 | claude-code:claude-opus-5-5 | Add an RMS test of the whole Hessian, split into gain and shape; describe the ridge fit; compare joint and level-by-level fits; match `gaussian_sum.py` to the test file
 2026-11-25 | cursor:composer | Expand §3 on basis separability (isotropic factoring + product grid) vs dense amplitudes
 2026-11-25 | cursor:composer | Note that `test_hessian_schemes.py` asserts absolute Mobahi accuracy, not scheme comparisons
@@ -430,10 +431,8 @@ def taps(sigma, order, truncate=8):
         kernel = smoothing * (x / sigma**2)
         return kernel / (kernel * x).sum()
     kernel = smoothing * ((x**2 - sigma**2) / sigma**4)
-    kernel = kernel - kernel.sum() * smoothing
-    centre = len(kernel) // 2
-    kernel[centre] = -(kernel[:centre].sum() + kernel[centre + 1:].sum())
     kernel /= (kernel * x**2).sum() / 2
+    centre = len(kernel) // 2
     kernel[centre] = -(kernel[:centre].sum() + kernel[centre + 1:].sum())
     return kernel
 

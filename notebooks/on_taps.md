@@ -377,7 +377,7 @@ DIPlib taps stop falling and stay level out to the end of the window: that
 level is the pedestal. The table gives the end tap of each kernel. The
 pedestal is $4.1\times10^{-3}$ with `truncate = 16` and $1.9\times10^{-2}$
 with `truncate = 8`, so the DIPlib kernel changes with the window. The end
-tap of the centre-rebuild kernel is $1.8\times10^{-12}$ with `truncate = 8`
+tap of the centre-rebuild kernel is $1.9\times10^{-12}$ with `truncate = 8`
 and $1.5\times10^{-53}$ with `truncate = 16`.
 
 The change in the response, $|S \hat{c}(\omega)|$ with $\hat{c}$ the response
