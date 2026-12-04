@@ -890,7 +890,7 @@ makes one by choosing the continuous image:
   the test image (§4.4). Its Hessian is known by construction. It has no
   detail finer than about 1.5 pixels (§4.6).
 * An analytic scene, such as a step or a square, has a known continuous
-  image and a stated pixel model (§3.4, §13.3).
+  image and a stated pixel model (§3.4, §14.3).
 
 A filter is correct only with respect to one of these. For smooth content
 at `sigma` of about 1.5 or more, any reasonable model gives nearly the same
@@ -1879,7 +1879,109 @@ the pad-once identity and the frequency bound.
 
 +++
 
-## 13. Nonlinear consumers
+## 13. The border reaches the interior of the band-limited reference
+
+The filter reads past the frame only within its reach, $8\sigma$ (§2.1).
+Beyond that, its output does not depend on `mode`. The band-limited
+reference has no such limit. Its interpolant is a sum of sinc bumps (§4.3)
+over the image padded by `mode` without limit (§2.2), so the padding can
+change the reference everywhere in the frame.
+
+Compare the band-limited Hessian of `camera` in `nearest`, `wrap` and
+`constant` with the same Hessian in `reflect`. `wrap` and `constant` make a
+jump at the frame edge; `nearest` and `reflect` make only a change of slope
+(§7). For each distance from the nearest edge, the table gives the largest
+difference over the three elements and over the pixels at that distance,
+as a fraction of the largest element of the `reflect` reference more than
+20 pixels from the edge. The last row of each `sigma` is the filter of
+§2.1, `wrap` against `reflect`:
+
+```{code-cell} ipython3
+EDGE_DISTANCE = np.minimum.reduce(np.meshgrid(
+    np.minimum(np.arange(CAMERA.shape[0]), CAMERA.shape[0] - 1 - np.arange(CAMERA.shape[0])),
+    np.minimum(np.arange(CAMERA.shape[1]), CAMERA.shape[1] - 1 - np.arange(CAMERA.shape[1])),
+    indexing="ij"))
+SHOWN_DISTANCES = (2, 5, 10, 20, 40, 80, 160)
+
+
+def gap_by_distance(first, second, peak):
+    """Largest element difference at each distance from the edge, / peak."""
+    gap = np.max([np.abs(a - b) for a, b in zip(first, second)], axis=0) / peak
+    return np.array([gap[EDGE_DISTANCE == d].max() for d in range(EDGE_DISTANCE.max() + 1)])
+
+
+MODE_REACH = {}
+rows = []
+for sigma in (0.5, 1.0, 2.0):
+    reference = {mode: band_limited_hessian(CAMERA, sigma, mode)
+                 for mode in ("reflect", "nearest", "wrap", "constant")}
+    peak = max(np.abs(h)[EDGE_DISTANCE > 20].max() for h in reference["reflect"])
+    for mode in ("nearest", "wrap", "constant"):
+        MODE_REACH[sigma, mode] = gap_by_distance(reference[mode], reference["reflect"], peak)
+        rows.append({"sigma": sigma, "compared": f"band-limited, {mode} vs reflect",
+                     **{f"{d} px": MODE_REACH[sigma, mode][d] for d in SHOWN_DISTANCES}})
+    filtered = gap_by_distance(one_pass(CAMERA, sigma, "wrap"), one_pass(CAMERA, sigma, "reflect"), peak)
+    rows.append({"sigma": sigma, "compared": "filter, wrap vs reflect",
+                 **{f"{d} px": filtered[d] for d in SHOWN_DISTANCES}})
+show_table(pd.DataFrame(rows), floatfmt=".1e")
+```
+
+The same differences for `wrap` against `reflect`, at every distance. The
+dotted lines mark the filter's reach, $8\sigma + 1$, beyond which the
+filter's difference is zero:
+
+```{code-cell} ipython3
+fig, ax = plt.subplots(figsize=(7, 3.2), layout="constrained")
+for sigma, colour in zip((0.5, 1.0, 2.0), (COLOURS["photograph"], COLOURS["Gaussian sum"], COLOURS["third"])):
+    gap = MODE_REACH[sigma, "wrap"]
+    distance = np.arange(len(gap))
+    ax.semilogy(distance[1:], gap[1:], color=colour, lw=1.8, label=f"sigma {sigma}")
+    ax.axvline(int(8 * sigma + 0.5) + 1, color=colour, lw=0.9, ls=":")
+ax.set_xlabel("distance from the nearest edge (pixels)")
+ax.set_ylabel("largest difference / peak")
+ax.set_title("band-limited reference, wrap vs reflect, camera")
+ax.legend(frameon=False, loc="upper right")
+ax.grid(color=GRID, lw=0.6)
+```
+
+The mode changes the band-limited reference at every distance in the frame:
+
+* At `sigma` 0.5 the difference is about $10^{-2}$ of the peak 20 pixels from
+  the edge, and 1 to $2\times10^{-3}$ at 160 pixels.
+* At `sigma` 1 it is about $3\times10^{-4}$ at 20 to 40 pixels and
+  $5\times10^{-5}$ at 160 pixels.
+* At `sigma` 2 it is about $10^{-9}$ at 20 pixels, a few $10^{-10}$ at 40
+  pixels, and below $10^{-10}$ from 80 pixels.
+
+`nearest`, which makes no jump, changes the interior about as much as `wrap`
+and `constant` do. The jumps of `wrap` and `constant` matter most within a
+few pixels of the edge. The filter of §2.1 gives exactly the same output in
+`wrap` and `reflect` beyond its reach.
+
+A likely reason, which no cell here separates from other causes: the
+band-limited smoothed-derivative kernel is the Gaussian derivative with its
+spectrum cut off at Nyquist. A sharp cut-off in frequency gives a tail in
+space that falls off slowly, as for the sinc, and its size follows what
+remains of the Gaussian at Nyquist, $e^{-\pi^2\sigma^2/2}$: 0.29 at
+`sigma` 0.5, $7\times10^{-3}$ at 1 and $3\times10^{-9}$ at 2 (§3).
+
+Three consequences follow:
+
+* At `sigma` 1 and above, the mode moves the reference in the interior by
+  much less than the filter's interior error on `camera`,
+  $1.5\times10^{-2}$ (§10). The interior results of §10 to §12 stand.
+* At `sigma` 0.5, the mode moves the reference by about $10^{-2}$ well
+  inside the frame. That is the size of the errors that a test at that
+  `sigma` would measure, so there the band-limited interior is not
+  independent of the border.
+* The *interior* of §2.3 ends at the filter's reach. That limit suits the
+  filter, not the band-limited reference, whose dependence on the border
+  has no limit. The Gaussian sum has no padding, so its closed form does
+  not depend on `mode` anywhere.
+
++++
+
+## 14. Nonlinear consumers
 
 §11 bounds the error of the Hessian elements. The quantities that callers use
 are mostly nonlinear in the elements: the determinant, the eigenvalues, the
@@ -1912,7 +2014,7 @@ def shape_index(H):
     return (2 / np.pi) * np.arctan2(-(larger + smaller), larger - smaller)
 ```
 
-### 13.1 The determinant and the shape index
+### 14.1 The determinant and the shape index
 
 The determinant is a product of elements, so an element error $\epsilon$
 moves it by about $2\epsilon$ times the size of the Hessian. The shape index is
@@ -1977,7 +2079,7 @@ reference Hessian.
 
 +++
 
-### 13.2 Blob detection
+### 14.2 Blob detection
 
 Blob detection takes local maxima of the scale-normalised determinant over
 position and scale, as `blob_doh` does, at 11 `sigma` from 1.5 to 16 and a
@@ -2041,7 +2143,7 @@ the band-limited interpolant, chosen by assumption (§8.2).
 
 +++
 
-### 13.3 A sharp square: the reference that a consumer needs
+### 14.3 A sharp square: the reference that a consumer needs
 
 A square of value 1 with sharp edges, covering pixels 32 to 63 of a 96 × 96
 frame, has a closed-form smoothed Hessian, because it is the product of two
@@ -2110,11 +2212,11 @@ square.
 
 +++
 
-## 14. What each standard is for
+## 15. What each standard is for
 
 +++
 
-### 14.1 The frequency test bounds the filter
+### 15.1 The frequency test bounds the filter
 
 For the interior of a linear,
 shift-invariant filter it carries the information of any photograph test
@@ -2123,7 +2225,7 @@ photograph standard is needed to bound the filter's error.
 
 +++
 
-### 14.2 The band-limited standard checks the filter on real images
+### 15.2 The band-limited standard checks the filter on real images
 
 It checks end to end, and it covers every mode at the border with one exact number (§12). It shows the
 size of the error on real content at `sigma` 1 (§10). Its reference is exact
@@ -2132,7 +2234,7 @@ the scene at a sharp edge (§8.2), or beyond the frame (§7).
 
 +++
 
-### 14.3 The Gaussian sums give a known scene
+### 15.3 The Gaussian sums give a known scene
 
 Three uses follow from that, and
 none of them is a bound on the filter:
@@ -2148,11 +2250,11 @@ none of them is a bound on the filter:
   a Fourier reference would not pass it. This is a reading of how the two are
   built; no cell here plants such an error.
 * *A scene for nonlinear consumers.* A bound on the elements does not bound
-  a ratio such as the shape index (§13.1). On the same samples the filter
-  follows either reference through the blob detector (§13.2). Where filter
+  a ratio such as the shape index (§14.1). On the same samples the filter
+  follows either reference through the blob detector (§14.2). Where filter
   and band-limited reference are wrong together, as at the corners of a sharp
   square, the band-limited reference cannot show it and a known scene does
-  (§13.3). `on_blob_doh_alternatives.md`
+  (§14.3). `on_blob_doh_alternatives.md`
   §7.3 uses the Gaussian sums as the gold standard for `blob_doh` for that
   reason.
 
@@ -2162,7 +2264,7 @@ interpolant is also defined between the pixels, and the per-axis operators of
 
 +++
 
-## 15. What not to do
+## 16. What not to do
 
 * **Do not read the Gaussian-sum score at `sigma` 1 as the error on
   photographs.** The sum lacks the top of the band, where the filter is least
@@ -2172,13 +2274,16 @@ interpolant is also defined between the pixels, and the per-axis operators of
   true continuation every mode is far off (§7).
 * **Do not call the band-limited answer the Hessian of a photograph.** At a
   sharp edge it is the Hessian of a ringing interpolant (§8.2).
+* **Do not take the band-limited interior as free of the border at small
+  `sigma`.** At `sigma` 0.5 the mode moves it by about $10^{-2}$ of the peak
+  20 pixels from the edge (§13).
 * **Do not drop the Gaussian sums on the ground that they add no information.**
   That holds for bounding a linear filter's interior error (§11), not for the
-  model test or the nonlinear consumers (§13, §14).
+  model test or the nonlinear consumers (§14, §15).
 
 +++
 
-## 16. Summary
+## 17. Summary
 
 | question | frequency test | band-limited standard | Gaussian sums |
 | --- | --- | --- | --- |
@@ -2187,7 +2292,7 @@ interpolant is also defined between the pixels, and the per-axis operators of
 | Covers the border? | through the pad-once identity (§12) | directly, per mode (§12) | against the true continuation (§7) |
 | Content near Nyquist | all of it, at the bands chosen | all of the photograph's | little (§8.3) |
 | Tests the band-limited model? | no | no | yes (§8.2, §9) |
-| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§13.2); for the scene at sharp edges, no (§13.3) | yes (§13.2, §13.3) |
+| Reference for nonlinear consumers? | no | for the filter on the same samples, yes (§14.2); for the scene at sharp edges, no (§14.3) | yes (§14.2, §14.3) |
 
 The FFT suggestion is right that smoothing makes the interior answer almost
 independent of the interpolant at `sigma` 1 and above (§5), and right that the
@@ -2207,8 +2312,8 @@ Hessian.
   detection.
 * The filter is a transcription of the `hessian-refactor` kernel, not the
   branch build.
-* The independence of the closed form (§14) is argued from how the two are
+* The independence of the closed form (§15) is argued from how the two are
   built, not demonstrated with a planted error.
 * The nonlinear consumers measured are the determinant, the shape index and
-  blob detection (§13); the vesselness filters are not measured. The sharp
+  blob detection (§14); the vesselness filters are not measured. The sharp
   square is the only scene here with sharp edges and a known Hessian.
