@@ -8,13 +8,14 @@ kernelspec:
 ---
 
 :::{related}
-https://github.com/scipy/scipy/pull/27342 | Adds an option to `_transition_to_rng` so that `kmeans` and `kmeans2` do not warn when they do not use the global RNG; [](#sec-ways-forward) gives the rename to `uses_global_rng`
+https://github.com/scipy/scipy/pull/27342 | Adds an option to `_transition_to_rng` so that `kmeans` and `kmeans2` do not warn when they do not use the global RNG
 https://github.com/scipy/scipy/pull/27342#issuecomment-7930397478 | Asks for an audit of other functions that need the option; answered in [](#sec-corpus) and [](#sec-predicates)
 https://github.com/scipy/scipy/pull/27342#issuecomment-7940876049 | Agrees to put the other functions in a follow-up PR
 https://github.com/scikit-image/scikit-image/actions/runs/50694433388/job/156429431819 | scikit-image pre-release CI job that fails on the `kmeans2` warning
 :::
 
 :::{changelog}
+2026-12-22 | claude-code:claude-opus-5-5, claude-code:claude-opus-5-6 | Separate verdicts from diagnoses, check the verdicts, compare results with a tolerance and over more seeds, and explain the draws that do not change the output and why the decorator must stay
 2026-12-22 | claude-code:claude-opus-5-5 | Create workbook
 :::
 
@@ -28,14 +29,14 @@ call does not use the global RNG now.
 functions, which `np.random.seed` seeds. "Fresh RNG" means a new
 `Generator` made from operating-system entropy.
 
-Each call gets one of four verdicts. A verdict is an observation, from three
-runs and a check of the global RNG state. Each observation is a heuristic for
-a diagnosis, which a later section checks:
+Each call gets one of four verdicts. A verdict is an observation, from
+repeated runs and a check of the global RNG state. Each observation is a
+heuristic for a diagnosis, which a later section checks:
 
 | Verdict (observation) | Diagnosis | Warning | Diagnosis checked in |
 | --- | --- | --- | --- |
 | output depends on global seed | uses the global RNG | correct | [](#sec-corpus) |
-| output unchanged, advances global RNG | draws from the global RNG; later `np.random` draws change | correct | [](#sec-check-advances) |
+| output unchanged, advances global RNG | draws from the global RNG; later `np.random` draws change | correct | [](#sec-check-advances), [](#sec-why-advance) |
 | output varies with fixed global seed | uses a fresh RNG, not the global RNG | false | [](#sec-check-fresh), [](#sec-check-origin) |
 | output unchanged, global RNG untouched | does not use the global RNG | false | [](#sec-check-untouched) |
 
@@ -82,6 +83,7 @@ from scipy.stats._qmc import check_random_state as qmc_check_random_state
 print('SciPy', scipy.__version__, '| NumPy', np.__version__)
 ```
 
+(sec-helpers)=
 ## Helpers
 
 ```{code-cell} ipython3
@@ -119,29 +121,30 @@ def run_seeded(call, seed):
 
 
 def same(a, b):
-    """True if two result vectors are identical."""
-    return a.shape == b.shape and np.array_equal(a, b, equal_nan=True)
+    """True if two result vectors are equal, apart from rounding error."""
+    return a.shape == b.shape and np.allclose(a, b, rtol=1e-10, atol=1e-12, equal_nan=True)
 ```
 
-The classification runs each call three times: with global seed 1234, with
-seed 1234 again, and with seed 999. It also records whether the call changes
-the state of the global RNG.
+The classification runs each call twice with global seed 1234, and once with
+each of 10 other seeds. It also records whether the call changes the state of
+the global RNG. More seeds make it less likely that a result that depends on
+the seed is the same for all of them by chance.
 
 ```{code-cell} ipython3
 DEPENDS = 'output depends on global seed'
 ADVANCES = 'output unchanged, advances global RNG'
 VARIES = 'output varies with fixed global seed'
 UNTOUCHED = 'output unchanged, global RNG untouched'
+OTHER_SEEDS = range(10)
 
 
 def classify(call):
     """Classify how `call` uses randomness; see the table below."""
     first, draws = run_seeded(call, 1234)
     again, _ = run_seeded(call, 1234)
-    other, _ = run_seeded(call, 999)
     if not same(first, again):
         return draws, VARIES
-    if not same(first, other):
+    if not all(same(first, run_seeded(call, seed)[0]) for seed in OTHER_SEEDS):
         return draws, DEPENDS
     if draws:
         return draws, ADVANCES
@@ -155,7 +158,7 @@ def uses_global(verdict):
 
 The table gives the rule for each verdict in the introduction:
 
-| Verdict | Same seed twice | Other seed | Draws from global RNG | Global seed matters now |
+| Verdict | Same seed twice | Other seeds | Draws from global RNG | Global seed matters now |
 | --- | --- | --- | --- | --- |
 | output varies with fixed global seed | different | (any) | (any) | no |
 | output depends on global seed | same | different | (any) | yes |
@@ -175,8 +178,8 @@ introduction_verdicts = {
 assert {DEPENDS, ADVANCES, VARIES, UNTOUCHED} == introduction_verdicts
 ```
 
-A transition warning is false for the verdicts "output varies with fixed global seed" and "output unchanged, global RNG untouched". The
-call does not use the global RNG now, so its behavior cannot change when SciPy
+A transition warning is false for the verdicts "output varies with fixed
+global seed" and "output unchanged, global RNG untouched". The call does not use the global RNG now, so its behavior cannot change when SciPy
 stops using the global RNG.
 
 +++
@@ -609,9 +612,10 @@ print(f"{results['false warning'].sum()} of {len(results)} calls would warn fals
 
 ### Notes on the cases
 
-The calls with verdict "output varies with fixed global seed" are QMC engines that draw random numbers
-(scrambling, `'random-cd'` optimization, Latin hypercube sampling) and
-`dunnett`. They get their RNG from the `_qmc` `check_random_state`. With the same global seed, they give different results.
+The calls with verdict "output varies with fixed global seed" are QMC engines
+that draw random numbers (scrambling, `'random-cd'` optimization, Latin
+hypercube sampling) and `dunnett`. They get their RNG from the `_qmc`
+`check_random_state`. With the same global seed, they give different results.
 The global seed has no effect on them now.
 
 `MultinomialQMC` without an engine shows as "output unchanged, global RNG untouched", but it makes a
@@ -653,11 +657,13 @@ given:
 (sec-check-fresh)=
 ### Do the fresh-RNG calls hide a use of the global RNG?
 
-The classifier gives "output varies with fixed global seed" as soon as two runs with the same global seed
-give different results. A call that uses a fresh RNG and also depends on the
-global RNG would get the same verdict, because the fresh RNG hides the effect
-of the global seed. Other nondeterminism, such as threading, would also give
-this verdict.
+The classifier gives "output varies with fixed global seed" as soon as two
+runs with the same global seed give different results. A call that uses a
+fresh RNG and also depends on the global RNG would get the same verdict,
+because the fresh RNG hides the effect of the global seed. Other
+nondeterminism, such as threading, would also give this verdict. Rounding
+error can differ between runs of the same call, so the classifier compares
+results with a tolerance (`same`, in [](#sec-helpers)).
 
 To test this, make the fresh RNG deterministic. The `_qmc`
 `check_random_state` calls `np.random.default_rng(None)` at call time, so
@@ -687,8 +693,8 @@ pd.DataFrame(fresh_rows)
 ```
 
 With the fresh RNG fixed, each call gives the same result for the same global
-seed, and the same result for a different global seed ("output unchanged, global RNG untouched"). The global
-RNG has no effect on these calls.
+seed, and the same result for the other global seeds ("output unchanged,
+global RNG untouched"). The global RNG has no effect on these calls.
 
 The replacement covers only `np.random.default_rng`. Code that makes a fresh
 RNG in another way, for example with `np.random.RandomState(None)`, is not
@@ -741,6 +747,8 @@ print(f"{(results['verdict'] == VARIES).sum()} calls vary with a fixed global se
       f"{len(varies)} of them create a fresh RNG: "
       f"{int((varies['by decorator'] > 0).sum())} through the decorator, "
       f"{int((varies['in function code'] != '-').sum())} in the function's code")
+# The text below depends on this.
+assert len(varies) == (results['verdict'] == VARIES).sum()
 ```
 
 Each call that varies with a fixed global seed creates a fresh RNG, and the
@@ -796,9 +804,94 @@ print('without the call:', without_call)
 pd.DataFrame(side_rows)
 ```
 
-So the state check decides the verdict for two groups of calls. For "output unchanged, advances global RNG",
-it is the only evidence that the warning is correct.
-For "output unchanged, global RNG untouched", it shows that the call has no side effect on the global RNG.
+So the state check decides the verdict for two groups of calls. For "output
+unchanged, advances global RNG", it is the only evidence that the warning is
+correct. For "output unchanged, global RNG untouched", it shows that the call
+has no side effect on the global RNG.
+
+(sec-why-advance)=
+### Why do these calls draw, if the output does not change?
+
+Measure the largest change in the output over 30 global seeds, for each call
+with the verdict "output unchanged, advances global RNG". Add two calls with
+different inputs: `svds` with the `propack` solver, for a matrix of rank 2,
+when the caller asks for 4 singular values; and `basinhopping` for a function
+with several minima.
+
+```{code-cell} ipython3
+def largest_change(call, n_seeds=30):
+    """Largest absolute change in the output of `call` over global seeds."""
+    outputs = [run_seeded(call, seed)[0] for seed in range(n_seeds)]
+    return max((np.abs(out - outputs[0]).max(initial=0) for out in outputs), default=0)
+
+
+rank2 = sparse.csr_array(np.outer(g.random(30), g.random(20))
+                         + np.outer(g.random(30), g.random(20)))
+advancing = [cases[i] for i in results.index[results['verdict'] == ADVANCES]]
+# The text below explains these functions.
+assert {func.__qualname__ for func, *_ in advancing} == {
+    'BarycentricInterpolator', 'svds', 'random_array', 'basinhopping'}
+
+
+def several_minima(x):
+    """A function of one variable with several local minima."""
+    return np.cos(14.5 * x[0] - 0.3) + (x[0] + 0.2) * x[0]
+
+
+advancing += [
+    (svds, 'ADDED: propack, v0 given, rank 2, k=4', (rank2,),
+     {'k': 4, 'v0': v0_30, 'solver': 'propack'}, None),
+    (optimize.basinhopping, 'ADDED: niter=3, several minima', (several_minima, [1.0]),
+     {'niter': 3}, None)]
+changes = pd.DataFrame([
+    {'function': func.__qualname__, 'case': description,
+     'largest change': f'{largest_change(as_call(func, args, kwargs, post)):.1e}'}
+    for func, description, args, kwargs, post in advancing])
+changes
+```
+
+The reasons for the draws are different:
+
+- **`svds`, `arpack`, no `v0`.** The draw makes the starting vector. The
+  solver converges to the same answer from each starting vector, apart from
+  rounding error.
+- **`svds`, `propack`, `v0` given.** The draw seeds the RNG inside the compiled
+  PROPACK code. PROPACK uses that RNG only if it needs a new random vector
+  during the calculation. For the rank 2 matrix, it does, and the output
+  changes. SciPy must supply the seed before it knows if PROPACK needs it.
+- **`basinhopping`, `niter=3`.** The draws make a random step from the current
+  point, and decide whether to accept the step. The function in the case table
+  has one minimum, so each run finds the same minimum, and the output changes
+  very little. For the function with several minima, the output changes.
+- **`BarycentricInterpolator`, no `wi`.** The draw gives a random order for
+  the factors of a product, to prevent overflow and underflow
+  [@berrut2004barycentric]. The order changes only the rounding error.
+- **`random_array`, `density=0`.** The function chooses positions for the
+  nonzero values with `choice(n, size=0, replace=False)`. For a legacy
+  `RandomState`, this makes a permutation of all `n` positions, and keeps
+  none.
+
+Check the last reason. The two methods leave the RNG in the same state:
+
+```{code-cell} ipython3
+chooser, permuter = np.random.RandomState(0), np.random.RandomState(0)
+chooser.choice(25, size=0, replace=False)
+permuter.permutation(25)
+same_keys = np.array_equal(chooser.get_state()[1], permuter.get_state()[1])
+same_keys and chooser.get_state()[2] == permuter.get_state()[2]
+```
+
+For `propack` and `basinhopping`, the verdict "output unchanged" is a property
+of the inputs in the case table, not of the function.
+
+None of these draws makes the output incorrect. Two of them are not
+necessary:
+
+- `random_array` can return an empty array before it draws. The draw does work
+  for each element of the full array, and it cannot change the output.
+- `BarycentricInterpolator` needs a well-mixed order, not a random one. A
+  fixed permutation could replace the random one, and then the function would
+  not need an RNG. The numerical stability of that change is not tested here.
 
 +++
 
@@ -891,24 +984,106 @@ RNG.
 (sec-ways-forward)=
 ## Ways forward
 
-1. **Rename the option to `uses_global_rng`.** The decorator needs to know
-   whether a call uses the *global* RNG, not whether it uses any RNG. The QMC
-   engines and `dunnett` use an RNG, but never the global RNG, so a helper
-   named `uses_rng` that returns False for them reads as false. For `kmeans`
-   and `kmeans2`, the two meanings agree, because they use the
-   `scipy._lib._util` `check_random_state`.
-2. **Follow-up PR: functions that never use the global RNG.** The QMC
-   constructors, `dunnett` and `sobol_indices` get their RNG from the `_qmc`
-   `check_random_state`. They need a helper that always returns False.
-   `end_version=None` would also remove their warnings about the old `seed`
-   and `random_state` names, which stay correct.
-3. **Follow-up PR: functions that use the global RNG for some arguments.**
+1. **Functions that never use the global RNG.** The QMC constructors,
+   `dunnett` and `sobol_indices` get their RNG from the `_qmc`
+   `check_random_state`. Keep the decorator, and give it a helper that always
+   returns False. [](#sec-keep-decorator) gives the reason.
+2. **`directed_hausdorff`.** Its default is `rng=0`, so it never uses the
+   global RNG. Change the decorator so that it does not warn when the default
+   of `rng` is not `None`. [](#sec-hausdorff) gives a caveat.
+3. **Functions that use the global RNG for some arguments.** For
    `check_grad`, `BarycentricInterpolator`, `svds`, `bootstrap` and
-   `basinhopping`, with the helpers above. For `directed_hausdorff`, change
-   the decorator so that it does not warn when the default of `rng` is not
-   `None`.
+   `basinhopping`, use the helpers above.
 4. **`permutation_test`.** Leave it, or restructure it so that it decides
    between an exact and a randomized test before it needs the RNG.
+
+(sec-keep-decorator)=
+### Why the decorator must stay for now
+
+The decorator does more than warn about the global RNG. It also accepts the
+old argument name (`seed` or `random_state`), passes the value on as `rng`,
+and warns that the old name is deprecated. A function that never uses the
+global RNG still needs this until the deprecation period ends.
+
+Compare `Sobol` with the decorator and without it:
+
+```{code-cell} ipython3
+undecorated_init = inspect.unwrap(qmc.Sobol.__init__)
+
+
+def undecorated_sobol(**kwargs):
+    """Make a `Sobol` engine without the `_transition_to_rng` decorator."""
+    engine = object.__new__(qmc.Sobol)
+    undecorated_init(engine, **kwargs)
+    return engine
+
+
+def outcome(make, **kwargs):
+    """Return 'works', or the error, for one call."""
+    try:
+        make(**kwargs)
+    except TypeError as error:
+        return f'TypeError: {error}'
+    return 'works'
+
+
+pd.DataFrame([
+    {'arguments': str(kwargs), 'with decorator': outcome(qmc.Sobol, **kwargs),
+     'without decorator': outcome(undecorated_sobol, **kwargs)}
+    for kwargs in ({'d': 2}, {'d': 2, 'rng': 1}, {'d': 2, 'seed': 1})
+])
+```
+
+Without the decorator, code that uses `seed` fails. So the change is to turn
+off only the warning about the global RNG:
+
+```python
+@_transition_to_rng('seed', replace_doc=False, uses_global_rng=lambda args: False)
+```
+
+`end_version=None` is not a substitute. It also turns off the warning about
+the old argument name, which is correct.
+
+When the deprecation period ends, all the decorated functions can lose the
+decorator, not only these.
+
+(sec-hausdorff)=
+### Caveat: `directed_hausdorff` can still change
+
+The warning gives the wrong cause for `directed_hausdorff`, but a call without
+`rng` can still change after the transition. Now, the default 0 goes to
+`np.random.RandomState(0)`, which shuffles the points. After the transition,
+0 can go to `np.random.default_rng(0)`, which gives a different shuffle.
+
+An explicit `rng=0` already uses `default_rng(0)`. Compare it with the
+default, for points with random coordinates, and for points on a small integer
+grid, where many pairs have the same distance:
+
+```{code-cell} ipython3
+def count_changes(make_points, n=300):
+    """Compare the default with `rng=0`, for `n` pairs of point sets."""
+    distance, indices = 0, 0
+    for _ in range(n):
+        u, v = make_points(), make_points()
+        default, explicit = directed_hausdorff(u, v), directed_hausdorff(u, v, rng=0)
+        distance += default[0] != explicit[0]
+        indices += default[1:] != explicit[1:]
+    return {'inputs': n, 'distance differs': distance, 'indices differ': indices}
+
+
+points_rng = np.random.default_rng(0)
+hausdorff = pd.DataFrame({
+    'random coordinates': count_changes(lambda: points_rng.random((15, 2))),
+    'integer grid (ties)': count_changes(lambda: points_rng.integers(0, 4, (15, 2)) * 1.0),
+}).T
+assert (hausdorff['distance differs'] == 0).all()
+hausdorff
+```
+
+The distance does not change. The shuffle changes the order of the search, so
+when several pairs have the same distance, the function can return the indices
+of a different pair. For `directed_hausdorff`, "false warning" means only that
+the global RNG is not the cause.
 
 ### What not to do
 
@@ -954,8 +1129,8 @@ group.reset_index(name='group').sort_values(['group', 'function'], ignore_index=
   classification depends on each function's code, not on the warning.
 - The cases are one or two calls per argument combination, chosen by reading
   each function's code. Other combinations are not tested.
-- "Output unchanged" in a verdict means that the result did not change for
-  these inputs. Other inputs can change it.
+- "Output unchanged" in a verdict means that the result did not change, apart
+  from rounding error, for these inputs. Other inputs can change it.
 - Only NumPy arrays are tested. Other array libraries are not.
 - The untested decorated functions are listed in the summary. `QMCEngine`
   and `PoissonDisk` get their RNG through the same `QMCEngine` code as the
