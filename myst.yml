@@ -8,6 +8,7 @@ project:
   github: https://github.com/scikit-image/skimage-workbooks
   toc:
     - file: index.md
+    - file: notebooks/on_hough_ellipse.md
     - file: notebooks/scipy_and_global_rng.md
     - file: notebooks/on_hessian_gold_standards.md
     - file: notebooks/on_pyramid_laplacian.md
