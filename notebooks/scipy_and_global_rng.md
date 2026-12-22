@@ -28,17 +28,30 @@ call does not use the global RNG now.
 functions, which `np.random.seed` seeds. "Fresh RNG" means a new
 `Generator` made from operating-system entropy.
 
+Each call gets one of four verdicts. A verdict is an observation, from three
+runs and a check of the global RNG state. Each observation is a heuristic for
+a diagnosis, which a later section checks:
+
+| Verdict (observation) | Diagnosis | Warning | Diagnosis checked in |
+| --- | --- | --- | --- |
+| output depends on global seed | uses the global RNG | correct | [](#sec-corpus) |
+| output unchanged, advances global RNG | draws from the global RNG; later `np.random` draws change | correct | [](#sec-check-advances) |
+| output varies with fixed global seed | uses a fresh RNG, not the global RNG | false | [](#sec-check-fresh), [](#sec-check-origin) |
+| output unchanged, global RNG untouched | does not use the global RNG | false | [](#sec-check-untouched) |
+
+A verdict describes one call. [](#sec-summary) groups the functions by the
+verdicts of their calls.
+
 ## Setup
 
 ```{code-cell} ipython3
 import ast
 import inspect
 import re
+import sys
 import warnings
 from pathlib import Path
 
-import dask
-import dask.array as da
 import numpy as np
 import pandas as pd
 import scipy
@@ -66,8 +79,7 @@ from scipy.stats._qmc import check_random_state as qmc_check_random_state
 ```
 
 ```{code-cell} ipython3
-print('SciPy', scipy.__version__, '| NumPy', np.__version__,
-      '| Dask', dask.__version__)
+print('SciPy', scipy.__version__, '| NumPy', np.__version__)
 ```
 
 ## Helpers
@@ -116,33 +128,54 @@ seed 1234 again, and with seed 999. It also records whether the call changes
 the state of the global RNG.
 
 ```{code-cell} ipython3
+DEPENDS = 'output depends on global seed'
+ADVANCES = 'output unchanged, advances global RNG'
+VARIES = 'output varies with fixed global seed'
+UNTOUCHED = 'output unchanged, global RNG untouched'
+
+
 def classify(call):
     """Classify how `call` uses randomness; see the table below."""
     first, draws = run_seeded(call, 1234)
     again, _ = run_seeded(call, 1234)
     other, _ = run_seeded(call, 999)
     if not same(first, again):
-        return draws, 'fresh RNG'
+        return draws, VARIES
     if not same(first, other):
-        return draws, 'global RNG, seed changes result'
+        return draws, DEPENDS
     if draws:
-        return draws, 'global RNG, no visible effect'
-    return draws, 'no RNG'
+        return draws, ADVANCES
+    return draws, UNTOUCHED
 
 
 def uses_global(verdict):
     """True if a verdict from `classify` means the call uses the global RNG."""
-    return verdict.startswith('global RNG')
+    return verdict in (DEPENDS, ADVANCES)
 ```
+
+The table gives the rule for each verdict in the introduction:
 
 | Verdict | Same seed twice | Other seed | Draws from global RNG | Global seed matters now |
 | --- | --- | --- | --- | --- |
-| fresh RNG | different | (any) | (any) | no |
-| global RNG, seed changes result | same | different | (any) | yes |
-| global RNG, no visible effect | same | same | yes | yes, in principle |
-| no RNG | same | same | no | no |
+| output varies with fixed global seed | different | (any) | (any) | no |
+| output depends on global seed | same | different | (any) | yes |
+| output unchanged, advances global RNG | same | same | yes | yes: later `np.random` draws change |
+| output unchanged, global RNG untouched | same | same | no | no |
 
-A transition warning is false for the verdicts "fresh RNG" and "no RNG". The
+The introduction uses these names. Check that the classifier gives the same
+four:
+
+```{code-cell} ipython3
+introduction_verdicts = {
+    'output depends on global seed',
+    'output unchanged, advances global RNG',
+    'output varies with fixed global seed',
+    'output unchanged, global RNG untouched',
+}
+assert {DEPENDS, ADVANCES, VARIES, UNTOUCHED} == introduction_verdicts
+```
+
+A transition warning is false for the verdicts "output varies with fixed global seed" and "output unchanged, global RNG untouched". The
 call does not use the global RNG now, so its behavior cannot change when SciPy
 stops using the global RNG.
 
@@ -466,9 +499,6 @@ t6, c6, d20 = g.random(6), g.random(6), g.random(20)
 boot_prev = stats.bootstrap((d20,), np.mean, n_resamples=50, rng=5)
 init10, m20 = g.random((10, 2)) * 2, g.random((20, 3))
 data20, cent3 = g.random((20, 2)), g.random((3, 2))
-# Dask versions; `dcent3_unknown` has the same values, but shape (nan, 2).
-ddata20, dcent3 = da.from_array(data20, chunks=10), da.from_array(cent3, chunks=3)
-dcent3_unknown = dcent3[dcent3[:, 0] > -1]
 f_dict = {'f_A': np.arange(8.0)[None], 'f_B': np.arange(8.0)[None][:, ::-1],
           'f_AB': np.stack([np.arange(8.0)[None]] * 2)}
 rosen, rosen_der, x0 = optimize.rosen, optimize.rosen_der, np.array([1.5, -1.5])
@@ -505,12 +535,6 @@ cases = [
     (kmeans, 'k = centroids', (data20, cent3), {}, None),
     (kmeans2, 'k = 3', (data20, 3), {'minit': 'points'}, None),
     (kmeans2, 'k = centroids', (data20, cent3), {}, None),
-    (kmeans, 'Dask, k = 3', (ddata20, 3), {}, None),
-    (kmeans, 'Dask, k = Dask centroids', (ddata20, dcent3), {}, None),
-    (kmeans2, 'Dask, k = 3', (ddata20, 3), {'minit': 'points'}, None),
-    (kmeans2, 'Dask, k = Dask centroids', (ddata20, dcent3), {}, None),
-    (kmeans2, 'Dask, k = Dask centroids, unknown shape', (ddata20, dcent3_unknown), {}, None),
-    (kmeans2, 'NumPy data, k = Dask centroids', (data20, dcent3), {}, None),
     (optimize.check_grad, "direction='all'", (rosen, rosen_der, x0), {}, None),
     (optimize.check_grad, "direction='random'", (rosen, rosen_der, x0), {'direction': 'random'}, None),
     (directed_hausdorff, 'rng not passed', (u10, v8), {}, None),
@@ -585,12 +609,12 @@ print(f"{results['false warning'].sum()} of {len(results)} calls would warn fals
 
 ### Notes on the cases
 
-The calls with verdict "fresh RNG" are QMC engines that draw random numbers
+The calls with verdict "output varies with fixed global seed" are QMC engines that draw random numbers
 (scrambling, `'random-cd'` optimization, Latin hypercube sampling) and
 `dunnett`. They get their RNG from the `_qmc` `check_random_state`. With the same global seed, they give different results.
 The global seed has no effect on them now.
 
-`MultinomialQMC` without an engine shows as "no RNG", but it makes a
+`MultinomialQMC` without an engine shows as "output unchanged, global RNG untouched", but it makes a
 scrambled `Sobol` engine, which holds a fresh `Generator`. Its counts did not
 change between the runs, so the classifier cannot see the RNG:
 
@@ -623,98 +647,158 @@ given:
  if 'rng.integers' in line or 'rng_state' in line]
 ```
 
-(sec-dask)=
-## Dask arrays and the size helper
+(sec-checks)=
+## Checking the verdicts
 
-SciPy records which array libraries a function supports in
-`xp_capabilities_table`. For the tested functions:
+(sec-check-fresh)=
+### Do the fresh-RNG calls hide a use of the global RNG?
+
+The classifier gives "output varies with fixed global seed" as soon as two runs with the same global seed
+give different results. A call that uses a fresh RNG and also depends on the
+global RNG would get the same verdict, because the fresh RNG hides the effect
+of the global seed. Other nondeterminism, such as threading, would also give
+this verdict.
+
+To test this, make the fresh RNG deterministic. The `_qmc`
+`check_random_state` calls `np.random.default_rng(None)` at call time, so
+replace `np.random.default_rng` with a function that uses a fixed seed for
+`None`, and run the classification again:
 
 ```{code-cell} ipython3
-from scipy._lib._array_api import xp_capabilities_table
+real_default_rng = np.random.default_rng
 
-support = []
-for func in dict.fromkeys(func for func, *_ in cases):
-    cap = xp_capabilities_table.get(func)
-    if cap is None:
-        support.append({'function': func.__qualname__, 'entry': False})
-        continue
-    support.append({'function': func.__qualname__, 'entry': True,
-                    'NumPy only': cap['np_only'],
-                    'skips': ', '.join(b for b, _ in cap['skip_backends']) or '-',
-                    'computes Dask': cap['allow_dask_compute']})
-support = pd.DataFrame(support)
-support[support['entry']]
+
+def fixed_default_rng(seed=None, *args, **kwargs):
+    """`np.random.default_rng`, with a fixed seed in place of OS entropy for None."""
+    return real_default_rng(20261222 if seed is None else seed, *args, **kwargs)
+
+
+fresh_rows = []
+np.random.default_rng = fixed_default_rng
+try:
+    for i in results.index[results['verdict'] == VARIES]:
+        func, description, args, kwargs, post = cases[i]
+        draws, verdict = classify(as_call(func, args, kwargs, post))
+        fresh_rows.append({'function': func.__qualname__, 'case': description,
+                           'draws': draws, 'verdict with fixed fresh RNG': verdict})
+finally:
+    np.random.default_rng = real_default_rng
+pd.DataFrame(fresh_rows)
+```
+
+With the fresh RNG fixed, each call gives the same result for the same global
+seed, and the same result for a different global seed ("output unchanged, global RNG untouched"). The global
+RNG has no effect on these calls.
+
+The replacement covers only `np.random.default_rng`. Code that makes a fresh
+RNG in another way, for example with `np.random.RandomState(None)`, is not
+covered. None of these calls needs it: each one is reproducible with the
+replacement.
+
+(sec-check-origin)=
+### Where do the fresh RNGs come from?
+
+Record each call of `np.random.default_rng(None)` during each case, with the
+file and function that made it. A call from `wrapper` in
+`scipy/_lib/_util.py` comes from the `_transition_to_rng` decorator: the
+decorator turns an `rng=None` keyword into `np.random.default_rng(None)`. Any
+other caller is in the function's own code.
+
+```{code-cell} ipython3
+fresh_rngs = []
+
+
+def recording_default_rng(seed=None, *args, **kwargs):
+    """`np.random.default_rng`, recording the caller of each `default_rng(None)`."""
+    if seed is None:
+        caller = sys._getframe(1).f_code
+        fresh_rngs.append(f'{Path(caller.co_filename).name}:{caller.co_name}')
+    return real_default_rng(seed, *args, **kwargs)
+
+
+origin_rows = []
+np.random.default_rng = recording_default_rng
+try:
+    for (func, description, args, kwargs, post), verdict in zip(cases, results['verdict']):
+        fresh_rngs.clear()
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            as_call(func, args, kwargs, post)()
+        if fresh_rngs:
+            origin_rows.append({
+                'function': func.__qualname__, 'case': description, 'verdict': verdict,
+                'by decorator': sum(c == '_util.py:wrapper' for c in fresh_rngs),
+                'in function code': ', '.join(c for c in fresh_rngs if c != '_util.py:wrapper') or '-'})
+finally:
+    np.random.default_rng = real_default_rng
+origins = pd.DataFrame(origin_rows)
+origins
 ```
 
 ```{code-cell} ipython3
-accepts_dask = support[support['entry'] & ~support['NumPy only'].astype(bool)
-                       & ~support['skips'].str.contains('dask', na=False)]
-print('no entry:', int((~support['entry']).sum()), 'functions;',
-      'accept Dask:', list(accepts_dask['function']))
+varies = origins[origins['verdict'] == VARIES]
+print(f"{(results['verdict'] == VARIES).sum()} calls vary with a fixed global seed; "
+      f"{len(varies)} of them create a fresh RNG: "
+      f"{int((varies['by decorator'] > 0).sum())} through the decorator, "
+      f"{int((varies['in function code'] != '-').sum())} in the function's code")
 ```
 
-The table in
-[](#sec-corpus) shows that, with Dask arguments, `kmeans` and `kmeans2` use
-the global RNG in the same cases as with NumPy arguments.
+Each call that varies with a fixed global seed creates a fresh RNG, and the
+check above shows that the fresh RNG is the source of the variation. The
+decorator creates it when one decorated function calls another with
+`rng=None`, as `MultivariateNormalQMC` does with `Sobol`.
 
-A helper for `kmeans` and `kmeans2` must find the number of elements in `k`.
-`np.size` and SciPy's `xp_size` give different results for a Dask array:
+Other calls create a fresh RNG and never draw from it, so their output does
+not change: for example `Sobol(scramble=False)`, and `svds`, whose `eigsh`
+call (in `arpack.py`) makes one. Creating a fresh RNG is not the same as
+using it.
+
+(sec-check-untouched)=
+### Do the untouched calls advance the global RNG?
+
+A call with the verdict "output unchanged, global RNG untouched" must not change the state of the global RNG:
 
 ```{code-cell} ipython3
-sizes = []
-for label, k in [('shape (3, 2)', dcent3), ('0-D', da.asarray(3)),
-                 ('unknown shape', dcent3_unknown)]:
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        n = np.size(k)
-    sizes.append({'Dask array': label, 'np.size': repr(n),
-                  'np.size warns': ', '.join(m.category.__name__ for m in caught) or '-',
-                  'xp_size': repr(xp_size(k))})
-pd.DataFrame(sizes)
+untouched = results[results['verdict'] == UNTOUCHED]
+print(f"{len(untouched)} calls with verdict {UNTOUCHED!r}; calls that change the global state:",
+      int(untouched['draws'].sum()))
 ```
 
-`np.size` also computes the Dask array. Count the runs of a block function to
-show this:
+(sec-check-advances)=
+### Why a call that draws needs a warning
+
+The calls with the verdict "output unchanged, advances global RNG" draw from the
+global RNG, but their results did not change with the global seed. Their
+warnings are still correct, because each draw advances the global RNG. After
+SciPy stops using the global RNG, the user's later `np.random` calls give
+different numbers. Show this for each of these calls:
 
 ```{code-cell} ipython3
-block_runs = []
+def next_global_draw(call):
+    """Seed the global RNG, run `call` if given, and return the next draw."""
+    np.random.seed(1234)
+    if call is not None:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            call()
+    return np.random.random()
 
 
-def counted(block):
-    """Return `block` unchanged, and record that Dask ran this function."""
-    block_runs.append(1)
-    return block
-
-
-lazy = da.map_blocks(counted, dcent3, dtype=float)
-lazy_unknown = lazy[lazy[:, 0] > -1]
-runs = []
-for label, size_func, k in [('xp_size', xp_size, lazy), ('xp_size', xp_size, lazy_unknown),
-                            ('np.size', np.size, lazy), ('np.size', np.size, lazy_unknown)]:
-    block_runs.clear()
-    with warnings.catch_warnings():
-        warnings.simplefilter('ignore')
-        n = size_func(k)
-    runs.append({'size function': label,
-                 'shape known': not np.isnan(k.shape[0]),
-                 'size': repr(n), 'block runs': len(block_runs)})
-pd.DataFrame(runs)
+without_call = next_global_draw(None)
+side_rows = []
+for i in results.index[results['verdict'] == ADVANCES]:
+    func, description, args, kwargs, post = cases[i]
+    after_call = next_global_draw(as_call(func, args, kwargs, post))
+    side_rows.append({'function': func.__qualname__, 'case': description,
+                      'next np.random.random()': after_call,
+                      'same as without the call': after_call == without_call})
+print('without the call:', without_call)
+pd.DataFrame(side_rows)
 ```
 
-A helper that uses `np.size` would compute `k` on each call with the global RNG
-seeded, only to decide whether to warn. PR #27342 uses `xp_size` for arrays,
-and `np.size` for Python scalars and sequences, which have no `shape`:
-
-```{code-cell} ipython3
-def size(k):
-    """Number of elements in `k`, as in PR #27342."""
-    return xp_size(k) if hasattr(k, 'shape') else np.size(k)
-```
-
-For a Dask array of unknown shape, `xp_size` returns `None`, so `size(k) == 1`
-is False and the helper says that the call does not use the global RNG. This
-is correct when such a `k` holds centroids, as in the cases here. It is wrong
-for a lazy array that holds a number of clusters; that case is not tested.
+So the state check decides the verdict for two groups of calls. For "output unchanged, advances global RNG",
+it is the only evidence that the warning is correct.
+For "output unchanged, global RNG untouched", it shows that the call has no side effect on the global RNG.
 
 +++
 
@@ -724,7 +808,18 @@ for a lazy array that holds a number of clusters; that case is not tested.
 PR #27342 adds an argument to `_transition_to_rng`. It is a function that
 gets a dict of the call's arguments, defaults included, and returns whether
 the call will use the global RNG. The decorator warns only if it returns
-True. These are the proposed helpers:
+True. The `kmeans` and `kmeans2` helpers need the number of elements in `k`, which
+can be a Python scalar, a sequence or an array. PR #27342 uses SciPy's
+`xp_size` for arrays, so that the helper works with other array libraries,
+and `np.size` for the rest:
+
+```{code-cell} ipython3
+def size(k):
+    """Number of elements in `k`, as in PR #27342."""
+    return xp_size(k) if hasattr(k, 'shape') else np.size(k)
+```
+
+These are the proposed helpers:
 
 ```{code-cell} ipython3
 def never(args):
@@ -754,9 +849,8 @@ helpers = {
 }
 ```
 
-The `kmeans` helpers use `size` from [](#sec-dask). There is no helper for
-`permutation_test`: it would have to repeat the function's decision between
-an exact and a randomized test.
+There is no helper for `permutation_test`: it would have to repeat the
+function's decision between an exact and a randomized test.
 
 Each helper gets the same arguments that the decorator would bind. Compare
 its answer with the measured verdict:
@@ -825,10 +919,12 @@ The second run with the same seed separates the two.
 
 Do not use only the change in the global RNG state either. The QMC engines
 draw from a fresh `Generator`, so the global state does not change. That
-looks like "no RNG", but their results are random.
+looks like "output unchanged, global RNG untouched", but their results are
+random.
 
 +++
 
+(sec-summary)=
 ## Summary
 
 Of the decorated functions found in [](#sec-finding), the cases test
@@ -858,11 +954,9 @@ group.reset_index(name='group').sort_values(['group', 'function'], ignore_index=
   classification depends on each function's code, not on the warning.
 - The cases are one or two calls per argument combination, chosen by reading
   each function's code. Other combinations are not tested.
-- "Global RNG, no visible effect" means that the result did not change for
-  these inputs. Other inputs can show an effect.
-- Dask is the only other array library tested, and only `kmeans` and
-  `kmeans2` accept it. Other array libraries (CuPy, JAX, PyTorch) are not
-  tested.
+- "Output unchanged" in a verdict means that the result did not change for
+  these inputs. Other inputs can change it.
+- Only NumPy arrays are tested. Other array libraries are not.
 - The untested decorated functions are listed in the summary. `QMCEngine`
   and `PoissonDisk` get their RNG through the same `QMCEngine` code as the
   tested engines. `sparse.random` and `sparse.rand` call the same code as

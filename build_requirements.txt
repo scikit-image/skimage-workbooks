@@ -24,4 +24,3 @@ diplib
 itk-filtering
 mahotas
 pythran
-dask
