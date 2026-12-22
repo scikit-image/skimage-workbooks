@@ -16,6 +16,8 @@ MYST ?= myst
 GH ?= gh
 FIXTURES_DIR = notebooks/bresenham_nd_fixtures
 ZINGL_BIN = $(FIXTURES_DIR)/zingl_line3d
+ITK_HARNESS = $(FIXTURES_DIR)/itk_harness
+ITK_BIN = $(ITK_HARNESS)/itk_bresenham
 
 # Shared Zotero export; private repo, so this target needs a logged-in $(GH).
 SKIMAGE_REFS_REPO ?= scikit-image/zotsync
@@ -57,8 +59,8 @@ update-library-bib:
 # by hand, per $(FIXTURES_DIR)/README.md.
 
 # The 3-D cross-check in bresenham_nd_cython.md shells out to this binary.
-$(ZINGL_BIN): $(FIXTURES_DIR)/zingl_line3d.c
-	$(CC) -O2 -o $@ $<
+$(ZINGL_BIN) $(ITK_BIN):
+	$(MAKE) -C $(FIXTURES_DIR) $(patsubst $(FIXTURES_DIR)/%,%,$@)
 
 # Notebooks are stored as paired .md; a stray .ipynb means the pairing broke.
 html: kernel $(ZINGL_BIN)
@@ -85,7 +87,7 @@ book: html
 
 clean: rm-ipynb
 	rm -rf _build
-	rm -f $(ZINGL_BIN)
+	$(MAKE) -C $(FIXTURES_DIR) clean
 
 rm-ipynb:
 	rm -rf notebooks/*.ipynb

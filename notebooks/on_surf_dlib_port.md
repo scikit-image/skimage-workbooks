@@ -1,6 +1,6 @@
 ---
 title: 'On the dlib port of the SURF determinant'
-date: 2026-11-28
+date: '2026-11-28'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python

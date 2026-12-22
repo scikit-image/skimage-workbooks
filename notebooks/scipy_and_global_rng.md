@@ -1,0 +1,869 @@
+---
+title: 'SciPy and the NumPy global RNG: which transition warnings are false'
+date: '2026-12-22'
+kernelspec:
+  display_name: Python 3 (ipykernel)
+  language: python
+  name: python3
+---
+
+:::{related}
+https://github.com/scipy/scipy/pull/27342 | Adds an option to `_transition_to_rng` so that `kmeans` and `kmeans2` do not warn when they do not use the global RNG; [](#sec-ways-forward) gives the rename to `uses_global_rng`
+https://github.com/scipy/scipy/pull/27342#issuecomment-7930397478 | Asks for an audit of other functions that need the option; answered in [](#sec-corpus) and [](#sec-predicates)
+https://github.com/scipy/scipy/pull/27342#issuecomment-7940876049 | Agrees to put the other functions in a follow-up PR
+https://github.com/scikit-image/scikit-image/actions/runs/50694433388/job/156429431819 | scikit-image pre-release CI job that fails on the `kmeans2` warning
+:::
+
+:::{changelog}
+2026-12-22 | claude-code:claude-opus-5-5 | Create workbook
+:::
+
+From SciPy 2.0, many SciPy functions warn when NumPy's global random number
+generator (RNG) was seeded with `np.random.seed`, and the caller passed no
+`rng`. The warning says that the function "will no longer use the global
+RNG". This notebook finds the calls where that warning is false, because the
+call does not use the global RNG now.
+
+"Global RNG" means the `RandomState` instance behind the `np.random`
+functions, which `np.random.seed` seeds. "Fresh RNG" means a new
+`Generator` made from operating-system entropy.
+
+## Setup
+
+```{code-cell} ipython3
+import ast
+import inspect
+import re
+import warnings
+from pathlib import Path
+
+import dask
+import dask.array as da
+import numpy as np
+import pandas as pd
+import scipy
+```
+
+```{code-cell} ipython3
+# The functions under test.
+from scipy import interpolate, optimize, sparse, stats
+from scipy.cluster.vq import kmeans, kmeans2
+from scipy.linalg import clarkson_woodruff_transform
+from scipy.sparse.linalg import svds
+from scipy.spatial.distance import directed_hausdorff
+from scipy.spatial.transform import Rotation
+from scipy.stats import qmc
+```
+
+```{code-cell} ipython3
+# Private SciPy code that the notebook inspects.
+import scipy.sparse.linalg._eigen._svds as svds_module
+import scipy.sparse.linalg._svdp as svdp_module
+from scipy._lib._array_api import xp_size
+from scipy._lib._util import _transition_to_rng
+from scipy._lib._util import check_random_state as util_check_random_state
+from scipy.stats._qmc import check_random_state as qmc_check_random_state
+```
+
+```{code-cell} ipython3
+print('SciPy', scipy.__version__, '| NumPy', np.__version__,
+      '| Dask', dask.__version__)
+```
+
+## Helpers
+
+```{code-cell} ipython3
+def global_state():
+    """Return the state of NumPy's global RNG, as a comparable tuple."""
+    kind, keys, pos, has_gauss, cached = np.random.get_state()
+    return kind, keys.tobytes(), pos, has_gauss, cached
+
+
+def as_vector(result):
+    """Return a 1-D float array that summarizes a SciPy result."""
+    if isinstance(result, tuple):
+        return np.concatenate([as_vector(r) for r in result])
+    for name in ('pvalue', 'first_order', 'confidence_interval', 'x'):
+        value = getattr(result, name, None)
+        if value is not None and not callable(value):
+            return as_vector(tuple(value) if isinstance(value, tuple) else value)
+    if hasattr(result, 'as_matrix'):
+        return np.ravel(result.as_matrix())
+    if sparse.issparse(result):
+        return np.ravel(result.toarray())
+    if callable(result):
+        return np.ravel(result(np.linspace(0, 1, 7)))
+    return np.ravel(np.asarray(result, dtype=float))
+
+
+def run_seeded(call, seed):
+    """Seed the global RNG, run `call`; return result vector and if it drew."""
+    np.random.seed(seed)
+    before = global_state()
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        result = as_vector(call())
+    return result, global_state() != before
+
+
+def same(a, b):
+    """True if two result vectors are identical."""
+    return a.shape == b.shape and np.array_equal(a, b, equal_nan=True)
+```
+
+The classification runs each call three times: with global seed 1234, with
+seed 1234 again, and with seed 999. It also records whether the call changes
+the state of the global RNG.
+
+```{code-cell} ipython3
+def classify(call):
+    """Classify how `call` uses randomness; see the table below."""
+    first, draws = run_seeded(call, 1234)
+    again, _ = run_seeded(call, 1234)
+    other, _ = run_seeded(call, 999)
+    if not same(first, again):
+        return draws, 'fresh RNG'
+    if not same(first, other):
+        return draws, 'global RNG, seed changes result'
+    if draws:
+        return draws, 'global RNG, no visible effect'
+    return draws, 'no RNG'
+
+
+def uses_global(verdict):
+    """True if a verdict from `classify` means the call uses the global RNG."""
+    return verdict.startswith('global RNG')
+```
+
+| Verdict | Same seed twice | Other seed | Draws from global RNG | Global seed matters now |
+| --- | --- | --- | --- | --- |
+| fresh RNG | different | (any) | (any) | no |
+| global RNG, seed changes result | same | different | (any) | yes |
+| global RNG, no visible effect | same | same | yes | yes, in principle |
+| no RNG | same | same | no | no |
+
+A transition warning is false for the verdicts "fresh RNG" and "no RNG". The
+call does not use the global RNG now, so its behavior cannot change when SciPy
+stops using the global RNG.
+
++++
+
+## The problem
+
+`_transition_to_rng` decides whether to warn from the arguments alone. It
+warns if the global RNG was seeded, the caller passed no `rng` (or old-style
+`seed` / `random_state`), and `end_version` is set. It does not run the
+function first. A function that never touches a random number warns:
+
+```{code-cell} ipython3
+@_transition_to_rng('seed', end_version='2.4.0', replace_doc=False)
+def no_randomness(x, *, rng=None):
+    return x
+
+
+np.random.seed(0)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter('always')
+    no_randomness(1)
+for message in caught:
+    print(f'{message.category.__name__}: {str(message.message)[:110]}')
+```
+
+In the installed SciPy, `end_version` has this default:
+
+```{code-cell} ipython3
+inspect.signature(_transition_to_rng).parameters['end_version'].default
+```
+
+With `None`, the decorator does not warn:
+
+```{code-cell} ipython3
+@_transition_to_rng('seed', replace_doc=False)
+def no_randomness_default(x, *, rng=None):
+    return x
+
+
+np.random.seed(0)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter('always')
+    no_randomness_default(1)
+len(caught)
+```
+
+On SciPy `main` (2.0 and later) the default is `"2.4.0"` [@scipy-util-main],
+so every decorated function warns in the same way as `no_randomness` above.
+
++++
+
+## Two `check_random_state` functions
+
+Decorated functions turn `rng=None` into an RNG with a `check_random_state`
+function. SciPy has two, and they disagree on `None`. The one in
+`scipy._lib._util` returns the global RNG:
+
+```{code-cell} ipython3
+util_check_random_state(None) is np.random.mtrand._rand
+```
+
+The one in `scipy.stats._qmc` returns a fresh `Generator` on each call:
+
+```{code-cell} ipython3
+first = qmc_check_random_state(None)
+second = qmc_check_random_state(None)
+print(type(first).__name__, '| same object:', first is second,
+      '| same numbers:', first.random() == second.random())
+```
+
+A function that uses the `_qmc` version never uses the global RNG when the
+caller passes no `rng`. These modules import it:
+
+```{code-cell} ipython3
+modules = {
+    'scipy.cluster.vq._vq_impl': scipy.cluster.vq._vq_impl,
+    'scipy.stats._qmc': stats._qmc,
+    'scipy.stats._multicomp': stats._multicomp,
+    'scipy.stats._sensitivity_analysis': stats._sensitivity_analysis,
+}
+for name, module in modules.items():
+    print(f'{name:36s}', module.check_random_state is qmc_check_random_state)
+```
+
+`cluster.vq._vq_impl` holds `kmeans` and `kmeans2`, and uses the
+`scipy._lib._util` version. `stats._multicomp` holds `dunnett`.
+`stats._sensitivity_analysis` holds `sobol_indices`. `stats._qmc` holds the
+QMC engines.
+
++++
+
+(sec-finding)=
+## Finding the functions and the cases
+
+The functions to test are those that `_transition_to_rng` decorates. Find
+them by parsing the source of the installed SciPy. For each, record the
+default of its `rng` parameter, and which `check_random_state` its module
+uses.
+
+```{code-cell} ipython3
+def is_named_call(node, name):
+    """True if `node` calls a function or method called `name`."""
+    func = node.func if isinstance(node, ast.Call) else None
+    return func is not None and getattr(func, 'id', getattr(func, 'attr', None)) == name
+
+
+def find_decorated(root):
+    """Yield (path, module tree, class or None, function) for decorated functions."""
+    for path in sorted(root.rglob('*.py')):
+        if 'tests' in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding='utf-8'))
+        for parent in ast.walk(tree):
+            for node in ast.iter_child_nodes(parent):
+                if isinstance(node, ast.FunctionDef) and any(
+                        is_named_call(d, '_transition_to_rng') for d in node.decorator_list):
+                    owner = parent if isinstance(parent, ast.ClassDef) else None
+                    yield path, tree, owner, node
+
+
+def name_of(owner, func):
+    """The qualified name: a class for `__init__`, `Class.method` for a method."""
+    if owner is None:
+        return func.name
+    return owner.name if func.name == '__init__' else f'{owner.name}.{func.name}'
+
+
+def rng_default(func):
+    """Return the default of the `rng` parameter, as source."""
+    args = func.args
+    positional = args.posonlyargs + args.args
+    pairs = list(zip(positional[len(positional) - len(args.defaults):], args.defaults))
+    pairs += [(a, d) for a, d in zip(args.kwonlyargs, args.kw_defaults) if d is not None]
+    return next((ast.unparse(d) for a, d in pairs if a.arg == 'rng'), '(none)')
+
+
+def crs_source(tree, path):
+    """Which `check_random_state` a module defines or imports."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == 'check_random_state':
+            return f'defined in {path.name}'
+        if isinstance(node, ast.ImportFrom) and any(
+                a.name == 'check_random_state' for a in node.names):
+            return 'scipy.stats._qmc' if 'qmc' in (node.module or '') else 'scipy._lib._util'
+    return '(none)'
+```
+
+Next, find where each function uses `rng`: a method call on it, such as
+`rng.permutation`, or `rng` passed to another function. Record the `if`
+conditions (the guards) that must hold for the code to reach each use. A
+guard comes from an enclosing `if`, or from an earlier `if` whose body ends
+with `return`. An earlier `if` that ends with `raise` is input validation,
+so it is not a guard. Making the RNG with `check_random_state`, checking it
+with `isinstance`, and passing it to an input-validation function (`_iv` in
+the name, such as `_bootstrap_iv` or `_iv_dunnett`) do not count as uses.
+
+```{code-cell} ipython3
+NEGATED = {ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.Eq: ast.NotEq,
+           ast.NotEq: ast.Eq, ast.In: ast.NotIn, ast.NotIn: ast.In}
+
+
+def negate(test):
+    """Return the source of `not test`, simplified for one comparison."""
+    if (isinstance(test, ast.Compare) and len(test.ops) == 1
+            and type(test.ops[0]) in NEGATED):
+        return ast.unparse(ast.Compare(test.left, [NEGATED[type(test.ops[0])]()],
+                                       test.comparators))
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        return ast.unparse(test.operand)
+    return f'not ({ast.unparse(test)})'
+
+
+def rng_uses(func):
+    """Return (guards, use) for each use of `rng` in `func`."""
+    names = {'rng'}  # also names made from it with check_random_state
+    for node in ast.walk(func):
+        if isinstance(node, ast.Assign) and is_named_call(node.value, 'check_random_state'):
+            names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+    uses = []
+
+    def reads(value):
+        return (isinstance(value, ast.Name) and value.id in names
+                and isinstance(value.ctx, ast.Load))
+
+    def visit_expr(node, guards):
+        if is_named_call(node, 'check_random_state') or is_named_call(node, 'isinstance'):
+            return
+        if isinstance(node, ast.Call) and re.search(r'(^|_)iv(_|$)', ast.unparse(node.func)):
+            return
+        if isinstance(node, ast.Attribute) and reads(node.value):
+            uses.append((guards, f'{node.value.id}.{node.attr}'))
+            return
+        if isinstance(node, ast.Call) and any(
+                reads(a) for a in [*node.args, *(k.value for k in node.keywords)]):
+            uses.append((guards, f'passed to {ast.unparse(node.func)}'))
+        if isinstance(node, ast.Dict) and any(reads(v) for v in node.values):
+            uses.append((guards, 'put in a dict of arguments'))
+        if isinstance(node, (ast.Tuple, ast.List)) and any(reads(v) for v in node.elts):
+            uses.append((guards, 'put in a tuple of arguments'))
+        for child in ast.iter_child_nodes(node):
+            visit_expr(child, guards)
+
+    def visit_block(stmts, guards):
+        for stmt in stmts:
+            if isinstance(stmt, ast.If):
+                visit_expr(stmt.test, guards)
+                visit_block(stmt.body, guards + (ast.unparse(stmt.test),))
+                visit_block(stmt.orelse, guards + (negate(stmt.test),))
+                if stmt.body and isinstance(stmt.body[-1], ast.Return) and not stmt.orelse:
+                    guards = guards + (negate(stmt.test),)
+            elif isinstance(stmt, (ast.For, ast.While, ast.With, ast.Try)):
+                for value in [getattr(stmt, 'iter', None), getattr(stmt, 'test', None),
+                              *getattr(stmt, 'items', [])]:
+                    if value is not None:
+                        visit_expr(value, guards)
+                for field in ('body', 'orelse', 'finalbody'):
+                    visit_block(getattr(stmt, field, []), guards)
+                for handler in getattr(stmt, 'handlers', []):
+                    visit_block(handler.body, guards)
+            elif isinstance(stmt, ast.FunctionDef):
+                visit_block(stmt.body, guards)  # a closure can use `rng`
+            elif not isinstance(stmt, ast.ClassDef):
+                visit_expr(stmt, guards)
+
+    visit_block(func.body, ())
+    return uses
+
+
+def show_guards(guards):
+    """Join guards with `and`, adding parentheses around any `or`."""
+    if not guards:
+        return '(always)'
+    return ' and '.join(f'({g})' if ' or ' in g else g for g in guards)
+```
+
+The table has one row for each use of `rng` in each decorated function:
+
+```{code-cell} ipython3
+scipy_root = Path(scipy.__file__).parent
+records, found = [], []
+for path, tree, owner, func in find_decorated(scipy_root):
+    found.append((path.name, name_of(owner, func)))
+    details = {'function': name_of(owner, func), 'file': path.name,
+               'rng default': rng_default(func),
+               'check_random_state': crs_source(tree, path)}
+    for guards, use in dict.fromkeys(rng_uses(func)) or [((), '(no direct use)')]:
+        records.append({**details, 'use': use, 'guard': show_guards(guards)})
+pd.set_option('display.max_colwidth', 120)
+uses_table = pd.DataFrame(records)
+print(len(found), 'decorated functions')
+uses_table
+```
+
+The table gives three things to test:
+
+- A function whose module uses the `_qmc` `check_random_state` gets a fresh
+  RNG for `rng=None` (see the previous section). Test that the global seed
+  does not change its results.
+- A function whose `rng` default is not `None` does not use the global RNG
+  when the caller does not pass `rng`.
+- A guard on a use gives two cases: one call where the guard is true, and one
+  where it is false.
+
+Some uses pass `rng` to another function, or keep it for a later method. For
+these, the code that decides whether to draw is in that other function. I
+read these by hand to choose the cases:
+
+| Function | Other code read by hand | Decision found there |
+| --- | --- | --- |
+| `svds` | `_svdp` (PROPACK) | always draws an integer state, `v0` or not |
+| `basinhopping` | `Metropolis`, the main loop | draws once per iteration, so not when `niter=0` |
+| `bootstrap` | `_bootstrap_resample` | draws `n_resamples` resamples, so not when `n_resamples=0` |
+| `permutation_test` | `_calculate_null_both`, `_calculate_null_pairings`, `_calculate_null_samples` | exact test, with no draws, when all permutations fit in `n_resamples` |
+| QMC engines | `QMCEngine._initialize`, the `random` methods | scrambling, `'random-cd'` optimization, Latin hypercube draws |
+| `dunnett` | `_pvalue_dunnett` | multivariate *t* integration with the fresh RNG |
+| `kmeans`, `kmeans2` | `_kpoints`, the `minit` methods | random starting centroids |
+
+This step is not replicated in code. It depends on reading code that the
+table above does not parse.
+
++++
+
+## The classifier on three known cases
+
+Check the classifier on three functions whose behavior is known by
+construction:
+
+```{code-cell} ipython3
+toys = {
+    'uses global RNG': lambda: util_check_random_state(None).random(3),
+    'uses fresh RNG': lambda: qmc_check_random_state(None).random(3),
+    'uses no RNG': lambda: np.arange(3.0),
+}
+pd.DataFrame(
+    [(name, *classify(call)) for name, call in toys.items()],
+    columns=['toy', 'draws', 'verdict'],
+)
+```
+
++++
+
+## Cases
+
+Each case is a function, its positional and keyword arguments, and an
+optional step to apply to the result, such as drawing samples from a QMC
+engine. The cases follow from [](#sec-finding): one call each way for each
+guard, and calls that reach each decision in the code read by hand. The arguments use fixed data, made once here, so that only the RNG can
+change a result.
+
+```{code-cell} ipython3
+g = np.random.default_rng(0)
+A = sparse.random_array((30, 20), density=0.3, rng=1)
+v0_20, v0_30 = g.random(20), g.random(30)
+x6 = np.linspace(0, 1, 6)
+wi6 = interpolate.BarycentricInterpolator(x6, x6**2, rng=0).wi
+u10, v8 = np.arange(20.0).reshape(10, 2), np.arange(16.0).reshape(8, 2)
+two5, two4, two30 = (g.random(5), g.random(5)), (g.random(4), g.random(4)), (g.random(30), g.random(30))
+one5 = (g.random(5) - 0.5,)
+t6, c6, d20 = g.random(6), g.random(6), g.random(20)
+boot_prev = stats.bootstrap((d20,), np.mean, n_resamples=50, rng=5)
+init10, m20 = g.random((10, 2)) * 2, g.random((20, 3))
+data20, cent3 = g.random((20, 2)), g.random((3, 2))
+# Dask versions; `dcent3_unknown` has the same values, but shape (nan, 2).
+ddata20, dcent3 = da.from_array(data20, chunks=10), da.from_array(cent3, chunks=3)
+dcent3_unknown = dcent3[dcent3[:, 0] > -1]
+f_dict = {'f_A': np.arange(8.0)[None], 'f_B': np.arange(8.0)[None][:, ::-1],
+          'f_AB': np.stack([np.arange(8.0)[None]] * 2)}
+rosen, rosen_der, x0 = optimize.rosen, optimize.rosen_der, np.array([1.5, -1.5])
+
+
+def diff_means(a, b, axis):
+    return np.mean(a, axis) - np.mean(b, axis)
+
+
+def mean_stat(a, axis):
+    return np.mean(a, axis)
+
+
+def sample8(engine):
+    return engine.random(8)
+
+
+class Make:
+    """An argument value to build afresh for each call, such as an engine."""
+
+    def __init__(self, factory):
+        self.factory = factory
+
+
+def resolve(kwargs):
+    """Return `kwargs` with each `Make` value built."""
+    return {k: v.factory() if isinstance(v, Make) else v for k, v in kwargs.items()}
+```
+
+```{code-cell} ipython3
+# (function, description, args, kwargs, post-processing)
+cases = [
+    (kmeans, 'k = 3', (data20, 3), {}, None),
+    (kmeans, 'k = centroids', (data20, cent3), {}, None),
+    (kmeans2, 'k = 3', (data20, 3), {'minit': 'points'}, None),
+    (kmeans2, 'k = centroids', (data20, cent3), {}, None),
+    (kmeans, 'Dask, k = 3', (ddata20, 3), {}, None),
+    (kmeans, 'Dask, k = Dask centroids', (ddata20, dcent3), {}, None),
+    (kmeans2, 'Dask, k = 3', (ddata20, 3), {'minit': 'points'}, None),
+    (kmeans2, 'Dask, k = Dask centroids', (ddata20, dcent3), {}, None),
+    (kmeans2, 'Dask, k = Dask centroids, unknown shape', (ddata20, dcent3_unknown), {}, None),
+    (kmeans2, 'NumPy data, k = Dask centroids', (data20, dcent3), {}, None),
+    (optimize.check_grad, "direction='all'", (rosen, rosen_der, x0), {}, None),
+    (optimize.check_grad, "direction='random'", (rosen, rosen_der, x0), {'direction': 'random'}, None),
+    (directed_hausdorff, 'rng not passed', (u10, v8), {}, None),
+    (interpolate.BarycentricInterpolator, 'wi given', (x6, x6**2), {'wi': wi6}, None),
+    (interpolate.BarycentricInterpolator, 'no wi', (x6, x6**2), {}, None),
+    (svds, 'arpack, v0 given', (A,), {'k': 2, 'v0': v0_20}, None),
+    (svds, 'arpack, no v0', (A,), {'k': 2}, None),
+    (svds, 'lobpcg, k=1, v0 given', (A,), {'k': 1, 'v0': v0_20, 'solver': 'lobpcg'}, None),
+    (svds, 'lobpcg, k=2, v0 given', (A,), {'k': 2, 'v0': v0_20, 'solver': 'lobpcg'}, None),
+    (svds, 'propack, v0 given', (A,), {'k': 2, 'v0': v0_30, 'solver': 'propack'}, None),
+    (qmc.Sobol, 'scramble=False', (), {'d': 2, 'scramble': False}, sample8),
+    (qmc.Sobol, "scramble=False, 'lloyd'", (), {'d': 2, 'scramble': False, 'optimization': 'lloyd'}, sample8),
+    (qmc.Sobol, "scramble=False, 'random-cd'", (), {'d': 2, 'scramble': False, 'optimization': 'random-cd'}, sample8),
+    (qmc.Sobol, 'scramble=True', (), {'d': 2}, sample8),
+    (qmc.Halton, 'scramble=False', (), {'d': 2, 'scramble': False}, sample8),
+    (qmc.LatinHypercube, 'scramble=False', (), {'d': 2, 'scramble': False}, sample8),
+    (qmc.MultivariateNormalQMC, 'engine given', (np.zeros(2), np.eye(2)), {'engine': Make(lambda: qmc.Sobol(d=2, scramble=False, rng=0))}, sample8),
+    (qmc.MultivariateNormalQMC, 'no engine', (np.zeros(2), np.eye(2)), {}, sample8),
+    (qmc.MultinomialQMC, 'no engine', ([0.5, 0.5], 10), {}, sample8),
+    (stats.sobol_indices, 'func is a dict', (), {'func': f_dict, 'n': 8}, None),
+    (stats.dunnett, 'one treatment', (t6,), {'control': c6}, None),
+    (stats.permutation_test, 'independent, n=5 (exact)', (two5, diff_means), {}, None),
+    (stats.permutation_test, 'independent, n=30', (two30, diff_means), {'n_resamples': 99}, None),
+    (stats.permutation_test, 'pairings, n=4 (exact)', (two4, diff_means), {'permutation_type': 'pairings'}, None),
+    (stats.permutation_test, 'one sample, sign flips, n=5 (exact)', (one5, mean_stat), {'permutation_type': 'samples'}, None),
+    (stats.bootstrap, 'n_resamples=50', ((d20,), np.mean), {'n_resamples': 50}, None),
+    (stats.bootstrap, 'n_resamples=0, bootstrap_result', ((d20,), np.mean), {'n_resamples': 0, 'bootstrap_result': boot_prev}, None),
+    (stats.goodness_of_fit, 'n_mc_samples=50', (stats.norm, d20), {'n_mc_samples': 50}, lambda r: r.pvalue),
+    (optimize.basinhopping, 'niter=0', (rosen, [1.2, 1.1]), {'niter': 0}, None),
+    (optimize.basinhopping, 'niter=3', (rosen, [1.2, 1.1]), {'niter': 3}, None),
+    (optimize.differential_evolution, 'init array', (rosen, [(0, 2)] * 2), {'init': init10, 'maxiter': 3, 'polish': False}, None),
+    (optimize.dual_annealing, 'maxiter=2', (rosen, [(0, 2)] * 2), {'maxiter': 2, 'no_local_search': True}, None),
+    (sparse.random_array, 'density=0', ((5, 5),), {'density': 0.0}, None),
+    (Rotation.random, 'default', (), {}, None),
+    (clarkson_woodruff_transform, 'sketch_size=5', (m20, 5), {}, None),
+]
+
+
+def as_call(func, args, kwargs, post):
+    """Return a no-argument function that runs one case."""
+    if post is None:
+        return lambda: func(*args, **resolve(kwargs))
+    return lambda: post(func(*args, **resolve(kwargs)))
+```
+
+(sec-corpus)=
+## Which calls use the global RNG
+
+Each case uses arguments chosen from the function's code, to reach each way
+that the function can use, or not use, an RNG.
+
+```{code-cell} ipython3
+rows = []
+for func, description, args, kwargs, post in cases:
+    draws, verdict = classify(as_call(func, args, kwargs, post))
+    rows.append({'function': func.__qualname__, 'case': description,
+                 'draws': draws, 'verdict': verdict})
+results = pd.DataFrame(rows)
+results['false warning'] = ~results['verdict'].map(uses_global)
+results
+```
+
+```{code-cell} ipython3
+results['verdict'].value_counts()
+```
+
+```{code-cell} ipython3
+print(f"{results['false warning'].sum()} of {len(results)} calls would warn falsely, in "
+      f"{results.loc[results['false warning'], 'function'].nunique()} of "
+      f"{results['function'].nunique()} functions")
+```
+
+### Notes on the cases
+
+The calls with verdict "fresh RNG" are QMC engines that draw random numbers
+(scrambling, `'random-cd'` optimization, Latin hypercube sampling) and
+`dunnett`. They get their RNG from the `_qmc` `check_random_state`. With the same global seed, they give different results.
+The global seed has no effect on them now.
+
+`MultinomialQMC` without an engine shows as "no RNG", but it makes a
+scrambled `Sobol` engine, which holds a fresh `Generator`. Its counts did not
+change between the runs, so the classifier cannot see the RNG:
+
+```{code-cell} ipython3
+engine = qmc.MultinomialQMC([0.5, 0.5], 10).engine
+print(type(engine).__name__, '| scramble:', engine.scramble,
+      '| RNG:', type(engine.rng).__name__,
+      '| is the global RNG:', engine.rng is np.random.mtrand._rand)
+```
+
+Either way, it does not use the global RNG.
+
+`directed_hausdorff` has a default of `rng=0`. A call that does not pass
+`rng` uses the seed 0, not the global RNG.
+
+Two cases need the source code to explain. `svds` uses `v0` with the
+`lobpcg` solver only when `k == 1`:
+
+```{code-cell} ipython3
+[line.strip() for line in inspect.getsource(svds_module.svds).splitlines()
+ if 'k == 1 and v0' in line]
+```
+
+With the `propack` solver, `svds` passes the RNG to `_svdp`, which always
+draws an integer state for the compiled PROPACK code, whether or not `v0` is
+given:
+
+```{code-cell} ipython3
+[line.strip() for line in inspect.getsource(svdp_module._svdp).splitlines()
+ if 'rng.integers' in line or 'rng_state' in line]
+```
+
+(sec-dask)=
+## Dask arrays and the size helper
+
+SciPy records which array libraries a function supports in
+`xp_capabilities_table`. For the tested functions:
+
+```{code-cell} ipython3
+from scipy._lib._array_api import xp_capabilities_table
+
+support = []
+for func in dict.fromkeys(func for func, *_ in cases):
+    cap = xp_capabilities_table.get(func)
+    if cap is None:
+        support.append({'function': func.__qualname__, 'entry': False})
+        continue
+    support.append({'function': func.__qualname__, 'entry': True,
+                    'NumPy only': cap['np_only'],
+                    'skips': ', '.join(b for b, _ in cap['skip_backends']) or '-',
+                    'computes Dask': cap['allow_dask_compute']})
+support = pd.DataFrame(support)
+support[support['entry']]
+```
+
+```{code-cell} ipython3
+accepts_dask = support[support['entry'] & ~support['NumPy only'].astype(bool)
+                       & ~support['skips'].str.contains('dask', na=False)]
+print('no entry:', int((~support['entry']).sum()), 'functions;',
+      'accept Dask:', list(accepts_dask['function']))
+```
+
+The table in
+[](#sec-corpus) shows that, with Dask arguments, `kmeans` and `kmeans2` use
+the global RNG in the same cases as with NumPy arguments.
+
+A helper for `kmeans` and `kmeans2` must find the number of elements in `k`.
+`np.size` and SciPy's `xp_size` give different results for a Dask array:
+
+```{code-cell} ipython3
+sizes = []
+for label, k in [('shape (3, 2)', dcent3), ('0-D', da.asarray(3)),
+                 ('unknown shape', dcent3_unknown)]:
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        n = np.size(k)
+    sizes.append({'Dask array': label, 'np.size': repr(n),
+                  'np.size warns': ', '.join(m.category.__name__ for m in caught) or '-',
+                  'xp_size': repr(xp_size(k))})
+pd.DataFrame(sizes)
+```
+
+`np.size` also computes the Dask array. Count the runs of a block function to
+show this:
+
+```{code-cell} ipython3
+block_runs = []
+
+
+def counted(block):
+    """Return `block` unchanged, and record that Dask ran this function."""
+    block_runs.append(1)
+    return block
+
+
+lazy = da.map_blocks(counted, dcent3, dtype=float)
+lazy_unknown = lazy[lazy[:, 0] > -1]
+runs = []
+for label, size_func, k in [('xp_size', xp_size, lazy), ('xp_size', xp_size, lazy_unknown),
+                            ('np.size', np.size, lazy), ('np.size', np.size, lazy_unknown)]:
+    block_runs.clear()
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        n = size_func(k)
+    runs.append({'size function': label,
+                 'shape known': not np.isnan(k.shape[0]),
+                 'size': repr(n), 'block runs': len(block_runs)})
+pd.DataFrame(runs)
+```
+
+A helper that uses `np.size` would compute `k` on each call with the global RNG
+seeded, only to decide whether to warn. PR #27342 uses `xp_size` for arrays,
+and `np.size` for Python scalars and sequences, which have no `shape`:
+
+```{code-cell} ipython3
+def size(k):
+    """Number of elements in `k`, as in PR #27342."""
+    return xp_size(k) if hasattr(k, 'shape') else np.size(k)
+```
+
+For a Dask array of unknown shape, `xp_size` returns `None`, so `size(k) == 1`
+is False and the helper says that the call does not use the global RNG. This
+is correct when such a `k` holds centroids, as in the cases here. It is wrong
+for a lazy array that holds a number of clusters; that case is not tested.
+
++++
+
+(sec-predicates)=
+## A `uses_global_rng` helper for each function
+
+PR #27342 adds an argument to `_transition_to_rng`. It is a function that
+gets a dict of the call's arguments, defaults included, and returns whether
+the call will use the global RNG. The decorator warns only if it returns
+True. These are the proposed helpers:
+
+```{code-cell} ipython3
+def never(args):
+    return False
+
+
+def always(args):
+    return True
+
+
+helpers = {
+    'kmeans': lambda a: size(a['k_or_guess']) == 1,
+    'kmeans2': lambda a: a['minit'] != 'matrix' and size(a['k']) == 1,
+    'check_grad': lambda a: a['direction'] == 'random',
+    'directed_hausdorff': lambda a: a['rng'] is None,
+    'BarycentricInterpolator': lambda a: a['wi'] is None,
+    'svds': lambda a: not (a['v0'] is not None and (
+        a['solver'] in (None, 'arpack') or (a['solver'] == 'lobpcg' and a['k'] == 1))),
+    'Sobol': never, 'Halton': never, 'LatinHypercube': never,
+    'MultivariateNormalQMC': never, 'MultinomialQMC': never,
+    'sobol_indices': never, 'dunnett': never,
+    'bootstrap': lambda a: a['n_resamples'] > 0,
+    'basinhopping': lambda a: a['niter'] > 0,
+    'goodness_of_fit': always, 'differential_evolution': always,
+    'dual_annealing': always, 'random_array': always,
+    'Rotation.random': always, 'clarkson_woodruff_transform': always,
+}
+```
+
+The `kmeans` helpers use `size` from [](#sec-dask). There is no helper for
+`permutation_test`: it would have to repeat the function's decision between
+an exact and a randomized test.
+
+Each helper gets the same arguments that the decorator would bind. Compare
+its answer with the measured verdict:
+
+```{code-cell} ipython3
+def bound_arguments(func, args, kwargs):
+    """Bind a case's arguments to `func`'s signature, with defaults."""
+    bound = inspect.signature(func).bind(*args, **resolve(kwargs))
+    bound.apply_defaults()
+    return bound.arguments
+
+
+checks = []
+for (func, description, args, kwargs, _), measured in zip(
+        cases, results['verdict'].map(uses_global)):
+    helper = helpers.get(func.__qualname__)
+    predicted = None if helper is None else helper(bound_arguments(func, args, kwargs))
+    checks.append({'function': func.__qualname__, 'case': description,
+                   'measured': measured, 'helper': predicted,
+                   'agree': None if predicted is None else predicted == measured})
+checks = pd.DataFrame(checks)
+checks
+```
+
+```{code-cell} ipython3
+checked = checks.dropna(subset=['agree'])
+print(f"helpers agree with the measurement for {int(checked['agree'].sum())} "
+      f"of {len(checked)} calls; {len(checks) - len(checked)} calls have no helper")
+```
+
+For `directed_hausdorff`, the helper tests the default of `rng`. The
+decorator could do this test itself for every function: if the default of
+`rng` is not `None`, a call that does not pass `rng` cannot use the global
+RNG.
+
++++
+
+(sec-ways-forward)=
+## Ways forward
+
+1. **Rename the option to `uses_global_rng`.** The decorator needs to know
+   whether a call uses the *global* RNG, not whether it uses any RNG. The QMC
+   engines and `dunnett` use an RNG, but never the global RNG, so a helper
+   named `uses_rng` that returns False for them reads as false. For `kmeans`
+   and `kmeans2`, the two meanings agree, because they use the
+   `scipy._lib._util` `check_random_state`.
+2. **Follow-up PR: functions that never use the global RNG.** The QMC
+   constructors, `dunnett` and `sobol_indices` get their RNG from the `_qmc`
+   `check_random_state`. They need a helper that always returns False.
+   `end_version=None` would also remove their warnings about the old `seed`
+   and `random_state` names, which stay correct.
+3. **Follow-up PR: functions that use the global RNG for some arguments.**
+   `check_grad`, `BarycentricInterpolator`, `svds`, `bootstrap` and
+   `basinhopping`, with the helpers above. For `directed_hausdorff`, change
+   the decorator so that it does not warn when the default of `rng` is not
+   `None`.
+4. **`permutation_test`.** Leave it, or restructure it so that it decides
+   between an exact and a randomized test before it needs the RNG.
+
+### What not to do
+
+Do not compare results under two different seeds and stop. A function that
+uses a fresh RNG gives different results under two seeds. That looks like a
+function that uses the global RNG, but the global seed has no effect on it.
+The second run with the same seed separates the two.
+
+Do not use only the change in the global RNG state either. The QMC engines
+draw from a fresh `Generator`, so the global state does not change. That
+looks like "no RNG", but their results are random.
+
++++
+
+## Summary
+
+Of the decorated functions found in [](#sec-finding), the cases test
+these:
+
+```{code-cell} ipython3
+# Tested functions, as (file name, qualified name), as in `found`.
+tested = {(Path(inspect.getsourcefile(inspect.unwrap(func))).name, func.__qualname__)
+          for func, *_ in cases}
+print(len(found), 'decorated functions;', len(set(found) & tested), 'tested')
+print('not tested:', sorted(set(found) - tested))
+```
+
+```{code-cell} ipython3
+summary = results.assign(uses_global=results['verdict'].map(uses_global))
+by_function = summary.groupby('function', sort=False)['uses_global']
+group = by_function.agg(
+    lambda u: 'A: never uses global RNG' if not u.any()
+    else ('C: always uses global RNG' if u.all() else 'B: depends on arguments'))
+group.reset_index(name='group').sort_values(['group', 'function'], ignore_index=True)
+```
+
+### Limits
+
+- The notebook runs on the SciPy version printed in the setup. That version
+  does not emit the warning (its `end_version` default is `None`). The
+  classification depends on each function's code, not on the warning.
+- The cases are one or two calls per argument combination, chosen by reading
+  each function's code. Other combinations are not tested.
+- "Global RNG, no visible effect" means that the result did not change for
+  these inputs. Other inputs can show an effect.
+- Dask is the only other array library tested, and only `kmeans` and
+  `kmeans2` accept it. Other array libraries (CuPy, JAX, PyTorch) are not
+  tested.
+- The untested decorated functions are listed in the summary. `QMCEngine`
+  and `PoissonDisk` get their RNG through the same `QMCEngine` code as the
+  tested engines. `sparse.random` and `sparse.rand` call the same code as
+  `sparse.random_array`. This is from reading the code; it is not measured.

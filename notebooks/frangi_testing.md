@@ -1,6 +1,6 @@
 ---
 title: 'Testing the `frangi` repairs'
-date: 2026-09-18
+date: '2026-09-18'
 jupytext:
   formats: ipynb,md:myst
   text_representation:

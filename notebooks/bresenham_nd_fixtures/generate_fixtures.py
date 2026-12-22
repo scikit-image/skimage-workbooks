@@ -56,7 +56,12 @@ def load_draw(skimage_root: Path | None):
         for path in _default_skimage_paths():
             sys.path.insert(0, str(path))
     try:
-        from _skimage2.draw._draw import _bresenham_nd, _line
+        from _skimage2.draw._draw import _bresenham_nd
+
+        try:
+            from _skimage2.draw._draw import _line_2d as _line
+        except ImportError:  # Before `_line` was renamed.
+            from _skimage2.draw._draw import _line
     except ImportError as exc:
         raise SystemExit(
             "Cannot import _skimage2.draw._draw. Pass --skimage-root to the "

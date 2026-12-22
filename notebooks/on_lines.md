@@ -1,6 +1,6 @@
 ---
 title: 'On lines'
-date: 2026-09-14
+date: '2026-09-14'
 jupytext:
   formats: ipynb,md:myst
   text_representation:
@@ -487,6 +487,13 @@ def never_steps_twice(start, stop):
 single = sum(never_steps_twice(p, q) for p, q in all_pairs)
 print(f"one minor step per major step suffices on {single}/{len(all_pairs)} pairs")
 ```
+
+So why `while`? It is logically equivalent to `if`, because it runs at most
+once (minor delta <= major delta). However, `while` has the practical effect of
+pressing the compiler to leave the body as a branch, instead of converting it
+into branchless machine code. For this particular case, hardware branch
+prediction is usually correct, so the branched version can be up to about twice
+as fast as the branchless one (Apple M2).
 
 And the line it draws:
 

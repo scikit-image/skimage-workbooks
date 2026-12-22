@@ -1,6 +1,6 @@
 ---
 title: 'On the Laplacian pyramid'
-date: 2026-09-22
+date: '2026-09-22'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python

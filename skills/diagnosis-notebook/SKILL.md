@@ -72,7 +72,7 @@ file with:
 ```
 ---
 title: '<Title Case title>'
-date: <YYYY-MM-DD, the day you write the notebook>
+date: '<YYYY-MM-DD, the day you write the notebook>'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
@@ -82,6 +82,10 @@ kernelspec:
 
 Quote the title. An unquoted title with a colon in it is not valid YAML, and
 MyST then reads no frontmatter at all, including `kernelspec`.
+
+Quote the date too. YAML reads an unquoted `2026-09-14` as a date object,
+which jupytext cannot write into the JSON of a paired `.ipynb`
+(`TypeError: Object of type date is not JSON serializable`).
 
 `date` is the date of writing. Do not change it when you edit the notebook
 later. The changelog (below) records later edits. Do not add
@@ -228,6 +232,19 @@ nothing to say.
 - If outputing a *table*, rather than raw code 
 - When adding a heading, start a new cell.  Any heading should either be on
   its own in a cell, or be the first line in a cell.
+- **Notebook-local compiled code.** If the notebook compiles its own Cython
+  with `pyximport`, pass `build_dir=` pointing at a folder beside the module,
+  and add that folder to `.gitignore`. The default, `~/.pyxbld`, is outside
+  the repository: it may not be writable (for example in a sandbox), and it
+  hides the build from anyone looking at the workbook.
+
+  ```python
+  pyximport.install(
+      build_dir=str(_ROOT / "topic_local" / "_pyxbld"),
+      setup_args={"include_dirs": [np.get_include()]},
+      language_level=3,
+  )
+  ```
 
 ## 9. Figures
 
@@ -278,7 +295,16 @@ print(f'OK: {len(cells)} cells, {figs} figures, {time.time()-t0:.0f}s')
 PY
 ```
 
-Then check the format round-trips: `jupytext.read('on_topic.md')`.
+Then check the format round-trips, including to the paired `.ipynb`:
+
+```python
+import jupytext
+nb = jupytext.read('on_topic.md')
+jupytext.writes(nb, fmt='ipynb')  # fails on front matter JSON cannot hold
+```
+
+Reading alone is not enough: an unquoted `date` reads fine and only fails
+when the `.ipynb` is written.
 
 Keep the whole notebook under about 1 minute. If a corpus loop dominates,
 shrink it and say in the notebook that you did. Report the cell count, figure

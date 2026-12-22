@@ -1,6 +1,6 @@
 ---
 title: 'On alternatives to the box filters in blob_doh'
-date: 2026-11-28
+date: '2026-11-28'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python

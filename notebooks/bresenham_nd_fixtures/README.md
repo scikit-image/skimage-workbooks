@@ -24,8 +24,9 @@ published `plotLine3d`, see below). The fixtures themselves store the Python
 `zingl_line3d.c` in this directory is Zingl's own published 3-D Bresenham
 source, copied verbatim (see `/copyright` at the repo root — this file is
 not covered by the repo's own license). Build it with
-`make -C ../.. notebooks/bresenham_nd_fixtures/zingl_line3d` (or plain
-`cc -O2 -o zingl_line3d zingl_line3d.c`) for a `--zingl-bin`-compatible CLI.
+`make -C . zingl_line3d` from this directory (or
+`make -C ../.. notebooks/bresenham_nd_fixtures/zingl_line3d` from the repo
+root) for a `--zingl-bin`-compatible CLI.
 `bresenham_nd_cython.md` uses it for its 3-D cross-check.
 
 Algorithms live in `references.py` (ITK Index→Index port, Zingl /
@@ -66,3 +67,6 @@ Disagreements are **tie-breaking**, not length: all keep Chebyshev length `max(|
 - `ours_bresenham_nd.json` — `_bresenham_nd` pixels (regression oracle for this worktree).
 - `references.py` — pure-Python ITK / Zingl ports.
 - `generate_fixtures.py` — regenerate the three JSON files.
+- `itk_harness/` — ITK's own `itkBresenhamLine.{h,hxx}` (v5.4.0), compiled
+  with stand-in types, and `compare_itk.py`, which checks the Python ITK
+  ports against it. See its README.

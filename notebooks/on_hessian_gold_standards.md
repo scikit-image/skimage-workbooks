@@ -1,6 +1,6 @@
 ---
 title: 'On gold standards for the Hessian of a sampled image'
-date: 2026-11-30
+date: '2026-11-30'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
@@ -8,7 +8,7 @@ kernelspec:
 ---
 
 :::{changelog}
-2026-12-02 | claude-code:claude-opus-5-5 | Create workbook
+2026-12-08 | claude-code:claude-opus-5-5 | Create workbook
 :::
 
 A test of `hessian_matrix` needs a reference: the Hessian that the filter
@@ -2212,11 +2212,143 @@ square.
 
 +++
 
-## 15. What each standard is for
+## 15. The sigmas that users choose
+
+The tests of `hessian-refactor` measure the filter at `sigma` 1, 2 and 4.
+The sections above find the largest errors at `sigma` 1 and below (§5, §10,
+§13). This section asks which `sigma` values users pass, from a survey of
+public code on GitHub.
+
+`sigma_survey/survey.py` searched GitHub code on 2026-12-08, once for each
+function and file type (`.py` and `.ipynb`), for the call and the word
+`skimage`. It skipped forks, scikit-image itself, copies of scikit-image
+modules in other repositories, and files identical to a file already read.
+For each call it records a *setting*: the smallest `sigma`, the largest
+`sigma`, and the number of `sigma` values. It reads a setting from literal
+arguments and from the defaults of the current signatures. Where an argument
+is a bare name, it takes the values of literal assignments to that name in
+the same file (*by name*). It cannot read other arguments (*unread*). The
+script's docstring gives the details.
+
+`blob_doh` is in the survey because it computes a Hessian determinant. It
+uses the box filters of `hessian_matrix_det(approximate=True)`, not
+`hessian_matrix`; `on_hessian_det_approx.md` discusses those filters.
+
+```{code-cell} ipython3
+SURVEY = pd.read_csv("sigma_survey/settings.csv")
+QUERIES = pd.read_csv("sigma_survey/queries.csv")
+GROUPS = {"blob_doh": "blob_doh",
+          "hessian_matrix": "one sigma", "hessian_matrix_det": "one sigma",
+          "shape_index": "one sigma",
+          "frangi": "ridge filters", "sato": "ridge filters", "meijering": "ridge filters"}
+FUNCTIONS = list(GROUPS)
+hits = QUERIES.groupby("function")[["total_count", "retrieved"]].sum()
+coverage = pd.DataFrame({
+    "hits reported": hits["total_count"],
+    "hits read": hits["retrieved"],
+    "calls": SURVEY.groupby("function").size(),
+    "repositories": SURVEY.groupby("function")["repo"].nunique(),
+    "unread calls": SURVEY[SURVEY.source == "unread"].groupby("function").size(),
+}).reindex(FUNCTIONS).fillna(0).astype(int)
+coverage["unread, % of calls"] = (100 * coverage["unread calls"] / coverage["calls"]).round()
+show_table(coverage.reset_index(names="function"))
+```
+
+GitHub returns at most 1000 hits for one query, so the survey reads only
+part of the `.py` hits for five of the seven functions. For the ridge
+filters, about two calls in five pass their `sigma` values in a form the
+script cannot read.
+
+Each repository counts once for each distinct setting, so that one project
+with many identical calls does not dominate. The table gives the settings
+of each function; "default" is the share of settings that rely on the
+default `sigma` values:
+
+```{code-cell} ipython3
+SETTINGS = (SURVEY[SURVEY.source != "unread"]
+            .drop_duplicates(["function", "repo", "smallest", "largest", "n_sigma"]))
+
+
+def sigma_shares(settings):
+    """Per function: settings, percentiles of the smallest and largest sigma, and shares."""
+    by_function = settings.groupby("function")
+    return pd.DataFrame({
+        "settings": by_function.size(),
+        "smallest: median": by_function["smallest"].median(),
+        "smallest: 90th pct": by_function["smallest"].quantile(0.9),
+        "largest: median": by_function["largest"].median(),
+        "largest: 90th pct": by_function["largest"].quantile(0.9),
+        "% smallest < 1": 100 * by_function["smallest"].apply(lambda x: (x < 1).mean()),
+        "% smallest <= 1": 100 * by_function["smallest"].apply(lambda x: (x <= 1).mean()),
+        "% largest > 4": 100 * by_function["largest"].apply(lambda x: (x > 4).mean()),
+        "% default": 100 * by_function["source"].apply(lambda x: (x == "default").mean()),
+    }).reindex(FUNCTIONS)
+
+
+SHARES = sigma_shares(SETTINGS)
+show_table(SHARES.reset_index(names="function"), floatfmt=".3g")
+```
+
+The distribution of the smallest and the largest `sigma` of each setting,
+for three groups of functions. The shaded band is the span that the tests
+cover, from `sigma` 1 to 4:
+
+```{code-cell} ipython3
+group_colours = {"blob_doh": COLOURS["photograph"], "one sigma": COLOURS["Gaussian sum"],
+                 "ridge filters": COLOURS["third"]}
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), sharey=True, layout="constrained")
+for ax, column in zip(axes, ("smallest", "largest")):
+    ax.axvspan(1, 4, color=GRID, alpha=0.6, lw=0)
+    for group, colour in group_colours.items():
+        values = np.sort(SETTINGS.loc[SETTINGS.function.map(GROUPS) == group, column].to_numpy())
+        values = values[values > 0]  # a log axis cannot show sigma 0
+        share = np.arange(1, len(values) + 1) / len(values)
+        ax.step(values, share, where="post", color=colour, lw=2,
+                label=f"{group} ({len(values)} settings)")
+    ax.set_xscale("log")
+    ax.set_xlabel(f"{column} sigma of a setting (log scale)")
+    ax.set_title(f"{column} sigma; shaded: 1 to 4, the tested span")
+    ax.grid(color=GRID, lw=0.6)
+axes[0].set_ylabel("share of settings at or below")
+axes[0].legend(frameon=False, loc="center left", fontsize=8)
+```
+
+The by-name rule can pick the wrong assignment. The table gives the shares
+with and without the by-name settings:
+
+```{code-cell} ipython3
+literal_only = sigma_shares(SETTINGS[SETTINGS.source != "by name"])
+columns = ["% smallest < 1", "% smallest <= 1", "% largest > 4"]
+both = pd.concat([SHARES[columns].add_prefix("all: "),
+                  literal_only[columns].add_prefix("without by name: ")], axis=1)
+show_table(both.reset_index(names="function"), floatfmt=".3g")
+```
+
+What the survey shows, for the tests:
+
+* **The smallest `sigma` is usually 1.** It is the median of the smallest
+  `sigma` for every function except `hessian_matrix_det`, which has only a
+  few settings. Most settings of the multi-scale functions start at 1 or
+  less. So the regime where the filter's error on `camera` is largest among
+  those measured, `sigma` 1 (§10), is in most settings.
+* **Some settings go below the tested span.** Between one setting of
+  `hessian_matrix` in seven (all settings) and one in ten (without the
+  by-name settings) uses a `sigma` below 1. For the other functions the
+  by-name settings change the shares by less than 4 percentage points. There the choice of
+  continuous image matters most (§5), and so does the border (§13). The
+  tests do not measure that regime.
+* **The ridge filters and `blob_doh` reach above it.** About half of the
+  ridge-filter settings have a largest `sigma` above 4; the default
+  `range(1, 10, 2)` reaches 9. Nearly all `blob_doh` settings reach above 4.
+  This notebook does not measure the filter above `sigma` 4.
 
 +++
 
-### 15.1 The frequency test bounds the filter
+## 16. What each standard is for
+
++++
+
+### 16.1 The frequency test bounds the filter
 
 For the interior of a linear,
 shift-invariant filter it carries the information of any photograph test
@@ -2225,7 +2357,7 @@ photograph standard is needed to bound the filter's error.
 
 +++
 
-### 15.2 The band-limited standard checks the filter on real images
+### 16.2 The band-limited standard checks the filter on real images
 
 It checks end to end, and it covers every mode at the border with one exact number (§12). It shows the
 size of the error on real content at `sigma` 1 (§10). Its reference is exact
@@ -2234,7 +2366,7 @@ the scene at a sharp edge (§8.2), or beyond the frame (§7).
 
 +++
 
-### 15.3 The Gaussian sums give a known scene
+### 16.3 The Gaussian sums give a known scene
 
 Three uses follow from that, and
 none of them is a bound on the filter:
@@ -2264,7 +2396,7 @@ interpolant is also defined between the pixels, and the per-axis operators of
 
 +++
 
-## 16. What not to do
+## 17. What not to do
 
 * **Do not read the Gaussian-sum score at `sigma` 1 as the error on
   photographs.** The sum lacks the top of the band, where the filter is least
@@ -2279,11 +2411,11 @@ interpolant is also defined between the pixels, and the per-axis operators of
   20 pixels from the edge (§13).
 * **Do not drop the Gaussian sums on the ground that they add no information.**
   That holds for bounding a linear filter's interior error (§11), not for the
-  model test or the nonlinear consumers (§14, §15).
+  model test or the nonlinear consumers (§14, §16).
 
 +++
 
-## 17. Summary
+## 18. Summary
 
 | question | frequency test | band-limited standard | Gaussian sums |
 | --- | --- | --- | --- |
@@ -2312,8 +2444,13 @@ Hessian.
   detection.
 * The filter is a transcription of the `hessian-refactor` kernel, not the
   branch build.
-* The independence of the closed form (§15) is argued from how the two are
+* The independence of the closed form (§16) is argued from how the two are
   built, not demonstrated with a planted error.
 * The nonlinear consumers measured are the determinant, the shape index and
   blob detection (§14); the vesselness filters are not measured. The sharp
   square is the only scene here with sharp edges and a known Hessian.
+* The `sigma` survey (§15) is a sample of public code on GitHub, cut at 1000
+  hits a query. It reads calls by regular expression, not by parsing the
+  code. It cannot read about two ridge-filter calls in five, and its
+  by-name values are a heuristic. A few parse errors remain in the tails of
+  the distributions. It counts settings, not how often code runs.

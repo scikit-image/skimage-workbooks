@@ -1,6 +1,6 @@
 ---
 title: 'N-D Bresenham: Cython, and why other libraries disagree'
-date: 2026-09-14
+date: '2026-09-14'
 jupytext:
   formats: ipynb,md:myst
   text_representation:
@@ -59,6 +59,8 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 pyximport.install(
+    # Build beside the module (git-ignored), not in ~/.pyxbld.
+    build_dir=str(_ROOT / "bresenham_nd_local" / "_pyxbld"),
     setup_args={"include_dirs": [np.get_include()]},
     language_level=3,
 )
@@ -148,6 +150,9 @@ def itk_line(p0, p1):
     """
     p0 = tuple(int(x) for x in p0)
     p1 = tuple(int(x) for x in p1)
+    if p0 == p1:
+        # ITK checks for the end after each pixel, including the first.
+        return [p0]
     last, length = itk_last_index(p0, p1)
     distances = np.abs(last)
     maxd = int(distances.max())

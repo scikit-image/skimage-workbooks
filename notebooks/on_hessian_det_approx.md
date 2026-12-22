@@ -1,6 +1,6 @@
 ---
 title: 'On the approximate Hessian determinant'
-date: 2026-11-27
+date: '2026-11-27'
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python

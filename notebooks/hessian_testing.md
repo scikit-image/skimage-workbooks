@@ -1,8 +1,6 @@
 ---
 title: 'Testing the one-pass Hessian'
-date: 2026-09-17
-options:
-  updated: 2026-11-18
+date: '2026-09-17'
 jupytext:
   formats: ipynb,md:myst
   text_representation:

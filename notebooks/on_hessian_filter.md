@@ -1,6 +1,6 @@
 ---
 title: 'On the `hessian` filter'
-date: 2026-09-19
+date: '2026-09-19'
 jupytext:
   formats: ipynb,md:myst
   text_representation:

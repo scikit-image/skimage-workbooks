@@ -50,6 +50,13 @@ def _line(Py_ssize_t r0, Py_ssize_t c0, Py_ssize_t r1, Py_ssize_t c1):
             else:
                 rr[i] = r
                 cc[i] = c
+            # The `while` below is logically equivalent to `if`, because it
+            # runs at most once (minor delta <= major delta). However, `while`
+            # has the practical effect of pressing the compiler to leave the
+            # body as a branch, instead of converting it into branchless
+            # machine code. For this particular case, hardware branch
+            # prediction is usually correct, so the branched version can be up
+            # to about twice as fast as the branchless one (Apple M2).
             while d >= 0:
                 r = r + sr
                 d = d - (2 * dc)

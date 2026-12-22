@@ -1,8 +1,6 @@
 ---
 title: 'On the Hessian and the structure tensor'
-date: 2026-09-14
-options:
-  updated: 2026-09-22
+date: '2026-09-14'
 jupytext:
   formats: ipynb,md:myst
   text_representation:
