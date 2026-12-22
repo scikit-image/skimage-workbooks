@@ -8,7 +8,7 @@ kernelspec:
 ---
 
 :::{related}
-https://github.com/scikit-image/scikit-image/pull/8436 | Moment-corrected Gaussian-derivative Hessian and the Gaussian-sum gold standard; used in [§3](#sec-routes) and [§6](#sec-corpus)
+https://github.com/scikit-image/scikit-image/pull/8436 | Moment-corrected Gaussian-derivative Hessian and the Gaussian-sum gold standard; used in [§3](#sec-routes) and [§6](#sec-hessian-det-corpus)
 :::
 
 :::{changelog}
@@ -550,7 +550,7 @@ On the blob, FD has a gain error from −0.10 at `sigma` 1 to −0.02 at
 0.5 to 2.3, and its maximum is off the blob centre at four of the five
 `sigma`.
 
-(sec-corpus)=
+(sec-hessian-det-corpus)=
 ## 6. How big, on fitted photographs
 
 The corpus is three photographs from `skimage.data`: `camera`, `coins` and

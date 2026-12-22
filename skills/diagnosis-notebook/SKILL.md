@@ -162,9 +162,11 @@ When you edit a notebook that has no changelog, add one. Fill it from
 `git log --follow -- <notebook>`, with one entry for each day of commits and
 the `Assisted-by` tags as `who`.
 
-Add a new notebook to the top of the `toc` list in `myst.yml`, directly after
-`index.md`. The list is in order of creation, newest first. An edit to a
-notebook does not move it: its place follows `date`, not the latest changelog entry.
+Add a new notebook to the `toc` in `myst.yml`. The `toc` has two sections:
+`scikit-image`, and `Other libraries` for notebooks about another library, such
+as SciPy. Put the notebook at the top of the `children` list of its section. Each
+list is in order of creation, newest first. An edit to a notebook does not move
+it: its place follows `date`, not the latest changelog entry.
 
 ## 7. Shape
 
