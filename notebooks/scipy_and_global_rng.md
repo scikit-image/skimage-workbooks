@@ -15,6 +15,7 @@ https://github.com/scikit-image/scikit-image/actions/runs/50694433388/job/156429
 :::
 
 :::{changelog}
+2026-12-23 | claude-code:claude-opus-5-6 | Move the caveat on `directed_hausdorff` to [its own workbook](on_directed_hausdorff_rng.md), and recommend a helper for that function instead of a check in the decorator
 2026-12-22 | claude-code:claude-opus-5-6 | Test all 26 decorated functions and count them by group, show the warning for `kmeans2`, and correct or measure claims that had no evidence
 2026-12-22 | claude-code:claude-opus-5-5, claude-code:claude-opus-5-6 | Separate verdicts from diagnoses, check the verdicts, compare results with a tolerance and over more seeds, and explain the draws that do not change the output and why the decorator must stay
 2026-12-22 | claude-code:claude-opus-5-5 | Create workbook
@@ -1073,7 +1074,7 @@ helpers = {
     'kmeans': lambda a: size(a['k_or_guess']) == 1,
     'kmeans2': lambda a: a['minit'] != 'matrix' and size(a['k']) == 1,
     'check_grad': lambda a: a['direction'] == 'random',
-    'directed_hausdorff': lambda a: a['rng'] is None,
+    'directed_hausdorff': never,
     'BarycentricInterpolator': lambda a: a['wi'] is None,
     'svds': lambda a: not (a['v0'] is not None and (
         a['solver'] in (None, 'arpack') or (a['solver'] == 'lobpcg' and a['k'] == 1))),
@@ -1122,10 +1123,18 @@ print(f"helpers agree with the measurement for {int(checked['agree'].sum())} "
       f"of {len(checked)} calls; {len(checks) - len(checked)} calls have no helper")
 ```
 
-For `directed_hausdorff`, the helper tests the default of `rng`. The
-decorator could do this test itself for every function: if the default of
-`rng` is not `None`, a call that does not pass `rng` cannot use the global
-RNG.
+`directed_hausdorff` never uses the global RNG, because its default is the seed
+0. The decorator could test for this itself: if the default of `rng` is not
+`None`, a call that does not pass `rng` cannot use the global RNG. But
+`directed_hausdorff` is the only decorated function with such a default, so a
+helper for that function is simpler:
+
+```{code-cell} ipython3
+not_none = uses_table.loc[uses_table['rng default'] != 'None', ['function', 'rng default']]
+not_none = not_none.drop_duplicates()
+assert not_none['function'].tolist() == ['directed_hausdorff']
+not_none
+```
 
 +++
 
@@ -1137,8 +1146,11 @@ RNG.
    `check_random_state`. Keep the decorator, and give it a helper that always
    returns False. [](#sec-keep-decorator) gives the reason.
 2. **`directed_hausdorff`.** Its default is `rng=0`, so it never uses the
-   global RNG. Change the decorator so that it does not warn when the default
-   of `rng` is not `None`. [](#sec-hausdorff) gives a caveat.
+   global RNG. Give it a helper that always returns False, as for the functions
+   in item 1. "False warning" means here only that the global RNG
+   is not the cause: the end of the transition can still change which of several
+   tied pairs the function returns. [](on_directed_hausdorff_rng.md) explains
+   why, and compares the options.
 3. **Functions that use the global RNG for some arguments.** For
    `check_grad`, `BarycentricInterpolator`, `svds`, `bootstrap` and
    `basinhopping`, use the helpers above.
@@ -1206,46 +1218,6 @@ for end_version in ('2.4.0', None):
 
 The docstring of `_transition_to_rng` says that the decorator can be removed
 after the deprecation period. That applies to all the decorated functions.
-
-(sec-hausdorff)=
-### Caveat: `directed_hausdorff` can still change
-
-The warning gives the wrong cause for `directed_hausdorff`, but a call without
-`rng` can still change after the transition. Now, the default 0 goes to
-`np.random.RandomState(0)`, which shuffles the points. After the transition,
-0 can go to `np.random.default_rng(0)`, which gives a different shuffle.
-
-An explicit `rng=0` already uses `default_rng(0)`. Compare it with the
-default, for points with random coordinates, and for points on a small integer
-grid, where many pairs have the same distance:
-
-```{code-cell} ipython3
-def count_changes(make_points, n=300):
-    """Compare the default with `rng=0`, for `n` pairs of point sets."""
-    distance, indices = 0, 0
-    for _ in range(n):
-        u, v = make_points(), make_points()
-        default, explicit = directed_hausdorff(u, v), directed_hausdorff(u, v, rng=0)
-        distance += default[0] != explicit[0]
-        indices += default[1:] != explicit[1:]
-    return {'inputs': n, 'distance differs': distance, 'indices differ': indices}
-
-
-points_rng = np.random.default_rng(0)
-hausdorff = pd.DataFrame({
-    'random coordinates': count_changes(lambda: points_rng.random((15, 2))),
-    'integer grid (ties)': count_changes(lambda: points_rng.integers(0, 4, (15, 2)) * 1.0),
-}).T
-assert (hausdorff['distance differs'] == 0).all()
-hausdorff
-```
-
-The distance is the same for all of these inputs. The shuffle changes the
-order of the search, so when several pairs have the same distance, the
-function can return the indices of a different pair.
-
-For `directed_hausdorff`, "false warning" means only that the global RNG is
-not the cause.
 
 ### What not to do
 

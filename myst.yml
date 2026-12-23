@@ -38,6 +38,7 @@ project:
         - file: notebooks/bresenham_nd_cython.md
     - title: Other libraries
       children:
+        - file: notebooks/on_directed_hausdorff_rng.md
         - file: notebooks/scipy_and_global_rng.md
   settings:
     output_matplotlib_strings: remove
