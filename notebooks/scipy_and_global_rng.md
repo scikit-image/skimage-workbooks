@@ -15,6 +15,7 @@ https://github.com/scikit-image/scikit-image/actions/runs/50694433388/job/156429
 :::
 
 :::{changelog}
+2026-12-24 | claude-code:claude-opus-5-6 | Test whether a helper can wrongly return False, in [](#sec-false-safe), record a check of the helpers during SciPy's own tests, and accept any case for the `svds` solver name
 2026-12-23 | claude-code:claude-opus-5-6 | Move the caveat on `directed_hausdorff` to [its own workbook](on_directed_hausdorff_rng.md), and recommend a helper for that function instead of a check in the decorator
 2026-12-22 | claude-code:claude-opus-5-6 | Test all 26 decorated functions and count them by group, show the warning for `kmeans2`, and correct or measure claims that had no evidence
 2026-12-22 | claude-code:claude-opus-5-5, claude-code:claude-opus-5-6 | Separate verdicts from diagnoses, check the verdicts, compare results with a tolerance and over more seeds, and explain the draws that do not change the output and why the decorator must stay
@@ -50,6 +51,8 @@ verdicts of their calls.
 ```{code-cell} ipython3
 import ast
 import inspect
+import itertools
+import json
 import re
 import sys
 import warnings
@@ -1043,7 +1046,7 @@ points. With a fixed order, the function would not need an RNG.
 (sec-predicates)=
 ## A `uses_global_rng` helper for each function
 
-PR #27342 adds an argument to `_transition_to_rng`. It is a function that
+PR #27342 adds the argument `uses_global_rng` to `_transition_to_rng`. It is a function that
 gets a dict of the call's arguments, defaults included, and returns whether
 the call will use the global RNG. The decorator gives the global RNG warning
 only if it returns True.
@@ -1070,14 +1073,20 @@ def always(args):
     return True
 
 
+def svds_helper(args):
+    if args['v0'] is None:
+        return True
+    solver = str(args['solver']).lower()  # `svds` accepts any case.
+    return not (solver == 'arpack' or (solver == 'lobpcg' and args['k'] == 1))
+
+
 helpers = {
     'kmeans': lambda a: size(a['k_or_guess']) == 1,
     'kmeans2': lambda a: a['minit'] != 'matrix' and size(a['k']) == 1,
     'check_grad': lambda a: a['direction'] == 'random',
     'directed_hausdorff': never,
     'BarycentricInterpolator': lambda a: a['wi'] is None,
-    'svds': lambda a: not (a['v0'] is not None and (
-        a['solver'] in (None, 'arpack') or (a['solver'] == 'lobpcg' and a['k'] == 1))),
+    'svds': svds_helper,
     'Sobol': never, 'Halton': never, 'LatinHypercube': never,
     'PoissonDisk': never, 'QMCEngine': never,
     'MultivariateNormalQMC': never, 'MultinomialQMC': never,
@@ -1135,6 +1144,308 @@ not_none = not_none.drop_duplicates()
 assert not_none['function'].tolist() == ['directed_hausdorff']
 not_none
 ```
+
++++
+
+(sec-false-safe)=
+## Can a helper wrongly return False?
+
+A helper can be wrong in two ways. If it wrongly returns True, the user gets a
+false warning. If it wrongly returns False, the user gets no warning about a
+change in their results. The second error is worse.
+
+The global RNG is reached through the functions in `np.random`, or through the
+`check_random_state(None)` of `scipy._lib._util`. For each helper that can
+return False, reading the code gives this reason that the call does not draw
+from the global RNG:
+
+| Function | Helper returns False when | Why the call does not use the global RNG |
+| --- | --- | --- |
+| QMC engines, `dunnett`, `sobol_indices` | always | the `_qmc` `check_random_state(None)` makes a fresh `Generator` |
+| `directed_hausdorff` | always | the default is the seed 0, not `None` |
+| `check_grad` | `direction` is not `'random'` | the draw is in the branch for `'random'` |
+| `BarycentricInterpolator` | `wi` is given | the draw is a permutation, used to calculate the weights |
+| `basinhopping` | `niter` is 0 | the draws are in the steps, and in the test that accepts a step |
+| `bootstrap` | `n_resamples` is 0 | the draws are in the loop over resamples |
+| `svds`, `lobpcg` | `v0` is given and `k` is 1 | the draw makes the starting block, and `v0` replaces it |
+| `svds`, `arpack` | `v0` is given | the draw makes the starting vector, and `v0` replaces it; [](#sec-arpack-restart) discusses the restart |
+| `kmeans`, `kmeans2` | the centroids are given | the draws choose the initial centroids |
+
+### More combinations of arguments
+
+[](#sec-corpus) tests a few calls for each function. Here, try to find a call
+for which the helper returns False, but which changes the state of the global
+RNG. This test does not compare results, so it is fast, and can use many more
+calls. A call that raises an error counts too, because it can draw before the
+error.
+
+```{code-cell} ipython3
+def advances_global(call):
+    """Run `call`; return if it changed the global RNG state, and if it failed."""
+    np.random.seed(1234)
+    before = global_state()
+    failed = False
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        try:
+            call()
+        except Exception:
+            failed = True
+    return global_state() != before, failed
+
+
+def check_false(grid, helpers):
+    """Run the calls in `grid` for which the helper returns False."""
+    rows = []
+    for func, args, kwargs, post in grid:
+        name = case_name(func)
+        if not helpers[name](bound_arguments(func, args, kwargs)):
+            advanced, failed = advances_global(as_call(func, args, kwargs, post))
+            rows.append((name, advanced, failed))
+    rows = pd.DataFrame(rows, columns=['function', 'advances global RNG', 'raises error'])
+    grouped = rows.groupby('function', sort=False)
+    return grouped.sum().assign(calls=grouped.size())[
+        ['calls', 'raises error', 'advances global RNG']]
+```
+
+For `svds`, use matrices that are difficult for an iterative solver, such as
+the identity, where all the singular values are equal, and matrices of low
+rank:
+
+```{code-cell} ipython3
+M = g.random((12, 9))
+matrices = {
+    'random': M, 'wide': M.T, 'identity': np.eye(12), 'zero': np.zeros((12, 9)),
+    'rank 1': np.outer(M[:, 0], M[0]), 'rank 2': M[:, :2] @ M[:2],
+    'complex': M + 1j * M[::-1], 'float32': M.astype(np.float32),
+}
+svds_grid = [
+    (svds, (matrix,), {'k': k, 'v0': v0, 'solver': solver, 'which': which}, None)
+    for matrix in matrices.values()
+    for v0 in (g.random(min(matrix.shape)), np.eye(min(matrix.shape))[0])
+    for k, solver, which in itertools.product(
+        (1, 2, 5), ('arpack', 'ARPACK', 'lobpcg', 'LOBPCG', 'propack'), ('LM', 'SM'))
+]
+```
+
+For the other functions, vary the options that select different code. For the
+QMC engines and `dunnett`, also call the methods of the result that use its RNG:
+
+```{code-cell} ipython3
+def sample_twice(engine):
+    """Sample from a QMC engine, reset it if possible, and sample again."""
+    engine.random(9)
+    if hasattr(engine, 'reset'):
+        engine.reset()
+    return engine.random(9)
+
+
+alternatives = ('two-sided', 'less', 'greater')
+scrambles = (True, False)
+optimizations = (None, 'random-cd', 'lloyd')
+boot_two = stats.bootstrap(two30, diff_means, n_resamples=50, rng=5)
+
+other_grid = [
+    (stats.dunnett, tuple(g.random((n_groups, 8))),
+     {'control': g.random(9), 'alternative': alternative},
+     lambda r: r.confidence_interval())
+    for n_groups in (1, 2, 3, 5) for alternative in alternatives
+] + [
+    (engine, (3,), {'scramble': scramble, 'optimization': optimization}, sample_twice)
+    for engine in (qmc.Sobol, qmc.Halton, qmc.LatinHypercube)
+    for scramble in scrambles for optimization in optimizations
+] + [
+    (qmc.LatinHypercube, (3,), {'strength': 2}, sample_twice),
+    (MinimalEngine, (2,), {}, sample_twice),
+    (qmc.MultivariateNormalQMC, (np.zeros(3),), {}, sample_twice),
+    (qmc.MultivariateNormalQMC, (np.zeros(2),), {'inv_transform': False}, sample_twice),
+    (qmc.MultinomialQMC, ([0.3, 0.7], 5), {}, sample_twice),
+    (stats.sobol_indices, (), {'func': sum_of_terms, 'n': 64, 'dists': [stats.uniform()] * 2},
+     None),
+    (kmeans, (data20, cent3), {}, None),
+    (kmeans2, (data20, cent3), {}, None),
+    (kmeans2, (data20, cent3), {'minit': 'matrix'}, None),
+    (interpolate.BarycentricInterpolator, (x6, x6**2), {'wi': wi6}, lambda r: r(0.5)),
+    (optimize.basinhopping, (rosen, [1.2, 1.1]), {'niter': 0}, None),
+    (optimize.check_grad, (rosen, rosen_der, x0), {}, None),
+] + [
+    (qmc.PoissonDisk, (2,), {'hypersphere': hypersphere, 'optimization': optimization},
+     sample_twice)
+    for hypersphere in ('volume', 'surface') for optimization in optimizations
+] + [
+    (stats.bootstrap, (two30, diff_means),
+     {'n_resamples': 0, 'bootstrap_result': boot_two, 'method': method,
+      'paired': paired, 'alternative': alternative}, None)
+    for method in ('BCa', 'basic', 'percentile')
+    for paired in (True, False) for alternative in alternatives
+] + [
+    (directed_hausdorff, points, {}, None) for points in ((u10, v8), (v8, u10), (u10, u10))
+]
+```
+
+```{code-cell} ipython3
+false_calls = check_false(svds_grid + other_grid, helpers)
+# The text below depends on this.
+assert (false_calls['advances global RNG'] == 0).all()
+false_calls
+```
+
+No call for which the helper returns False changes the state of the global RNG.
+
+The grid does not include the `bootstrap` method of the `sobol_indices` result.
+That method calls `stats.bootstrap`, which has its own helper and its own
+warning. In the installed SciPy, the method uses the global RNG, but
+`sobol_indices` does not:
+
+```{code-cell} ipython3
+sobol_kwargs = {'func': sum_of_terms, 'n': 64, 'dists': [stats.uniform()] * 2}
+sobol_result = stats.sobol_indices(**sobol_kwargs)
+sobol_advances = {
+    'sobol_indices': advances_global(lambda: stats.sobol_indices(**sobol_kwargs))[0],
+    'bootstrap method of the result':
+        advances_global(lambda: sobol_result.bootstrap(n_resamples=20))[0],
+}
+# The text above depends on this.
+assert list(sobol_advances.values()) == [False, True]
+sobol_advances
+```
+
+On SciPy `main`, the method passes a fresh `Generator` instead, since
+[PR #26277](https://github.com/scipy/scipy/pull/26277).
+
+To check that this test can find an error, give it a helper for `svds` that is
+wrong, because it does not test `k` for `lobpcg`:
+
+```{code-cell} ipython3
+wrong_helper = lambda a: a['v0'] is None or str(a['solver']).lower() == 'propack'
+wrong = check_false(svds_grid, {'svds': wrong_helper})
+assert wrong.loc['svds', 'advances global RNG'] > 0
+wrong
+```
+
+(sec-arpack-restart)=
+### The ARPACK restart
+
+ARPACK can stop making progress before it has enough vectors. It then asks for
+a new random vector, even if the caller gave `v0`. The `eigsh` function draws
+that vector from its own `rng`. Count these draws, and record the type of the
+RNG. Use the real matrices only, because `eigsh` uses a different class for
+complex matrices:
+
+```{code-cell} ipython3
+class CountingRNG:
+    """Pass draws to an RNG, and count them."""
+
+    def __init__(self, rng):
+        self.rng, self.draws = rng, 0
+
+    def uniform(self, *args, **kwargs):
+        self.draws += 1
+        return self.rng.uniform(*args, **kwargs)
+
+
+# `scipy.sparse.linalg._eigen.arpack.arpack` is also the name of a function.
+arpack_params = sys.modules['scipy.sparse.linalg._eigen.arpack.arpack']._SymmetricArpackParams
+original_init = arpack_params.__init__
+counters = []
+
+
+def counting_init(self, *args, **kwargs):
+    original_init(self, *args, **kwargs)
+    self.rng = CountingRNG(self.rng)
+    counters.append(self.rng)
+
+
+restart_rows = []
+arpack_params.__init__ = counting_init
+try:
+    for name, matrix in matrices.items():
+        if np.iscomplexobj(matrix):
+            continue
+        counters.clear()
+        advanced, _ = advances_global(
+            lambda: svds(matrix, k=2, v0=np.eye(min(matrix.shape))[0]))
+        restart_rows.append({
+            'matrix': name, 'random restarts': sum(c.draws for c in counters),
+            'RNG': ', '.join({type(c.rng).__name__ for c in counters}),
+            'advances global RNG': advanced})
+finally:
+    arpack_params.__init__ = original_init
+restarts = pd.DataFrame(restart_rows)
+# The text below depends on this.
+assert restarts.loc[restarts['random restarts'] > 0, 'matrix'].tolist() == ['identity']
+assert (restarts['RNG'] == 'Generator').all()
+assert not restarts['advances global RNG'].any()
+restarts
+```
+
+Of these matrices, only the identity causes a restart. The restart draws from a
+fresh `Generator`, because `svds` does not pass its `rng` to `eigsh`:
+
+```{code-cell} ipython3
+eigsh_calls = [ast.unparse(node) for node in ast.walk(ast.parse(inspect.getsource(svds)))
+               if is_named_call(node, 'eigsh')]
+assert not any('rng' in call for call in eigsh_calls)
+eigsh_calls
+```
+
+The helper for `svds` depends on this. If `svds` starts to pass `rng` to
+`eigsh`, the helper must return True for `arpack`.
+
+(sec-scipy-suite)=
+### SciPy's own tests
+
+The checks above use copies of the helpers. To check the helpers in the SciPy
+source, run SciPy's tests, and watch each call of each decorated function. This
+notebook does not do that run, because it needs a build of SciPy with the
+helpers. The run used SciPy `main` at commit `db72c4d7c3`, with the helpers
+added, on macOS. The pytest plugin
+[`rng_watch.py`](scipy_rng_watch/rng_watch.py) records the answer of the helper,
+and whether the call changes the state of the global RNG. Most of SciPy's tests
+pass an RNG. For those calls, the plugin first repeats the call without the RNG,
+and records the result of the repeat. The next cell reads the
+[saved results](scipy_rng_watch/results.json):
+
+```{code-cell} ipython3
+suite = json.loads(Path('scipy_rng_watch/results.json').read_text())
+suite_calls = pd.DataFrame(suite['rows'], columns=[
+    'function', 'how', 'helper', 'uses global RNG', 'raises error', 'calls', 'first test'])
+# Leave out calls with arguments that do not fit the function.
+suite_calls = suite_calls[suite_calls['how'] != 'not bound']
+suite_calls.pivot_table(index=['helper', 'how'], columns=['uses global RNG', 'raises error'],
+                        values='calls', aggfunc='sum', fill_value=0)
+```
+
+```{code-cell} ipython3
+said_false = suite_calls[suite_calls['helper'] == 'False']
+# The text below depends on this.
+assert not said_false['uses global RNG'].any()
+print(f"helper returns False: {said_false['calls'].sum()} calls, "
+      f"{said_false.loc[said_false['uses global RNG'], 'calls'].sum()} use the global RNG")
+print(f"of these, {said_false.loc[said_false['function'].str.contains('Halton'), 'calls'].sum()} "
+      f"are for Halton, and {said_false.loc[said_false['how'] == 'direct', 'calls'].sum()} "
+      "are calls that the tests make without an RNG")
+```
+
+No call for which the helper returns False uses the global RNG. The plugin can
+find a wrong helper: with the answer for `svds` set to False for all calls, it
+reports the `svds` calls that use the global RNG.
+
+The opposite error is a needless warning. These calls finish without the use of
+the global RNG, but the helper returns True, or the function has no helper:
+
+```{code-cell} ipython3
+needless = suite_calls[suite_calls['helper'].isin(['True', 'none'])
+                       & ~suite_calls['uses global RNG'] & ~suite_calls['raises error']
+                       & ~suite_calls['function'].str.startswith('_lib.tests')]
+needless.groupby(['function', 'helper'])['calls'].sum().reset_index()
+```
+
+This run is evidence, not a proof. It covers only the arguments that the tests
+use. It does not include tests that SciPy skipped, or draws in other processes.
+Of the tests, 51 fail in the environment of the run without the plugin too,
+because it does not permit some operations, such as new process pools. Another
+12 fail only with the plugin, so calls after the failure are not in the results.
 
 +++
 
@@ -1275,7 +1586,15 @@ for some combinations of their arguments.
   does not emit the warning (its `end_version` default is `None`). The
   classification depends on each function's code, not on the warning.
 - Each case is one call. The cases come from reading each function's code.
-  Other combinations of arguments are not tested.
+  [](#sec-false-safe) tests more combinations of arguments, but only for calls
+  where the helper returns False, and only for changes to the state of the
+  global RNG. It does not test all combinations.
+- The helpers here are copies. The notebook does not run the helpers in the
+  SciPy source. [](#sec-scipy-suite) gives the results of a separate run that
+  does.
+- A function that the caller passes in, such as `func` or `statistic`, can use
+  the global RNG itself. The helpers do not detect that. The end of the
+  transition does not change what such a function does.
 - "Output unchanged" in a verdict means that the result did not change, apart
   from rounding error, for these inputs. Other inputs can change it.
 - Only NumPy arrays are tested. Other array libraries are not.
