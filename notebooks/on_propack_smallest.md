@@ -56,7 +56,7 @@ import scipy.sparse.linalg._svdp as wrapper
 from scipy.sparse.linalg import svds
 
 # Test scripts, shared with the other PROPACK notebook.
-from propack_fixes import measure
+from propack_fixes import blas_results, measure
 ```
 
 ```{code-cell} ipython3
@@ -917,31 +917,31 @@ The fix has four parts:
 
 This fault can affect the default `which='LM'`, which does not restart. This is
 one matrix from `measure.decay_corpus`, whose singular values decrease
-exponentially, with the SciPy in this notebook:
+exponentially. The table gives the largest dot product between two left or right
+vectors. The value for PROPACK depends on rounding error, and so on the computer
+and its BLAS (the library for matrix products). The first two columns are
+[saved results](propack_fixes/blas_results.json) from
+[`blas_results.py`](propack_fixes/blas_results.py) on a Mac: one with the BLAS
+from Apple (Accelerate), and one with PROPACK built with OpenBLAS. The last column is from the
+SciPy in this notebook:
 
 ```{code-cell} ipython3
-_, decaying, k = next(measure.decay_corpus(part=606))
-
-
-def worst_dot(solver):
-    """Return the largest dot product between two left or right vectors."""
-    u, _, vh = svds(decaying, k=k, solver=solver, rng=0)
-    return max(np.abs(x - np.eye(k)).max() for x in (u.T @ u, vh @ vh.T))
-
-
-dots = pd.Series({solver: worst_dot(solver) for solver in ('propack', 'arpack')})
+by_blas = json.loads(Path('propack_fixes/blas_results.json').read_text())
+dots = pd.DataFrame({f'{name} (saved)': entry['dots']
+                     for name, entry in by_blas.items()})
 # The text below depends on this.
-assert dots['propack'] > 10 * np.sqrt(EPS), dots.to_dict()
-assert dots['arpack'] < 1e-13, dots.to_dict()
-print('shape', decaying.shape, '| k', k, '| target', np.sqrt(EPS))
+assert (dots.loc['propack'] > 50 * np.sqrt(EPS)).all()
+assert (dots.loc['arpack'] < 1e-14).all()
+dots['this SciPy'] = [blas_results.worst_dot(solver) for solver in dots.index]
+print('target', np.sqrt(EPS))
 dots
 ```
 
-The vectors from PROPACK are more than 10 times further from orthogonal than
-$\delta$. The exact value depends on rounding error, and so on the computer and
-its linear algebra library. In 900 of these matrices, the SciPy `main` branch
-has one result with inaccurate vectors. This count is from one computer, and it
-can also change with rounding error. The fix removes the inaccurate result:
+In the saved results, the vectors from PROPACK are more than 50 times further
+from orthogonal than $\delta$. On another computer, the same matrix can give a
+value near $\delta$. In 900 of these matrices, the SciPy `main` branch has one
+result with inaccurate vectors. This count is from one computer, and it can also
+change with rounding error. The fix removes the inaccurate result:
 
 ```{code-cell} ipython3
 decay = pd.DataFrame({
@@ -1211,33 +1211,25 @@ i = dim - *neig;
 ```
 
 This index is negative if $d < k$. The code reads entries before the start of the
-array, and can count more values than there are. It then gives BLAS (the library
-for matrix products) sizes that do not agree. Some BLAS libraries stop the
-process. This is a matrix of rank 1, in a new process:
+array, and can count more values than there are. It then gives BLAS sizes that do
+not agree. Some BLAS libraries stop the process. This is a matrix of rank 1:
 
 ```{code-cell} ipython3
-EARLY_END = """
-import numpy as np
-from scipy.sparse.linalg import svds
-
-A = np.zeros((30, 30))
-A[0, 0] = 1
-print(svds(A, k=3, solver='propack', which='SM', maxiter=4, rng=0)[1])
-"""
-early_end = measure.run(EARLY_END)
+print(blas_results.EARLY_END)
+early_end = pd.DataFrame({name: entry['early end']
+                          for name, entry in by_blas.items()}).T
 # The text below depends on this.
-assert early_end.returncode != 0 and not early_end.stdout
-assert 'LinAlgError' not in early_end.stderr
-print('return code:', early_end.returncode)
-print(early_end.stderr.strip()[-150:])
+assert early_end.loc['Accelerate', 'return code'] == 255
+assert 'BLAS error' in early_end.loc['Accelerate', 'message']
+assert 'LinAlgError' in early_end.loc['OpenBLAS', 'message']
+early_end.style.set_properties(**{'text-align': 'left'})
 ```
 
-The call sets `maxiter=4` so that each run gives the same result. In a separate test
-without it, 34 of 40 runs stopped, and 6 raised `LinAlgError`.
-
-This SciPy uses the BLAS from Apple, which stops Python. There is no exception to
-catch. Other BLAS libraries can act differently; this notebook does not test
-them.
+These are saved results from the same two builds. The BLAS from Apple stops
+Python, and there is no exception to catch. With OpenBLAS, `svds` raises
+`LinAlgError`. The call sets `maxiter=4` so that each run with the BLAS from Apple
+gives the same result. In a separate test without it, 34 of 40 runs stopped, and
+6 raised `LinAlgError`.
 
 The Fortran code has the same index. The fix is to start at 0 if the index is
 negative. The call then raises `LinAlgError`, with the message "An invariant

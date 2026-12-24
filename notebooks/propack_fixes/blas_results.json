@@ -1,0 +1,24 @@
+{
+ "Accelerate": {
+  "scipy": "1.18.1",
+  "dots": {
+   "propack": 9.077268551515885e-07,
+   "arpack": 7.771561172376096e-16
+  },
+  "early end": {
+   "return code": 255,
+   "message": "LDB must be >= MAX(N,1): LDB=2 N=3. BLAS error: Parameter number 11 passed to cblas_dgemm had an invalid value"
+  }
+ },
+ "OpenBLAS": {
+  "scipy": "2.1.0.dev0+git20261224.4164158",
+  "dots": {
+   "propack": 9.386836284358113e-07,
+   "arpack": 7.771561172376096e-16
+  },
+  "early end": {
+   "return code": 1,
+   "message": "numpy.linalg.LinAlgError: An invariant subspace of dimension 2 was found."
+  }
+ }
+}
