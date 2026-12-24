@@ -15,7 +15,7 @@ https://github.com/scikit-image/scikit-image/actions/runs/50694433388/job/156429
 :::
 
 :::{changelog}
-2026-12-24 | claude-code:claude-opus-5-6 | Test whether a helper can wrongly return False, in [](#sec-false-safe), record a check of the helpers during SciPy's own tests, and accept any case for the `svds` solver name
+2026-12-24 | claude-code:claude-opus-5-6 | Test whether a helper can wrongly return False, in [](#sec-false-safe), record checks of the SciPy helpers during SciPy's own tests and with random arguments, and accept any case for the `svds` solver name
 2026-12-23 | claude-code:claude-opus-5-6 | Move the caveat on `directed_hausdorff` to [its own workbook](on_directed_hausdorff_rng.md), and recommend a helper for that function instead of a check in the decorator
 2026-12-22 | claude-code:claude-opus-5-6 | Test all 26 decorated functions and count them by group, show the warning for `kmeans2`, and correct or measure claims that had no evidence
 2026-12-22 | claude-code:claude-opus-5-5, claude-code:claude-opus-5-6 | Separate verdicts from diagnoses, check the verdicts, compare results with a tolerance and over more seeds, and explain the draws that do not change the output and why the decorator must stay
@@ -1447,6 +1447,59 @@ Of the tests, 51 fail in the environment of the run without the plugin too,
 because it does not permit some operations, such as new process pools. Another
 12 fail only with the plugin, so calls after the failure are not in the results.
 
+(sec-fuzz)=
+### Random arguments, and the branches they reach
+
+SciPy's tests make few calls for which a helper that depends on the arguments
+returns False. The script [`rng_fuzz.py`](scipy_rng_watch/rng_fuzz.py) makes
+random arguments for these functions, some of them not valid. It uses the same
+SciPy build as [](#sec-scipy-suite), and the helpers in the SciPy source. Read
+the [saved results](scipy_rng_watch/fuzz_results.json):
+
+```{code-cell} ipython3
+fuzz = json.loads(Path('scipy_rng_watch/fuzz_results.json').read_text())
+fuzz_table = pd.DataFrame(fuzz['results']).set_index('function')
+# The text below depends on this.
+assert (fuzz_table['false used'] == 0).all()
+fuzz_table[['false', 'false finished', 'false used', 'true finished',
+            'true finished, not used']].rename(columns={
+    'false': 'helper returns False', 'false finished': '... and no error',
+    'false used': '... and uses global RNG', 'true finished': 'returns True, no error',
+    'true finished, not used': '... and does not use global RNG'})
+```
+
+No call for which a helper returns False uses the global RNG. If the script
+takes the answer False for all calls, it finds calls that use the global RNG for
+each of these functions.
+
+A count of calls does not show what the calls missed. The script also records
+each branch that the calls take in SciPy's Python code. These are the branches
+that lead to a line with an RNG, and that no call took when the helper returned
+False:
+
+```{code-cell} ipython3
+pd.DataFrame([
+    {'function': name, 'file': Path(row['file']).name, 'branch': row['source'],
+     'leads to': row['target source']}
+    for name, rows in fuzz_table['not taken, RNG'].items() for row in rows
+]).drop_duplicates(ignore_index=True)
+```
+
+For `svds`, `check_grad`, `kmeans` and `bootstrap`, most of these branches are
+the ones that the helper must exclude. The exceptions are in `arpack.py`, where
+the RNG is a fresh `Generator`, as in [](#sec-arpack-restart). The table finds
+lines by their text, so it does not show a branch that leads to an RNG some
+lines later. For that, read all the branches not taken in the file of each
+function, in the saved results. In that list, the branches that lead to a draw
+are those for the calculation of the weights in `BarycentricInterpolator`, the
+loop over steps in `basinhopping`, the loop over resamples in `bootstrap`, and a
+number of clusters in `kmeans` and `kmeans2`. The helpers exclude these too.
+The other branches in the list do not draw. Most of them raise an error for an
+argument that is not valid.
+
+The script does not record branches in compiled code. It does not test the
+`propack` solver of `svds`, for which the helper always returns True.
+
 +++
 
 (sec-ways-forward)=
@@ -1590,8 +1643,8 @@ for some combinations of their arguments.
   where the helper returns False, and only for changes to the state of the
   global RNG. It does not test all combinations.
 - The helpers here are copies. The notebook does not run the helpers in the
-  SciPy source. [](#sec-scipy-suite) gives the results of a separate run that
-  does.
+  SciPy source. [](#sec-scipy-suite) and [](#sec-fuzz) give the results of
+  separate runs that do.
 - A function that the caller passes in, such as `func` or `statistic`, can use
   the global RNG itself. The helpers do not detect that. The end of the
   transition does not change what such a function does.

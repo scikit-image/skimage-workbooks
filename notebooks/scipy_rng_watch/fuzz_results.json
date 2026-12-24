@@ -1,0 +1,1120 @@
+{
+ "scipy": "2.1.0.dev0+git20261223.db72c4d",
+ "calls": 10000,
+ "seed": 0,
+ "results": [
+  {
+   "false": 5627,
+   "false finished": 2808,
+   "false used": 0,
+   "true": 4373,
+   "true finished": 1188,
+   "true finished, not used": 0,
+   "function": "svds",
+   "module": "sparse/linalg/_eigen/_svds.py",
+   "module branches": 94,
+   "module branches not taken": 32,
+   "all branches": 1494,
+   "all branches not taken": 891,
+   "last new branch at false call": 1263,
+   "not taken in module": [
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_svds_uses_global_rng",
+     "line": 104,
+     "source": "if args['v0'] is None:",
+     "target": 105,
+     "target source": "return True"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_svds_uses_global_rng",
+     "line": 107,
+     "source": "return not (solver == 'arpack' or (solver == 'lobpcg' and args['k'] == 1))",
+     "target": 107,
+     "target source": "return not (solver == 'arpack' or (solver == 'lobpcg' and args['k'] == 1))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 463,
+     "source": "if dtype is None:",
+     "target": 464,
+     "target source": "dtype = A.dot(np.zeros([m, 1])).dtype"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 480,
+     "source": "if k == 1 and v0 is not None:",
+     "target": 483,
+     "target source": "X = rng.standard_normal(size=(min(A.shape), k))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 480,
+     "source": "if k == 1 and v0 is not None:",
+     "target": 483,
+     "target source": "X = rng.standard_normal(size=(min(A.shape), k))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 488,
+     "source": "elif solver == 'propack':",
+     "target": 489,
+     "target source": "jobu = return_singular_vectors in {True, 'u'}"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 506,
+     "source": "u = u if jobu else None",
+     "target": 506,
+     "target source": "u = u if jobu else None"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 506,
+     "source": "u = u if jobu else None",
+     "target": 506,
+     "target source": "u = u if jobu else None"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 507,
+     "source": "vh = vh if jobv else None",
+     "target": 507,
+     "target source": "vh = vh if jobv else None"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 507,
+     "source": "vh = vh if jobv else None",
+     "target": 507,
+     "target source": "vh = vh if jobv else None"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 509,
+     "source": "if return_singular_vectors:",
+     "target": 510,
+     "target source": "return u, s, vh"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 509,
+     "source": "if return_singular_vectors:",
+     "target": 512,
+     "target source": "return s"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 514,
+     "source": "elif solver == 'arpack' or solver is None:",
+     "target": 514,
+     "target source": "elif solver == 'arpack' or solver is None:"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 514,
+     "source": "elif solver == 'arpack' or solver is None:",
+     "target": 515,
+     "target source": "if v0 is None:"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 514,
+     "source": "elif solver == 'arpack' or solver is None:",
+     "target": 524,
+     "target source": "Av = X_matmat(eigvec)"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 515,
+     "source": "if v0 is None:",
+     "target": 516,
+     "target source": "v0 = rng.standard_normal(size=(min(A.shape),))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 25,
+     "source": "if solver not in solvers:",
+     "target": 26,
+     "target source": "raise ValueError(f\"solver must be one of {solvers}.\")"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 30,
+     "source": "if not np.issubdtype(A.dtype, np.number):",
+     "target": 31,
+     "target source": "message = \"`A` must be of numeric data type.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 33,
+     "source": "if math.prod(A.shape) == 0:",
+     "target": 34,
+     "target source": "message = \"`A` must not be empty.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 36,
+     "source": "if A.ndim != 2:",
+     "target": 37,
+     "target source": "raise ValueError(\"Only 2-D input is supported for `A` (a single matrix)\")"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 40,
+     "source": "kmax = min(A.shape) if solver == 'propack' else min(A.shape) - 1",
+     "target": 40,
+     "target source": "kmax = min(A.shape) if solver == 'propack' else min(A.shape) - 1"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 41,
+     "source": "if int(k) != k or not (0 < k <= kmax):",
+     "target": 42,
+     "target source": "message = \"`k` must be an integer satisfying `0 < k < min(A.shape)`.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 48,
+     "source": "if int(ncv) != ncv or not (k < ncv < min(A.shape)):",
+     "target": 49,
+     "target source": "message = (\"`ncv` must be an integer satisfying \""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 55,
+     "source": "if tol < 0 or not np.isfinite(tol):",
+     "target": 56,
+     "target source": "message = \"`tol` must be a non-negative floating point value.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 55,
+     "source": "if tol < 0 or not np.isfinite(tol):",
+     "target": 56,
+     "target source": "message = \"`tol` must be a non-negative floating point value.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 63,
+     "source": "if which not in whichs:",
+     "target": 64,
+     "target source": "raise ValueError(f\"`which` must be in {whichs}.\")"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 67,
+     "source": "if v0 is not None:",
+     "target": 81,
+     "target source": "if maxiter is not None and (int(maxiter) != maxiter or maxiter <= 0):"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 70,
+     "source": "or np.issubdtype(v0.dtype, np.floating)):",
+     "target": 71,
+     "target source": "message = (\"`v0` must be of floating or complex floating \""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 75,
+     "source": "shape = (A.shape[0],) if solver == 'propack' else (min(A.shape),)",
+     "target": 75,
+     "target source": "shape = (A.shape[0],) if solver == 'propack' else (min(A.shape),)"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 81,
+     "source": "if maxiter is not None and (int(maxiter) != maxiter or maxiter <= 0):",
+     "target": 82,
+     "target source": "message = \"`maxiter` must be a positive integer.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 81,
+     "source": "if maxiter is not None and (int(maxiter) != maxiter or maxiter <= 0):",
+     "target": 82,
+     "target source": "message = \"`maxiter` must be a positive integer.\""
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "_iv",
+     "line": 89,
+     "source": "if return_singular not in rs_options:",
+     "target": 90,
+     "target source": "raise ValueError(f\"`return_singular_vectors` must be in {rs_options}.\")"
+    }
+   ],
+   "not taken, RNG": [
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 480,
+     "source": "if k == 1 and v0 is not None:",
+     "target": 483,
+     "target source": "X = rng.standard_normal(size=(min(A.shape), k))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 480,
+     "source": "if k == 1 and v0 is not None:",
+     "target": 483,
+     "target source": "X = rng.standard_normal(size=(min(A.shape), k))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/_svds.py",
+     "function": "svds",
+     "line": 515,
+     "source": "if v0 is None:",
+     "target": 516,
+     "target source": "v0 = rng.standard_normal(size=(min(A.shape),))"
+    },
+    {
+     "file": "sparse/linalg/_eigen/arpack/arpack.py",
+     "function": "_ArpackParams.__init__",
+     "line": 358,
+     "source": "if v0 is not None:",
+     "target": 364,
+     "target source": "self.resid = rng.uniform(low=-1.0, high=1.0, size=[n]).astype(tp)"
+    },
+    {
+     "file": "sparse/linalg/_eigen/arpack/arpack.py",
+     "function": "_UnsymmetricArpackParams.iterate",
+     "line": 833,
+     "source": "if self.tp in 'fd':",
+     "target": 835,
+     "target source": "self.resid[:] = self.rng.uniform(low=-1.0, high=1.0,"
+    }
+   ],
+   "wrong calls": []
+  },
+  {
+   "false": 4719,
+   "false finished": 1465,
+   "false used": 0,
+   "true": 5281,
+   "true finished": 1252,
+   "true finished, not used": 16,
+   "function": "kmeans",
+   "module": "cluster/vq/_vq_impl.py",
+   "module branches": 30,
+   "module branches not taken": 13,
+   "all branches": 154,
+   "all branches not taken": 91,
+   "last new branch at false call": 332,
+   "not taken in module": [
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 433,
+     "source": "if isinstance(k_or_guess, int):",
+     "target": 434,
+     "target source": "xp = array_namespace(obs)"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 444,
+     "source": "if xp_size(guess) != 1:",
+     "target": 450,
+     "target source": "k = int(guess)"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 451,
+     "source": "if k != guess:",
+     "target": 452,
+     "target source": "raise ValueError(\"If k_or_guess is a scalar, it must be an integer.\")"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 451,
+     "source": "if k != guess:",
+     "target": 453,
+     "target source": "if k < 1:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 453,
+     "source": "if k < 1:",
+     "target": 454,
+     "target source": "raise ValueError(f\"Asked for {k} clusters.\")"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 453,
+     "source": "if k < 1:",
+     "target": 456,
+     "target source": "rng = check_random_state(rng)"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 460,
+     "source": "for i in range(iter):",
+     "target": 460,
+     "target source": "for i in range(iter):"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 460,
+     "source": "for i in range(iter):",
+     "target": 467,
+     "target source": "return best_book, best_dist"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 464,
+     "source": "if best_book is None or dist < best_dist:",
+     "target": 464,
+     "target source": "if best_book is None or dist < best_dist:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 464,
+     "source": "if best_book is None or dist < best_dist:",
+     "target": 465,
+     "target source": "best_book = book"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 464,
+     "source": "if best_book is None or dist < best_dist:",
+     "target": 464,
+     "target source": "if best_book is None or dist < best_dist:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 464,
+     "source": "if best_book is None or dist < best_dist:",
+     "target": 465,
+     "target source": "best_book = book"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "_kmeans",
+     "line": 277,
+     "source": "xp = np if xp is None else xp",
+     "target": 277,
+     "target source": "xp = np if xp is None else xp"
+    }
+   ],
+   "not taken, RNG": [
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans",
+     "line": 453,
+     "source": "if k < 1:",
+     "target": 456,
+     "target source": "rng = check_random_state(rng)"
+    }
+   ],
+   "wrong calls": []
+  },
+  {
+   "false": 6445,
+   "false finished": 867,
+   "false used": 0,
+   "true": 3555,
+   "true finished": 350,
+   "true finished, not used": 3,
+   "function": "kmeans2",
+   "module": "cluster/vq/_vq_impl.py",
+   "module branches": 44,
+   "module branches not taken": 9,
+   "all branches": 168,
+   "all branches not taken": 85,
+   "last new branch at false call": 171,
+   "not taken in module": [
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 768,
+     "source": "if minit == 'matrix' or xp_size(code_book) > 1:",
+     "target": 775,
+     "target source": "nc = int(code_book)"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 777,
+     "source": "if nc < 1:",
+     "target": 778,
+     "target source": "raise ValueError("
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 777,
+     "source": "if nc < 1:",
+     "target": 781,
+     "target source": "elif nc != code_book:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 781,
+     "source": "elif nc != code_book:",
+     "target": 782,
+     "target source": "warnings.warn(\"k was not an integer, was converted.\", stacklevel=2)"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 781,
+     "source": "elif nc != code_book:",
+     "target": 784,
+     "target source": "try:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 747,
+     "source": "except KeyError as e:",
+     "target": 747,
+     "target source": "except KeyError as e:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 786,
+     "source": "except KeyError as e:",
+     "target": 786,
+     "target source": "except KeyError as e:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "kmeans2",
+     "line": 786,
+     "source": "except KeyError as e:",
+     "target": 786,
+     "target source": "except KeyError as e:"
+    },
+    {
+     "file": "cluster/vq/_vq_impl.py",
+     "function": "_py_vq",
+     "line": 223,
+     "source": "if obs.ndim != code_book.ndim:",
+     "target": 224,
+     "target source": "raise ValueError(\"Observation and code_book should have the same rank\")"
+    }
+   ],
+   "not taken, RNG": [],
+   "wrong calls": []
+  },
+  {
+   "false": 5559,
+   "false finished": 1220,
+   "false used": 0,
+   "true": 4441,
+   "true finished": 625,
+   "true finished, not used": 0,
+   "function": "bootstrap",
+   "module": "stats/_resampling.py",
+   "module branches": 110,
+   "module branches not taken": 19,
+   "all branches": 630,
+   "all branches not taken": 371,
+   "last new branch at false call": 223,
+   "not taken in module": [
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 639,
+     "source": "theta_hat_b = ([] if bootstrap_result is None",
+     "target": 639,
+     "target source": "theta_hat_b = ([] if bootstrap_result is None"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 642,
+     "source": "batch_nominal = batch or n_resamples or 1",
+     "target": 642,
+     "target source": "batch_nominal = batch or n_resamples or 1"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 644,
+     "source": "for k in range(0, n_resamples, batch_nominal):",
+     "target": 644,
+     "target source": "for k in range(0, n_resamples, batch_nominal):"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 648,
+     "source": "for sample in data:",
+     "target": 648,
+     "target source": "for sample in data:"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 648,
+     "source": "for sample in data:",
+     "target": 654,
+     "target source": "theta_hat_b.append(statistic(*resampled_data, axis=-1))"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "bootstrap",
+     "line": 671,
+     "source": "if not is_lazy_array(ci) and xp.any(xp.isnan(ci)):",
+     "target": 679,
+     "target source": "ci_l = ci[..., 0]"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 184,
+     "source": "if not is_numpy(xp):",
+     "target": 185,
+     "target source": "message = (f\"When using array library {xp.__name__}, `func` must be \""
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 214,
+     "source": "if paired not in {True, False}:",
+     "target": 215,
+     "target source": "raise ValueError(\"`paired` must be `True` or `False`.\")"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 242,
+     "source": "if n_resamples != n_resamples_int or n_resamples_int < 0:",
+     "target": 243,
+     "target source": "raise ValueError(\"`n_resamples` must be a non-negative integer.\")"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 242,
+     "source": "if n_resamples != n_resamples_int or n_resamples_int < 0:",
+     "target": 243,
+     "target source": "raise ValueError(\"`n_resamples` must be a non-negative integer.\")"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 249,
+     "source": "if batch != batch_iv or batch_iv <= 0:",
+     "target": 250,
+     "target source": "raise ValueError(\"`batch` must be a positive integer or None.\")"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 259,
+     "source": "and not hasattr(bootstrap_result, \"bootstrap_distribution\")):",
+     "target": 260,
+     "target source": "raise ValueError(message)"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 265,
+     "source": "not xp_size(bootstrap_result.bootstrap_distribution))",
+     "target": 266,
+     "target source": "and n_resamples_int == 0):"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 266,
+     "source": "and n_resamples_int == 0):",
+     "target": 269,
+     "target source": "rng = check_random_state(rng)"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 198,
+     "source": "except TypeError:",
+     "target": 198,
+     "target source": "except TypeError:"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 198,
+     "source": "except TypeError:",
+     "target": 198,
+     "target source": "except TypeError:"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_get_from_last_axis",
+     "line": 89,
+     "source": "if not is_array_api_strict(xp):",
+     "target": 93,
+     "target source": "if i.ndim == 2:"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_get_from_last_axis",
+     "line": 93,
+     "source": "if i.ndim == 2:",
+     "target": 94,
+     "target source": "sample = xp.expand_dims(sample, axis=-2)"
+    },
+    {
+     "file": "stats/_resampling.py",
+     "function": "_get_from_last_axis",
+     "line": 93,
+     "source": "if i.ndim == 2:",
+     "target": 95,
+     "target source": "sample, i = _broadcast_arrays((sample, i), axis=-1, xp=xp)"
+    }
+   ],
+   "not taken, RNG": [
+    {
+     "file": "stats/_resampling.py",
+     "function": "_bootstrap_iv",
+     "line": 266,
+     "source": "and n_resamples_int == 0):",
+     "target": 269,
+     "target source": "rng = check_random_state(rng)"
+    }
+   ],
+   "wrong calls": []
+  },
+  {
+   "false": 7563,
+   "false finished": 1579,
+   "false used": 0,
+   "true": 2437,
+   "true finished": 485,
+   "true finished, not used": 0,
+   "function": "basinhopping",
+   "module": "optimize/_basinhopping.py",
+   "module branches": 52,
+   "module branches not taken": 13,
+   "all branches": 1288,
+   "all branches not taken": 648,
+   "last new branch at false call": 7318,
+   "not taken in module": [
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 722,
+     "source": "for i in range(niter):",
+     "target": 722,
+     "target source": "for i in range(niter):"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 725,
+     "source": "if callable(callback):",
+     "target": 727,
+     "target source": "val = callback(bh.xtrial, bh.energy_trial, bh.accept)"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 725,
+     "source": "if callable(callback):",
+     "target": 734,
+     "target source": "count += 1"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 728,
+     "source": "if val is not None:",
+     "target": 729,
+     "target source": "if val:"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 728,
+     "source": "if val is not None:",
+     "target": 734,
+     "target source": "count += 1"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 729,
+     "source": "if val:",
+     "target": 730,
+     "target source": "message = [\"callback function requested stop early by\""
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 729,
+     "source": "if val:",
+     "target": 734,
+     "target source": "count += 1"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 735,
+     "source": "if new_global_min:",
+     "target": 736,
+     "target source": "count = 0"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 735,
+     "source": "if new_global_min:",
+     "target": 737,
+     "target source": "elif count > niter_success:"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 737,
+     "source": "elif count > niter_success:",
+     "target": 737,
+     "target source": "elif count > niter_success:"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "basinhopping",
+     "line": 737,
+     "source": "elif count > niter_success:",
+     "target": 738,
+     "target source": "message = [\"success condition satisfied\"]"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "BasinHoppingRunner.__init__",
+     "line": 94,
+     "source": "if hasattr(minres, \"nfev\"):",
+     "target": 96,
+     "target source": "if hasattr(minres, \"njev\"):"
+    },
+    {
+     "file": "optimize/_basinhopping.py",
+     "function": "MinimizerWrapper.__call__",
+     "line": 297,
+     "source": "if self.func is None:",
+     "target": 298,
+     "target source": "return self.minimizer(x0, **self.kwargs)"
+    }
+   ],
+   "not taken, RNG": [],
+   "wrong calls": []
+  },
+  {
+   "false": 7965,
+   "false finished": 3946,
+   "false used": 0,
+   "true": 2035,
+   "true finished": 1413,
+   "true finished, not used": 0,
+   "function": "check_grad",
+   "module": "optimize/_optimize.py",
+   "module branches": 6,
+   "module branches not taken": 3,
+   "all branches": 252,
+   "all branches not taken": 174,
+   "last new branch at false call": 5,
+   "not taken in module": [
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1102,
+     "source": "if direction == 'random':",
+     "target": 1103,
+     "target source": "_grad = np.asanyarray(grad(x0, *args))"
+    },
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1104,
+     "source": "if _grad.ndim > 1:",
+     "target": 1105,
+     "target source": "raise ValueError(\"'random' can only be used with scalar valued\""
+    },
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1104,
+     "source": "if _grad.ndim > 1:",
+     "target": 1107,
+     "target source": "rng_gen = check_random_state(rng)"
+    }
+   ],
+   "not taken, RNG": [
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1102,
+     "source": "if direction == 'random':",
+     "target": 1103,
+     "target source": "_grad = np.asanyarray(grad(x0, *args))"
+    },
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1104,
+     "source": "if _grad.ndim > 1:",
+     "target": 1105,
+     "target source": "raise ValueError(\"'random' can only be used with scalar valued\""
+    },
+    {
+     "file": "optimize/_optimize.py",
+     "function": "check_grad",
+     "line": 1104,
+     "source": "if _grad.ndim > 1:",
+     "target": 1107,
+     "target source": "rng_gen = check_random_state(rng)"
+    }
+   ],
+   "wrong calls": []
+  },
+  {
+   "false": 8647,
+   "false finished": 7079,
+   "false used": 0,
+   "true": 1353,
+   "true finished": 1101,
+   "true finished, not used": 105,
+   "function": "BarycentricInterpolator",
+   "module": "interpolate/_polyint.py",
+   "module branches": 86,
+   "module branches not taken": 23,
+   "all branches": 142,
+   "all branches not taken": 55,
+   "last new branch at false call": 8,
+   "not taken in module": [
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.__init__",
+     "line": 765,
+     "source": "if wi is not None:",
+     "target": 776,
+     "target source": "self._inv_capacity = 4.0 / (np.max(self.xi) - np.min(self.xi))"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.__init__",
+     "line": 782,
+     "source": "for i in range(self.n):",
+     "target": 782,
+     "target source": "for i in range(self.n):"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.__init__",
+     "line": 782,
+     "source": "for i in range(self.n):",
+     "target": 782,
+     "target source": "for i in range(self.n):"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.__init__",
+     "line": 786,
+     "source": "if prod == 0.0:",
+     "target": 787,
+     "target source": "raise ValueError(\"Interpolation points xi must be\""
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.__init__",
+     "line": 786,
+     "source": "if prod == 0.0:",
+     "target": 789,
+     "target source": "self.wi[i] = 1.0 / prod"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_yi",
+     "line": 145,
+     "source": "if axis is None:",
+     "target": 146,
+     "target source": "raise ValueError(\"no interpolation axis specified\")"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_yi",
+     "line": 151,
+     "source": "if shape == ():",
+     "target": 152,
+     "target source": "shape = (1,)"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_yi",
+     "line": 153,
+     "source": "if xi is not None and shape[axis] != len(xi):",
+     "target": 157,
+     "target source": "self._y_axis = (axis % yi.ndim)"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_dtype",
+     "line": 164,
+     "source": "or np.issubdtype(self.dtype, np.complexfloating):",
+     "target": 165,
+     "target source": "self.dtype = np.complex128"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_dtype",
+     "line": 167,
+     "source": "if not union or self.dtype != np.complex128:",
+     "target": 167,
+     "target source": "if not union or self.dtype != np.complex128:"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_dtype",
+     "line": 167,
+     "source": "if not union or self.dtype != np.complex128:",
+     "target": 168,
+     "target source": "self.dtype = np.float64"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "_Interpolator1D._set_dtype",
+     "line": 167,
+     "source": "if not union or self.dtype != np.complex128:",
+     "target": 167,
+     "target source": "if not union or self.dtype != np.complex128:"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate",
+     "line": 901,
+     "source": "if len(r) == 1:  # evaluation at a scalar",
+     "target": 902,
+     "target source": "if len(r[0]) > 0:  # equals one of the points"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate",
+     "line": 902,
+     "source": "if len(r[0]) > 0:  # equals one of the points",
+     "target": 903,
+     "target source": "p = self.yi[r[0][0]]"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate",
+     "line": 902,
+     "source": "if len(r[0]) > 0:  # equals one of the points",
+     "target": 906,
+     "target source": "return p"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate",
+     "line": 897,
+     "source": "with np.errstate(divide='ignore'):",
+     "target": 897,
+     "target source": "with np.errstate(divide='ignore'):"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate_derivatives",
+     "line": 939,
+     "source": "if (not all_lower) and (x.size == 0 or self.r == 0):",
+     "target": 940,
+     "target source": "return np.zeros((0, self.r), dtype=self.dtype)"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator._evaluate_derivatives",
+     "line": 951,
+     "source": "if all_lower and (x.size == 0 or self.r == 0):",
+     "target": 952,
+     "target source": "return np.zeros((der, len(x), self.r), dtype=self.dtype)"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.add_xi",
+     "line": 843,
+     "source": "if yi is not None:",
+     "target": 849,
+     "target source": "if self.yi is not None:"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.add_xi",
+     "line": 844,
+     "source": "if self.yi is None:",
+     "target": 845,
+     "target source": "raise ValueError(\"No previous yi value to update!\")"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.add_xi",
+     "line": 849,
+     "source": "if self.yi is not None:",
+     "target": 850,
+     "target source": "raise ValueError(\"No update to yi provided!\")"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.add_xi",
+     "line": 849,
+     "source": "if self.yi is not None:",
+     "target": 851,
+     "target source": "old_n = self.n"
+    },
+    {
+     "file": "interpolate/_polyint.py",
+     "function": "BarycentricInterpolator.add_xi",
+     "line": 858,
+     "source": "for j in range(old_n, self.n):",
+     "target": 863,
+     "target source": "self.wi **= -1"
+    }
+   ],
+   "not taken, RNG": [],
+   "wrong calls": []
+  }
+ ]
+}
