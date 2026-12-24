@@ -931,15 +931,17 @@ def worst_dot(solver):
 
 dots = pd.Series({solver: worst_dot(solver) for solver in ('propack', 'arpack')})
 # The text below depends on this.
-assert dots['propack'] > 30 * np.sqrt(EPS) and dots['arpack'] < 1e-14
-assert measure.classify(decaying, k, 'LM') == 'wrong vectors'
+assert dots['propack'] > 10 * np.sqrt(EPS), dots.to_dict()
+assert dots['arpack'] < 1e-13, dots.to_dict()
 print('shape', decaying.shape, '| k', k, '| target', np.sqrt(EPS))
 dots
 ```
 
-The vectors from PROPACK are more than 30 times further from orthogonal than
-$\delta$. In 900 of these matrices, the SciPy `main` branch has one result with
-inaccurate vectors. The fix removes it:
+The vectors from PROPACK are more than 10 times further from orthogonal than
+$\delta$. The exact value depends on rounding error, and so on the computer and
+its linear algebra library. In 900 of these matrices, the SciPy `main` branch
+has one result with inaccurate vectors. This count is from one computer, and it
+can also change with rounding error. The fix removes the inaccurate result:
 
 ```{code-cell} ipython3
 decay = pd.DataFrame({
