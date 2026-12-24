@@ -1,0 +1,332 @@
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/gemm_overwrite.c b/scipy/sparse/linalg/_propack/PROPACK/src/gemm_overwrite.c
+index 9ebe191..7a31535 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/gemm_overwrite.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/gemm_overwrite.c
+@@ -284,7 +284,6 @@ static void csgemm_kernel(
+     const CBLAS_INT transb, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, const PROPACK_CPLXF_TYPE* restrict A, CBLAS_INT lda,
+     const float* restrict B, CBLAS_INT ldb, PROPACK_CPLXF_TYPE* restrict C, CBLAS_INT ldc)
+ {
+-    (void)transb;  // Unused parameter
+     // Initialize C to zero
+     for (CBLAS_INT j = 0; j < n; j++)
+     {
+@@ -293,12 +292,12 @@ static void csgemm_kernel(
+             C[i + j * ldc] = PROPACK_cplxf(0.0f, 0.0f );
+         }
+     }
+-    // Always compute C = A * B^T
++    // Compute C = A * op(B)
+     for (CBLAS_INT l = 0; l < k; l++)
+     {
+         for (CBLAS_INT j = 0; j < n; j++)
+         {
+-            float b_val = B[j + l * ldb];
++            float b_val = transb ? B[j + l * ldb] : B[l + j * ldb];
+             for (CBLAS_INT i = 0; i < m; i++)
+             {
+ #ifdef _MSC_VER
+@@ -379,7 +378,6 @@ static void zdgemm_kernel(
+     const CBLAS_INT transb, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, const PROPACK_CPLX_TYPE* restrict A, CBLAS_INT lda,
+     const double* restrict B, CBLAS_INT ldb, PROPACK_CPLX_TYPE* restrict C, CBLAS_INT ldc)
+ {
+-    (void)transb;  // Unused parameter
+     // Initialize C to zero
+     for (CBLAS_INT j = 0; j < n; j++)
+     {
+@@ -388,12 +386,12 @@ static void zdgemm_kernel(
+             C[i + j * ldc] = PROPACK_cplx(0.0, 0.0);
+         }
+     }
+-    // Always compute C = A * B^T
++    // Compute C = A * op(B)
+     for (CBLAS_INT l = 0; l < k; l++)
+     {
+         for (CBLAS_INT j = 0; j < n; j++)
+         {
+-            double b_val = B[j + l * ldb];
++            double b_val = transb ? B[j + l * ldb] : B[l + j * ldb];
+             for (CBLAS_INT i = 0; i < m; i++)
+             {
+ #ifdef _MSC_VER
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c
+index 12fd07c..c02fe28 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c
+@@ -78,7 +78,7 @@ void slansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         for (i = 0; i < j + 1; i++) { work[ibnd + i] = 0.0f; }
+ 
+         // QR factorization of bidiagonal matrix
+-        sbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
++        sbdqr((j == m), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(sbdsqr)("U", &j, &int0, &int1, &int0, &work[ib1], &work[ib1 + lanmax], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -92,7 +92,7 @@ void slansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         }
+ 
+         // Scale error bounds by rnorm
+-        for (i = 0; i < j+1; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }
++        for (i = 0; i < j+1; i++) { work[ibnd + i] = (j == n) ? 0.0 : fabsf(rnorm * work[ibnd + i]); }
+ 
+         // Refine error bounds using the "Gap theorem"
+         srefinebounds(int_min(m, n), j, &work[ib1], &work[ibnd], epsn * anorm, eps34);
+@@ -221,7 +221,7 @@ void dlansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         for (i = 0; i < j + 1; i++) { work[ibnd + i] = 0.0; }
+ 
+         // QR factorization of bidiagonal matrix
+-        dbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
++        dbdqr((j == m), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(dbdsqr)("U", &j, &int0, &int1, &int0, &work[ib1], &work[ib1 + lanmax], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -235,7 +235,7 @@ void dlansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         }
+ 
+         // Scale error bounds by rnorm
+-        for (i = 0; i < j+1; i++) { work[ibnd + i] = fabs(rnorm * work[ibnd + i]); }
++        for (i = 0; i < j+1; i++) { work[ibnd + i] = (j == n) ? 0.0 : fabs(rnorm * work[ibnd + i]); }
+ 
+         // Refine error bounds using the "Gap theorem"
+         drefinebounds(int_min(m, n), j, &work[ib1], &work[ibnd], epsn * anorm, eps34);
+@@ -367,7 +367,7 @@ void clansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         for (i = 0; i < j + 1; i++) { work[ibnd + i] = 0.0f; }
+ 
+         // QR factorization of bidiagonal matrix
+-        sbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
++        sbdqr((j == m), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(sbdsqr)("U", &j, &int0, &int1, &int0, &work[ib1], &work[ib1 + lanmax], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -381,7 +381,7 @@ void clansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         }
+ 
+         // Scale error bounds by rnorm
+-        for (i = 0; i < j+1; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }
++        for (i = 0; i < j+1; i++) { work[ibnd + i] = (j == n) ? 0.0 : fabsf(rnorm * work[ibnd + i]); }
+ 
+         // Refine error bounds using the "Gap theorem"
+         srefinebounds(int_min(m, n), j, &work[ib1], &work[ibnd], epsn * anorm, eps34);
+@@ -513,7 +513,7 @@ void zlansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         for (i = 0; i < j + 1; i++) { work[ibnd + i] = 0.0; }
+ 
+         // QR factorization of bidiagonal matrix
+-        dbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
++        dbdqr((j == m), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(dbdsqr)("U", &j, &int0, &int1, &int0, &work[ib1], &work[ib1 + lanmax], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -527,7 +527,7 @@ void zlansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+         }
+ 
+         // Scale error bounds by rnorm
+-        for (i = 0; i < j+1; i++) { work[ibnd + i] = fabs(rnorm * work[ibnd + i]); }
++        for (i = 0; i < j+1; i++) { work[ibnd + i] = (j == n) ? 0.0 : fabs(rnorm * work[ibnd + i]); }
+ 
+         // Refine error bounds using the "Gap theorem"
+         drefinebounds(int_min(m, n), j, &work[ib1], &work[ibnd], epsn * anorm, eps34);
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+index d547ab4..ba9927a 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -84,7 +84,7 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         for (i = 0; i < dim + 1; i++) { work[ibnd + i] = 0.0f; }
+ 
+         // QR factorization of bidiagonal matrix
+-        sbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1],
++        sbdqr((dim == m), 0, dim, &work[ialpha1], &work[ibeta1],
+               &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
+ 
+         // SVD of bidiagonal matrix
+@@ -102,7 +102,7 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         // Scale error bounds by rnorm
+         for (i = 0; i < dim; i++)
+         {
+-            work[ibnd + i] = fabsf(rnorm * work[ibnd + i]);
++            work[ibnd + i] = (dim == n) ? 0.0 : fabsf(rnorm * work[ibnd + i]);
+         }
+ 
+         // Refine error bounds using the "Gap theorem"
+@@ -174,7 +174,7 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             nshft = 0;
+             if (which == 0)  // smallest
+             {
+-                for (i = 0; i < k; i++)
++                for (i = 0; i < dim - k; i++)
+                 {
+                     relgap = (work[ialpha1 + i] - work[ibnd + i] - work[ialpha1 + dim - *neig - 1]);
+                     if (relgap > doption[3] * work[ialpha1 + dim - *neig - 1])
+@@ -236,6 +236,9 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         iter++;
+     }
+ 
++    // Not enough triplets converged within the allowed restarts
++    if ((*info == 0) && (nconv < *neig)) { *info = -1; }
++
+     // Calculate singular vectors if requested
+     if ((nconv >= *neig || *info > 0) && (jobu || jobv))
+     {
+@@ -319,7 +322,7 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         for (i = 0; i < dim + 1; i++) { work[ibnd + i] = 0.0; }
+ 
+         // QR factorization of bidiagonal matrix
+-        dbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
++        dbdqr((dim == m), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(dbdsqr)("U", &dim, &int0, &int1, &int0, &work[ialpha1], &work[ibeta1], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -335,7 +338,7 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         // Scale error bounds by rnorm
+         for (i = 0; i < dim; i++)
+         {
+-            work[ibnd + i] = fabs(rnorm * work[ibnd + i]);
++            work[ibnd + i] = (dim == n) ? 0.0 : fabs(rnorm * work[ibnd + i]);
+         }
+ 
+         // Refine error bounds using the "Gap theorem"
+@@ -407,7 +410,7 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             nshft = 0;
+             if (which == 0)  // smallest
+             {
+-                for (i = 0; i < k; i++)
++                for (i = 0; i < dim - k; i++)
+                 {
+                     relgap = (work[ialpha1 + i] - work[ibnd + i] - work[ialpha1 + dim - *neig - 1]);
+                     if (relgap > doption[3] * work[ialpha1 + dim - *neig - 1])
+@@ -469,6 +472,9 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         iter++;
+     }
+ 
++    // Not enough triplets converged within the allowed restarts
++    if ((*info == 0) && (nconv < *neig)) { *info = -1; }
++
+     // Calculate singular vectors if requested
+     if ((nconv >= *neig || *info > 0) && (jobu || jobv))
+     {
+@@ -553,7 +559,7 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         for (i = 0; i < dim + 1; i++) { work[ibnd + i] = 0.0f; }
+ 
+         // QR factorization of bidiagonal matrix
+-        sbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
++        sbdqr((dim == m), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(sbdsqr)("U", &dim, &int0, &int1, &int0, &work[ialpha1], &work[ibeta1], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -567,7 +573,7 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         }
+ 
+         // Scale error bounds by rnorm
+-        for (i = 0; i < dim; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }
++        for (i = 0; i < dim; i++) { work[ibnd + i] = (dim == n) ? 0.0 : fabsf(rnorm * work[ibnd + i]); }
+ 
+         // Refine error bounds using the "Gap theorem"
+         if (which == 0)  // which == 'S' (smallest)
+@@ -638,7 +644,7 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             nshft = 0;
+             if (which == 0)  // smallest
+             {
+-                for (i = 0; i < k; i++)
++                for (i = 0; i < dim - k; i++)
+                 {
+                     relgap = (work[ialpha1 + i] - work[ibnd + i] - work[ialpha1 + dim - *neig - 1]);
+                     if (relgap > soption[3] * work[ialpha1 + dim - *neig - 1])
+@@ -700,6 +706,9 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         iter++;
+     }
+ 
++    // Not enough triplets converged within the allowed restarts
++    if ((*info == 0) && (nconv < *neig)) { *info = -1; }
++
+     // Calculate singular vectors if requested
+     if ((nconv >= *neig || *info > 0) && (jobu || jobv))
+     {
+@@ -784,7 +793,7 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         for (i = 0; i < dim + 1; i++) { work[ibnd + i] = 0.0; }
+ 
+         // QR factorization of bidiagonal matrix
+-        dbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
++        dbdqr((dim == m), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);
+ 
+         // SVD of bidiagonal matrix
+         BLAS_FUNC(dbdsqr)("U", &dim, &int0, &int1, &int0, &work[ialpha1], &work[ibeta1], work, &int1, &work[ibnd], &int1, work, &int1, &work[iwrk], &lapinfo);
+@@ -800,7 +809,7 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         // Scale error bounds by rnorm
+         for (i = 0; i < dim; i++)
+         {
+-            work[ibnd + i] = fabs(rnorm * work[ibnd + i]);
++            work[ibnd + i] = (dim == n) ? 0.0 : fabs(rnorm * work[ibnd + i]);
+         }
+ 
+         // Refine error bounds using the "Gap theorem"
+@@ -872,7 +881,7 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             nshft = 0;
+             if (which == 0)  // smallest
+             {
+-                for (i = 0; i < k; i++)
++                for (i = 0; i < dim - k; i++)
+                 {
+                     relgap = (work[ialpha1 + i] - work[ibnd + i] - work[ialpha1 + dim - *neig - 1]);
+                     if (relgap > doption[3] * work[ialpha1 + dim - *neig - 1])
+@@ -934,6 +943,9 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+         iter++;
+     }
+ 
++    // Not enough triplets converged within the allowed restarts
++    if ((*info == 0) && (nconv < *neig)) { *info = -1; }
++
+     // Calculate singular vectors if requested
+     if ((nconv >= *neig || *info > 0) && (jobu || jobv))
+     {
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/ritzvec.c b/scipy/sparse/linalg/_propack/PROPACK/src/ritzvec.c
+index 155e39a..5a608b3 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/ritzvec.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/ritzvec.c
+@@ -23,7 +23,7 @@ void sritzvec(const int which, const int jobu, const int jobv, const CBLAS_INT m
+ 
+     // Compute QR-factorization
+     //   B = M * [R; 0]
+-    sbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
++    sbdqr((dim == m), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
+     // Compute SVD of R using the Divide-and-conquer SVD: R = P * S * Q^T,
+     BLAS_FUNC(sbdsdc)("U", "I", &dim, D, E, &work[ip], &dim, &work[iqt], &dim, dd, id, &work[iwrk], iwork, &info);
+     // Compute left singular vectors for B, X = P^T * M^T
+@@ -66,7 +66,7 @@ void dritzvec(const int which, const int jobu, const int jobv, const CBLAS_INT m
+ 
+     // Compute QR-factorization
+     //   B = M * [R; 0]
+-    dbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
++    dbdqr((dim == m), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
+     // Compute SVD of R using the Divide-and-conquer SVD: R = P * S * Q^T,
+     BLAS_FUNC(dbdsdc)("U", "I", &dim, D, E, &work[ip], &dim, &work[iqt], &dim, dd, id, &work[iwrk], iwork, &info);
+     // Compute left singular vectors for B, X = P^T * M^T
+@@ -110,7 +110,7 @@ void critzvec(const int which, const int jobu, const int jobv, const CBLAS_INT m
+ 
+     // Compute QR-factorization
+     //   B = M * [R; 0]
+-    sbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
++    sbdqr((dim == m), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
+ 
+     // Compute SVD of R using the Divide-and-conquer SVD: R = P * S * Q^T,
+     BLAS_FUNC(sbdsdc)("U", "I", &dim, D, E, &work[ip], &dim, &work[iqt], &dim, dd, id, &work[iwrk], iwork, &info);
+@@ -157,7 +157,7 @@ void zritzvec(const int which, const int jobu, const int jobv, const CBLAS_INT m
+ 
+     // Compute QR-factorization
+     //   B = M * [R; 0]
+-    dbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
++    dbdqr((dim == m), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);
+     // Compute SVD of R using the Divide-and-conquer SVD: R = P * S * Q^T,
+     BLAS_FUNC(dbdsdc)("U", "I", &dim, D, E, &work[ip], &dim, &work[iqt], &dim, dd, id, &work[iwrk], iwork, &info);
+     // Compute left singular vectors for B, X = P^T * M^T
+diff --git a/scipy/sparse/linalg/_svdp.py b/scipy/sparse/linalg/_svdp.py
+index fa61a99..deabef5 100644
+--- a/scipy/sparse/linalg/_svdp.py
++++ b/scipy/sparse/linalg/_svdp.py
+@@ -185,7 +185,8 @@ def _svdp(A, k, which='LM', irl_mode=True, kmax=None,
+         maxiter = 1000
+ 
+     # guard against unnecessarily large kmax
+-    kmax = min(m + 1, n + 1, kmax)
++    # IRL mode needs kmax <= min(m, n): a larger subspace adds a false zero
++    kmax = min(m, n, kmax) if irl_mode else min(m + 1, n + 1, kmax)
+     if kmax < k:
+         raise ValueError(
+             "kmax must be greater than or equal to k, "

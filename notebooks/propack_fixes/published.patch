@@ -1,0 +1,118 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -5,6 +5,7 @@
+ #include "common.h"
+ #include "getu0.h"
+ #include "lanbpro.h"
++#include "gs.h"
+ #include "ritzvec.h"
+ #include "blaslapack_declarations.h"
+ 
+@@ -39,6 +40,7 @@
+     dim = int_min(int_min(dim, n + 1), m + 1);
+     k = dim - p;
+     tol = fminf(1.0f, fmaxf(16.0f * eps, tolin));
++    doption[0] = sqrtf(eps / (2 * dim + 1));
+     anorm = 0.0f;
+ 
+     // Set pointers into work array
+@@ -234,9 +236,15 @@
+ 
+             rnorm = work[ibeta + k - 1];
+ 
+-            // A*V = U*B is no longer true to working precision, so the recurrences
+-            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
+-            doption[0] = 0.0f;
++            // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
++            if (k > 1)
++            {
++                float vnorm = 1.0f;
++                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
++                sreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7f, &work[iwrk], ioption[0]);
++                vnorm = 1 / vnorm;
++                BLAS_FUNC(sscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++            }
+         }
+         iter++;
+     }
+@@ -283,6 +291,7 @@
+     dim = int_min(int_min(dim, n + 1), m + 1);
+     k = dim - p;
+     tol = fmin(1.0, fmax(16.0 * eps, tolin));
++    doption[0] = sqrt(eps / (2 * dim + 1));
+     anorm = 0.0;
+ 
+     // Set pointers into work array
+@@ -475,9 +484,15 @@
+ 
+             rnorm = work[ibeta + k - 1];
+ 
+-            // A*V = U*B is no longer true to working precision, so the recurrences
+-            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
+-            doption[0] = 0.0;
++            // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
++            if (k > 1)
++            {
++                double vnorm = 1.0;
++                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
++                dreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7, &work[iwrk], ioption[0]);
++                vnorm = 1 / vnorm;
++                BLAS_FUNC(dscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++            }
+         }
+         iter++;
+     }
+@@ -525,6 +540,7 @@
+     dim = int_min(int_min(dim, n + 1), m + 1);
+     k = dim - p;
+     tol = fminf(1.0f, fmaxf(16.0f * eps, tolin));
++    soption[0] = sqrtf(eps / (2 * dim + 1));
+     anorm = 0.0f;
+ 
+     // Set pointers into work array
+@@ -714,9 +730,15 @@
+ 
+             rnorm = work[ibeta + k - 1];
+ 
+-            // A*V = U*B is no longer true to working precision, so the recurrences
+-            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
+-            soption[0] = 0.0f;
++            // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
++            if (k > 1)
++            {
++                float vnorm = 1.0f;
++                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
++                creorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7f, cwork, ioption[0]);
++                vnorm = 1 / vnorm;
++                BLAS_FUNC(csscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++            }
+         }
+         iter++;
+     }
+@@ -764,6 +786,7 @@
+     dim = int_min(int_min(dim, n + 1), m + 1);
+     k = dim - p;
+     tol = fmin(1.0, fmax(16.0 * eps, tolin));
++    doption[0] = sqrt(eps / (2 * dim + 1));
+     anorm = 0.0;
+ 
+     // Set pointers into work array
+@@ -956,9 +979,15 @@
+ 
+             rnorm = work[ibeta + k - 1];
+ 
+-            // A*V = U*B is no longer true to working precision, so the recurrences
+-            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
+-            doption[0] = 0.0;
++            // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
++            if (k > 1)
++            {
++                double vnorm = 1.0;
++                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
++                zreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7, zwork, ioption[0]);
++                vnorm = 1 / vnorm;
++                BLAS_FUNC(zdscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++            }
+         }
+         iter++;
+     }

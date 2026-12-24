@@ -1,0 +1,37 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -1,3 +1,13 @@
++#include <stdio.h>
++#include <math.h>
++#include "lanbpro.h"
++static double dbg_off(const double* X, CBLAS_INT ld, CBLAS_INT n, CBLAS_INT a, CBLAS_INT b) {
++    /* largest |x_i . x_j|, i < j, a <= j < b */
++    double w = 0;
++    for (CBLAS_INT j = a; j < b; j++) for (CBLAS_INT i = 0; i < j; i++) {
++        double s = 0; for (CBLAS_INT z = 0; z < n; z++) s += X[z + i*ld] * X[z + j*ld];
++        w = fmax(w, fabs(s)); }
++    return w; }
+ #include "../include/propack/propack.h"
+ #include <float.h>
+ #include <math.h>
+@@ -479,10 +489,12 @@
+             //   U_{dim+1}^{+} = U_{dim+1} * P(:,1:k+1)
+             //   V_{dim}^{+} = V_{dim} * Q(:,1:k)
+ 
++            double e_v = dbg_off(V, ldv, n, 1, dim), e_u = dbg_off(U, ldu, m, 1, dim + 1);
+             dgemm_ovwr_left(0, m, k + 1, dim + 1, 1.0, U, ldu, &work[ip], dim + 1, &work[iwrk], lwrk / (k + 1));
+             dgemm_ovwr_left(0, n, k, dim, 1.0, V, ldv, &work[iq], dim, &work[iwrk], lwrk / k);
+ 
+             rnorm = work[ibeta + k - 1];
++            double k_v = dbg_off(V, ldv, n, 1, k - 1), l_v = dbg_off(V, ldv, n, k - 1, k), k_u = dbg_off(U, ldu, m, 1, k), l_u = dbg_off(U, ldu, m, k, k + 1);
+ 
+             // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
+             if (k > 1)
+@@ -493,6 +505,7 @@
+                 vnorm = 1 / vnorm;
+                 BLAS_FUNC(dscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
+             }
++            fprintf(stderr, "DOT %d %d %.3e %.3e %.3e %.3e %.3e %.3e %.3e %.3e %.3e\n", (int)iter, (int)k, sqrt(eps / (2 * dim + 1)), e_v, e_u, k_v, l_v, k_u, l_u, dbg_off(V, ldv, n, k - 1, k), dbg_off(V, ldv, n, 1, k - 1));
+         }
+         iter++;
+     }

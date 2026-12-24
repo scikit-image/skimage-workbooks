@@ -1,0 +1,154 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -243,12 +243,12 @@
+                 anorm = fmaxf(anorm, FUDGE * alpha);
+             } else if (j == 1) {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + fabsf(B[1] / amax * a1));
+                 anorm = fmaxf(anorm, a1);
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + fabsf(a1 * B[j - 2 + ldb] / amax) + fabsf(B[j] / amax * b1));
+                 anorm = fmaxf(anorm, a1);
+             }
+         }
+@@ -301,11 +301,11 @@
+             if (j == 1)
+             {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + fabsf(B[1] / amax * a1));
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + fabsf(a1 * B[j - 2 + ldb] / amax) + fabsf(B[j] / amax * b1));
+             }
+             anorm = fmaxf(anorm, a1);
+         }
+@@ -415,7 +415,7 @@
+             a1 = hypotf(B[0], B[ldb]);
+         } else {
+             a1 = B[j] / amax;
+-            a1 = amax * sqrtf(a1 * a1 + powf(B[j + ldb] / amax, 2) + a1 * B[j - 1 + ldb] / amax);
++            a1 = amax * sqrtf(a1 * a1 + powf(B[j + ldb] / amax, 2) + fabsf(a1 * B[j - 1 + ldb] / amax));
+         }
+         anorm = fmaxf(anorm, a1);
+ 
+@@ -636,12 +636,12 @@
+                 anorm = fmax(anorm, FUDGE * alpha);
+             } else if (j == 1) {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + fabs(B[1] / amax * a1));
+                 anorm = fmax(anorm, a1);
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + fabs(a1 * B[j - 2 + ldb] / amax) + fabs(B[j] / amax * b1));
+                 anorm = fmax(anorm, a1);
+             }
+         }
+@@ -693,11 +693,11 @@
+             // Update estimate of ||A||_2
+             if (j == 1) {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + fabs(B[1] / amax * a1));
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + fabs(a1 * B[j - 2 + ldb] / amax) + fabs(B[j] / amax * b1));
+             }
+             anorm = fmax(anorm, a1);
+         }
+@@ -807,7 +807,7 @@
+             a1 = hypot(B[0], B[ldb]);
+         } else {
+             a1 = B[j] / amax;
+-            a1 = amax * sqrt(a1 * a1 + pow(B[j + ldb] / amax, 2) + a1 * B[j - 1 + ldb] / amax);
++            a1 = amax * sqrt(a1 * a1 + pow(B[j + ldb] / amax, 2) + fabs(a1 * B[j - 1 + ldb] / amax));
+         }
+         anorm = fmax(anorm, a1);
+         // Update the mu recurrence
+@@ -1032,12 +1032,12 @@
+                 anorm = fmaxf(anorm, FUDGE * alpha);
+             } else if (j == 1) {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + fabsf(B[1] / amax * a1));
+                 anorm = fmaxf(anorm, a1);
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + fabsf(a1 * B[j - 2 + ldb] / amax) + fabsf(B[j] / amax * b1));
+                 anorm = fmaxf(anorm, a1);
+             }
+         }
+@@ -1085,11 +1085,11 @@
+             if (j == 1)
+             {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrtf(powf(B[0] / amax, 2) + a1 * a1 + fabsf(B[1] / amax * a1));
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrtf(a1 * a1 + b1 * b1 + fabsf(a1 * B[j - 2 + ldb] / amax) + fabsf(B[j] / amax * b1));
+             }
+             anorm = fmaxf(anorm, a1);
+         }
+@@ -1195,7 +1195,7 @@
+             a1 = hypotf(B[0], B[ldb]);
+         } else {
+             a1 = B[j] / amax;
+-            a1 = amax * sqrtf(a1 * a1 + powf(B[j + ldb] / amax, 2) + a1 * B[j - 1 + ldb] / amax);
++            a1 = amax * sqrtf(a1 * a1 + powf(B[j + ldb] / amax, 2) + fabsf(a1 * B[j - 1 + ldb] / amax));
+         }
+         anorm = fmaxf(anorm, a1);
+ 
+@@ -1422,12 +1422,12 @@
+                 anorm = fmax(anorm, FUDGE * alpha);
+             } else if (j == 1) {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + fabs(B[1] / amax * a1));
+                 anorm = fmax(anorm, a1);
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + fabs(a1 * B[j - 2 + ldb] / amax) + fabs(B[j] / amax * b1));
+                 anorm = fmax(anorm, a1);
+             }
+         }
+@@ -1475,11 +1475,11 @@
+             if (j == 1)
+             {
+                 a1 = B[ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + B[1] / amax * a1);
++                a1 = FUDGE * amax * sqrt(pow(B[0] / amax, 2) + a1 * a1 + fabs(B[1] / amax * a1));
+             } else {
+                 a1 = B[j - 1] / amax;
+                 b1 = B[j - 1 + ldb] / amax;
+-                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + a1 * B[j - 2 + ldb] / amax + B[j] / amax * b1);
++                a1 = FUDGE * amax * sqrt(a1 * a1 + b1 * b1 + fabs(a1 * B[j - 2 + ldb] / amax) + fabs(B[j] / amax * b1));
+             }
+             anorm = fmax(anorm, a1);
+         }
+@@ -1585,7 +1585,7 @@
+             a1 = hypot(B[0], B[ldb]);
+         } else {
+             a1 = B[j] / amax;
+-            a1 = amax * sqrt(a1 * a1 + pow(B[j + ldb] / amax, 2) + a1 * B[j - 1 + ldb] / amax);
++            a1 = amax * sqrt(a1 * a1 + pow(B[j + ldb] / amax, 2) + fabs(a1 * B[j - 1 + ldb] / amax));
+         }
+         anorm = fmax(anorm, a1);
+ 

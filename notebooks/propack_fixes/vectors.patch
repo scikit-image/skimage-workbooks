@@ -1,0 +1,516 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/common.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/common.c
+@@ -283,9 +283,8 @@
+ void sset_mu(const CBLAS_INT k, float* restrict mu, CBLAS_INT* const restrict indices, const float val)
+ {
+     CBLAS_INT i = 0, p, q;
+-    while (indices[i] <= k)
++    while ((indices[i] >= 0) && (indices[i] <= k))
+     {
+-        if ((i > 1) && (indices[i+1] == 0)) { break; }
+         p = indices[i];
+         q = indices[i+1];
+         for (CBLAS_INT j = p; j <= q; j++) { mu[j] = val; }
+@@ -577,9 +576,8 @@
+ void dset_mu(const CBLAS_INT k, double* restrict mu, CBLAS_INT* const restrict indices, const double val)
+ {
+     CBLAS_INT i = 0, p, q;
+-    while (indices[i] <= k)
++    while ((indices[i] >= 0) && (indices[i] <= k))
+     {
+-        if ((i > 1) && (indices[i+1] == 0)) { break; }
+         p = indices[i];
+         q = indices[i+1];
+         for (CBLAS_INT j = p; j <= q; j++) { mu[j] = val; }
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
+@@ -33,8 +33,8 @@
+         *u0norm = BLAS_FUNC(snrm2)(&usize, u0, &ione);
+         *anormest = *u0norm / nrm;
+ 
+-        // Orthogonalize against existing vectors if j >= 1
+-        if (j >= 1) {
++        // Orthogonalize against existing vectors 0..j; j is -1 if there are none
++        if (j >= 0) {
+             CBLAS_INT indices[4];
+             indices[0] = 0;      // start index (0-based)
+             indices[1] = j;  // end index (0-based, inclusive)
+@@ -85,8 +85,8 @@
+         *u0norm = BLAS_FUNC(dnrm2)(&usize, u0, &ione);
+         *anormest = *u0norm / nrm;
+ 
+-        // Orthogonalize against existing vectors if j >= 1
+-        if (j >= 1) {
++        // Orthogonalize against existing vectors 0..j; j is -1 if there are none
++        if (j >= 0) {
+             CBLAS_INT indices[4];
+             indices[0] = 0;      // start index (0-based)
+             indices[1] = j;      // end index (0-based, inclusive)
+@@ -140,8 +140,8 @@
+         *u0norm = BLAS_FUNC(scnrm2)(&usize, u0, &ione);
+         *anormest = *u0norm / nrm;
+ 
+-        // Orthogonalize against existing vectors if j >= 1
+-        if (j >= 1) {
++        // Orthogonalize against existing vectors 0..j; j is -1 if there are none
++        if (j >= 0) {
+             CBLAS_INT indices[4];
+             indices[0] = 0;      // start index (0-based)
+             indices[1] = j;      // end index (0-based, inclusive)
+@@ -195,8 +195,8 @@
+         *u0norm = BLAS_FUNC(dznrm2)(&usize, u0, &ione);
+         *anormest = *u0norm / nrm;
+ 
+-        // Orthogonalize against existing vectors if j >= 1
+-        if (j >= 1) {
++        // Orthogonalize against existing vectors 0..j; j is -1 if there are none
++        if (j >= 0) {
+             CBLAS_INT indices[4];
+             indices[0] = 0;      // start index (0-based)
+             indices[1] = j;      // end index (0-based, inclusive)
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/gs.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/gs.c
+@@ -12,12 +12,9 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    /**
+-     * PROPACK encodes sentinels in 1-index specific way.
+-     * Therefore, we have to guard for a few edge cases of 0-indexing.
+-     * TODO: Fix this by rewriting the indexing logic.
+-     */
+-    while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {
++    // `k` is the index of the last column. A block that starts after `k`, or at a
++    // negative index, marks the end of the list.
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Orthogonalize against columns [start, end] (0-indexed)
+         for (CBLAS_INT i = start; i <= end; i++) {
+             // Compute projection coefficient: coef = V(:,i)' * vnew
+@@ -46,12 +43,9 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    /**
+-     * PROPACK encodes sentinels in 1-index specific way.
+-     * Therefore, we have to guard for a few edge cases of 0-indexing.
+-     * TODO: Fix this by rewriting the indexing logic.
+-     */
+-    while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {
++    // `k` is the index of the last column. A block that starts after `k`, or at a
++    // negative index, marks the end of the list.
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Orthogonalize against columns [start, end] (0-indexed)
+         for (CBLAS_INT i = start; i <= end; i++) {
+             // Compute projection coefficient: coef = V(:,i)' * vnew
+@@ -80,7 +74,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Orthogonalize against columns [start, end] (0-indexed)
+         for (CBLAS_INT i = start; i <= end; i++) {
+             // Compute projection coefficient: coef = V(:,i)^H * vnew (conjugate dot product)
+@@ -109,7 +103,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Orthogonalize against columns [start, end] (0-indexed)
+         for (CBLAS_INT i = start; i <= end; i++) {
+             // Compute projection coefficient: coef = V(:,i)^H * vnew (conjugate dot product)
+@@ -141,7 +135,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while (start < k && start >= 0 && start <= end) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Block size
+         CBLAS_INT block_size = end - start + 1;
+ 
+@@ -172,7 +166,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while (start < k && start >= 0 && start <= end) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Block size
+         CBLAS_INT block_size = end - start + 1;
+ 
+@@ -203,7 +197,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while (start < k && start >= 0 && start <= end) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Block size
+         CBLAS_INT block_size = end - start + 1;
+ 
+@@ -234,7 +228,7 @@
+     CBLAS_INT start = indices[idx];
+     CBLAS_INT end = indices[idx + 1];
+ 
+-    while (start < k && start >= 0 && start <= end) {
++    while ((start >= 0) && (start <= k) && (start <= end)) {
+         // Block size
+         CBLAS_INT block_size = end - start + 1;
+ 
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -174,7 +174,7 @@
+ 
+     // Get starting vector if needed
+     if (*rnorm == 0.0f) {
+-        sgetu0(0, m, n, k0, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, work, rng_state);
++        sgetu0(0, m, n, k0 - 1, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, work, rng_state);
+         anorm = fmaxf(anorm, anormest);
+     }
+ 
+@@ -185,7 +185,8 @@
+     is = 2 * (*k + 1);
+     iidx = 0;
+     for (i = 0; i < int_max(m, n) + 2 * (*k) + 2; i++) { work[i] = 0.0f; }
+-    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = 0; }
++    // -1 marks the end of a list of blocks; 0 is a valid column.
++    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = -1; }
+ 
+     // Prepare Lanczos iteration
+     if (k0 == 0) {
+@@ -198,9 +199,9 @@
+         // to make it less likely that ||A|| is grossly
+         // underestimated at the beginning of the iteration.
+         if (n > m) {
+-            sgetu0(0, m, n, 0, 1, &work[is], &s, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + m], rng_state);
++            sgetu0(0, m, n, -1, 1, &work[is], &s, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + m], rng_state);
+         } else {
+-            sgetu0(1, m, n, 0, 1, &work[is], &s, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + n], rng_state);
++            sgetu0(1, m, n, -1, 1, &work[is], &s, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + n], rng_state);
+         }
+         anorm = fmaxf(anorm, FUDGE * anormest);
+         j0 = 0;
+@@ -224,7 +225,7 @@
+         iwork[iidx + 3] = k0;
+ 
+         BLAS_FUNC(sscal)(&m, rnorm, &U[k0 * ldu], &ione);
+-        sreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
++        sreorth(m, k0 - 1, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
+         ssafescal(m, *rnorm, &U[k0 * ldu]);
+         sset_mu(k0 - 1, &work[imu], &iwork[iidx], epsn2);
+         sset_mu(k0 - 1, &work[inu], &iwork[iidx], epsn2);
+@@ -235,7 +236,7 @@
+         amax = 0.0f;
+         for (j = 0; j < k0; j++)
+         {
+-            amax = fmaxf(amax, fmaxf(B[j], B[j + ldb]));
++            amax = fmaxf(amax, fmaxf(fabsf(B[j]), fabsf(B[j + ldb])));
+             if (j == 0)
+             {
+                 anorm = fmaxf(anorm, FUDGE * alpha);
+@@ -561,7 +562,7 @@
+ 
+     // Get starting vector if needed
+     if (*rnorm == 0.0) {
+-        dgetu0(0, m, n, k0, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, work, rng_state);
++        dgetu0(0, m, n, k0 - 1, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, work, rng_state);
+         anorm = fmax(anorm, anormest);
+     }
+ 
+@@ -572,7 +573,8 @@
+     is = 2 * (*k + 1);
+     iidx = 0;
+     for (i = 0; i < int_max(m, n) + 2 * (*k) + 2; i++) { work[i] = 0.0; }
+-    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = 0; }
++    // -1 marks the end of a list of blocks; 0 is a valid column.
++    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = -1; }
+ 
+     // Prepare Lanczos iteration
+     if (k0 == 0) {
+@@ -585,9 +587,9 @@
+         // to make it less likely that ||A|| is grossly
+         // underestimated at the beginning of the iteration.
+         if (n > m) {
+-            dgetu0(0, m, n, 0, 1, &work[is], &s, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + m], rng_state);
++            dgetu0(0, m, n, -1, 1, &work[is], &s, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + m], rng_state);
+         } else {
+-            dgetu0(1, m, n, 0, 1, &work[is], &s, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + n], rng_state);
++            dgetu0(1, m, n, -1, 1, &work[is], &s, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is + n], rng_state);
+         }
+         anorm = fmax(anorm, FUDGE * anormest);
+         j0 = 0;
+@@ -611,7 +613,7 @@
+         iwork[iidx + 3] = k0;
+ 
+         BLAS_FUNC(dscal)(&m, rnorm, &U[k0 * ldu], &ione);
+-        dreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
++        dreorth(m, k0 - 1, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
+         dsafescal(m, *rnorm, &U[k0 * ldu]);
+         dset_mu(k0 - 1, &work[imu], &iwork[iidx], epsn2);
+         dset_mu(k0 - 1, &work[inu], &iwork[iidx], epsn2);
+@@ -622,7 +624,7 @@
+         amax = 0.0;
+         for (j = 0; j < k0; j++)
+         {
+-            amax = fmax(amax, fmax(B[j], B[j + ldb]));
++            amax = fmax(amax, fmax(fabs(B[j]), fabs(B[j + ldb])));
+             if (j == 0)
+             {
+                 anorm = fmax(anorm, FUDGE * alpha);
+@@ -950,7 +952,7 @@
+     // Get starting vector if needed
+     if (*rnorm == 0.0f)
+     {
+-        cgetu0(0, m, n, k0, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, cwork, rng_state);
++        cgetu0(0, m, n, k0 - 1, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, cwork, rng_state);
+         anorm = fmaxf(anorm, anormest);
+     }
+ 
+@@ -961,7 +963,8 @@
+     is = 0;
+     iidx = 0;
+     for (i = 0; i < 2 * (*k) + 2; i++) { swork[i] = 0.0f; }
+-    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = 0; }
++    // -1 marks the end of a list of blocks; 0 is a valid column.
++    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = -1; }
+     for (i = 0; i < int_max(m, n); i++) { cwork[i] = PROPACK_cplxf(0.0f, 0.0f); }
+ 
+     // Prepare Lanczos iteration
+@@ -975,9 +978,9 @@
+         // to make it less likely that ||A|| is grossly
+         // underestimated at the beginning of the iteration.
+         if (n > m) {
+-            cgetu0(0, m, n, 0, 1, &cwork[is], &nrm, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is + m], rng_state);
++            cgetu0(0, m, n, -1, 1, &cwork[is], &nrm, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is + m], rng_state);
+         } else {
+-            cgetu0(1, m, n, 0, 1, &cwork[is], &nrm, V, ldv, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is + n], rng_state);
++            cgetu0(1, m, n, -1, 1, &cwork[is], &nrm, V, ldv, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is + n], rng_state);
+         }
+         anorm = fmaxf(anorm, FUDGE * anormest);
+         j0 = 0;
+@@ -1001,7 +1004,7 @@
+         iwork[iidx + 3] = k0;
+ 
+         BLAS_FUNC(csscal)(&m, rnorm, &U[k0 * ldu], &ione);
+-        creorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &cwork[is], cgs);
++        creorth(m, k0 - 1, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &cwork[is], cgs);
+         csafescal(m, *rnorm, &U[k0 * ldu]);
+         sset_mu(k0 - 1, &swork[imu], &iwork[iidx], epsn2);
+         sset_mu(k0 - 1, &swork[inu], &iwork[iidx], epsn2);
+@@ -1012,7 +1015,7 @@
+         amax = 0.0f;
+         for (j = 0; j < k0; j++)
+         {
+-            amax = fmaxf(amax, fmaxf(B[j], B[j + ldb]));
++            amax = fmaxf(amax, fmaxf(fabsf(B[j]), fabsf(B[j + ldb])));
+             if (j == 0)
+             {
+                 anorm = fmaxf(anorm, FUDGE * alpha);
+@@ -1334,7 +1337,7 @@
+     // Get starting vector if needed
+     if (*rnorm == 0.0)
+     {
+-        zgetu0(0, m, n, k0, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, zwork, rng_state);
++        zgetu0(0, m, n, k0 - 1, 3, &U[k0 * ldu], rnorm, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, zwork, rng_state);
+         anorm = fmax(anorm, anormest);
+     }
+ 
+@@ -1345,7 +1348,8 @@
+     is = 0;
+     iidx = 0;
+     for (i = 0; i < 2 * (*k) + 2; i++) { dwork[i] = 0.0; }
+-    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = 0; }
++    // -1 marks the end of a list of blocks; 0 is a valid column.
++    for (i = 0; i < 2 * (*k) + 1; i++) { iwork[i] = -1; }
+     for (i = 0; i < int_max(m, n); i++) { zwork[i] = PROPACK_cplx(0.0, 0.0); }
+ 
+     // Prepare Lanczos iteration
+@@ -1359,9 +1363,9 @@
+         // to make it less likely that ||A|| is grossly
+         // underestimated at the beginning of the iteration.
+         if (n > m) {
+-            zgetu0(0, m, n, 0, 1, &zwork[is], &nrm, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is + m], rng_state);
++            zgetu0(0, m, n, -1, 1, &zwork[is], &nrm, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is + m], rng_state);
+         } else {
+-            zgetu0(1, m, n, 0, 1, &zwork[is], &nrm, V, ldv, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is + n], rng_state);
++            zgetu0(1, m, n, -1, 1, &zwork[is], &nrm, V, ldv, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is + n], rng_state);
+         }
+         anorm = fmax(anorm, FUDGE * anormest);
+         j0 = 0;
+@@ -1385,7 +1389,7 @@
+         iwork[iidx + 3] = k0;
+ 
+         BLAS_FUNC(zdscal)(&m, rnorm, &U[k0 * ldu], &ione);
+-        zreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &zwork[is], cgs);
++        zreorth(m, k0 - 1, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &zwork[is], cgs);
+         zsafescal(m, *rnorm, &U[k0 * ldu]);
+         dset_mu(k0 - 1, &dwork[imu], &iwork[iidx], epsn2);
+         dset_mu(k0 - 1, &dwork[inu], &iwork[iidx], epsn2);
+@@ -1396,7 +1400,7 @@
+         amax = 0.0;
+         for (j = 0; j < k0; j++)
+         {
+-            amax = fmax(amax, fmax(B[j], B[j + ldb]));
++            amax = fmax(amax, fmax(fabs(B[j]), fabs(B[j + ldb])));
+             if (j == 0)
+             {
+                 anorm = fmax(anorm, FUDGE * alpha);
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd.c
+@@ -55,7 +55,7 @@
+     rnorm = BLAS_FUNC(snrm2)(&m, &U[0], &int1);  // U(:,0) in 0-based indexing
+     if (rnorm == 0.0f)
+     {
+-        sgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
++        sgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
+     }
+ 
+     *info = 0;
+@@ -198,7 +198,7 @@
+     rnorm = BLAS_FUNC(dnrm2)(&m, &U[0], &int1);
+     if (rnorm == 0.0)
+     {
+-        dgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
++        dgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
+     }
+ 
+     *info = 0;
+@@ -344,7 +344,7 @@
+     rnorm = BLAS_FUNC(scnrm2)(&m, &U[0], &int1);
+     if (rnorm == 0.0f)
+     {
+-        cgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, cparm, iparm, &ierr, ioption[0], &anorm, cwork, rng_state);
++        cgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, cparm, iparm, &ierr, ioption[0], &anorm, cwork, rng_state);
+     }
+ 
+     *info = 0;
+@@ -490,7 +490,7 @@
+     rnorm = BLAS_FUNC(dznrm2)(&m, &U[0], &int1);
+     if (rnorm == 0.0)
+     {
+-        zgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, zparm, iparm, &ierr, ioption[0], &anorm, zwork, rng_state);
++        zgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, zparm, iparm, &ierr, ioption[0], &anorm, zwork, rng_state);
+     }
+ 
+     *info = 0;
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -60,7 +60,7 @@
+     rnorm = BLAS_FUNC(snrm2)(&m, &U[0], &int1);
+     if (rnorm == 0.0f)
+     {
+-        sgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
++        sgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
+     }
+ 
+     iter = 0;
+@@ -116,7 +116,8 @@
+         // Determine the number of converged singular values
+         if (which == 0)  // smallest singular values
+         {
+-            i = dim - *neig;
++            // An invariant subspace can have fewer than `neig` dimensions.
++            i = int_max(dim - *neig, 0);
+             nconv = 0;
+             while (i < dim)
+             {
+@@ -232,6 +233,10 @@
+             sgemm_ovwr_left(0, n, k, dim, 1.0f, V, ldv, &work[iq], dim, &work[iwrk], lwrk / k);
+ 
+             rnorm = work[ibeta + k - 1];
++
++            // A*V = U*B is no longer true to working precision, so the recurrences
++            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
++            doption[0] = 0.0f;
+         }
+         iter++;
+     }
+@@ -299,7 +304,7 @@
+     rnorm = BLAS_FUNC(dnrm2)(&m, &U[0], &int1);
+     if (rnorm == 0.0)
+     {
+-        dgetu0(0, m, n, 0, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
++        dgetu0(0, m, n, -1, 1, &U[0], &rnorm, U, ldu, aprod, dparm, iparm, &ierr, ioption[0], &anorm, &work[iwrk], rng_state);
+     }
+ 
+     iter = 0;
+@@ -352,7 +357,8 @@
+         // Determine the number of converged singular values
+         if (which == 0)  // smallest singular values
+         {
+-            i = dim - *neig;
++            // An invariant subspace can have fewer than `neig` dimensions.
++            i = int_max(dim - *neig, 0);
+             nconv = 0;
+             while (i < dim)
+             {
+@@ -468,6 +474,10 @@
+             dgemm_ovwr_left(0, n, k, dim, 1.0, V, ldv, &work[iq], dim, &work[iwrk], lwrk / k);
+ 
+             rnorm = work[ibeta + k - 1];
++
++            // A*V = U*B is no longer true to working precision, so the recurrences
++            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
++            doption[0] = 0.0;
+         }
+         iter++;
+     }
+@@ -536,7 +546,7 @@
+     rnorm = BLAS_FUNC(scnrm2)(&m, U, &int1);
+     if (rnorm == 0.0f)
+     {
+-        cgetu0(0, m, n, 0, 1, U, &rnorm, U, ldu, aprod, cparm, iparm, &ierr, ioption[0], &anorm, cwork, rng_state);
++        cgetu0(0, m, n, -1, 1, U, &rnorm, U, ldu, aprod, cparm, iparm, &ierr, ioption[0], &anorm, cwork, rng_state);
+     }
+ 
+     iter = 0;
+@@ -586,7 +596,8 @@
+         // Determine the number of converged singular values
+         if (which == 0)  // smallest singular values
+         {
+-            i = dim - *neig;
++            // An invariant subspace can have fewer than `neig` dimensions.
++            i = int_max(dim - *neig, 0);
+             nconv = 0;
+             while (i < dim)
+             {
+@@ -702,6 +713,10 @@
+             csgemm_ovwr_left(0, n, k, dim, V, ldv, &work[iq], dim, cwork, lcwork / k);
+ 
+             rnorm = work[ibeta + k - 1];
++
++            // A*V = U*B is no longer true to working precision, so the recurrences
++            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
++            soption[0] = 0.0f;
+         }
+         iter++;
+     }
+@@ -770,7 +785,7 @@
+     rnorm = BLAS_FUNC(dznrm2)(&m, U, &int1);
+     if (rnorm == 0.0)
+     {
+-        zgetu0(0, m, n, 0, 1, U, &rnorm, U, ldu, aprod, zparm, iparm, &ierr, ioption[0], &anorm, zwork, rng_state);
++        zgetu0(0, m, n, -1, 1, U, &rnorm, U, ldu, aprod, zparm, iparm, &ierr, ioption[0], &anorm, zwork, rng_state);
+     }
+ 
+     iter = 0;
+@@ -823,7 +838,8 @@
+         // Determine the number of converged singular values
+         if (which == 0)  // smallest singular values
+         {
+-            i = dim - *neig;
++            // An invariant subspace can have fewer than `neig` dimensions.
++            i = int_max(dim - *neig, 0);
+             nconv = 0;
+             while (i < dim)
+             {
+@@ -939,6 +955,10 @@
+             zdgemm_ovwr_left(0, n, k, dim, V, ldv, &work[iq], dim, zwork, lzwork / k);
+ 
+             rnorm = work[ibeta + k - 1];
++
++            // A*V = U*B is no longer true to working precision, so the recurrences
++            // in lanbpro cannot say when to reorthogonalize. Do it at every step.
++            doption[0] = 0.0;
+         }
+         iter++;
+     }

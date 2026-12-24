@@ -1,0 +1,632 @@
+{
+ "fortran": {
+  "set_mu call, mu": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 249,
+    "text": "call sset_mu(k0,work(imu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 248,
+    "text": "call dset_mu(k0,work(imu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 258,
+    "text": "call sset_mu(k0,swork(imu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 257,
+    "text": "call dset_mu(k0,dwork(imu),iwork(iidx),epsn2)",
+    "in 2005": true
+   }
+  },
+  "set_mu call, nu": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 250,
+    "text": "call sset_mu(k0,work(inu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 249,
+    "text": "call dset_mu(k0,work(inu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 259,
+    "text": "call sset_mu(k0,swork(inu),iwork(iidx),epsn2)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 258,
+    "text": "call dset_mu(k0,dwork(inu),iwork(iidx),epsn2)",
+    "in 2005": true
+   }
+  },
+  "list, start": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 241,
+    "text": "iwork(iidx) = 1",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 240,
+    "text": "iwork(iidx) = 1",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 250,
+    "text": "iwork(iidx) = 1",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 249,
+    "text": "iwork(iidx) = 1",
+    "in 2005": true
+   }
+  },
+  "list, end": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 242,
+    "text": "iwork(iidx+1) = k0",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 241,
+    "text": "iwork(iidx+1) = k0",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 251,
+    "text": "iwork(iidx+1) = k0",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 250,
+    "text": "iwork(iidx+1) = k0",
+    "in 2005": true
+   }
+  },
+  "list, marker": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 243,
+    "text": "iwork(iidx+2) = k0+1",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 242,
+    "text": "iwork(iidx+2) = k0+1",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 252,
+    "text": "iwork(iidx+2) = k0+1",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 251,
+    "text": "iwork(iidx+2) = k0+1",
+    "in 2005": true
+   }
+  },
+  "set_mu loop": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 570,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 569,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 591,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 592,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   }
+  },
+  "mgs loop": {
+   "s": {
+    "path": "single/smgs.risc.F",
+    "line": 55,
+    "text": "do while(p.le.k .and.p .gt.0 .and. p.le.q)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dmgs.risc.F",
+    "line": 55,
+    "text": "do while(p.le.k .and.p .gt.0 .and. p.le.q)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/cmgs.risc.F",
+    "line": 55,
+    "text": "do while(p.le.k .and.p .gt.0 .and. p.le.q)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zmgs.risc.F",
+    "line": 55,
+    "text": "do while(p.le.k .and.p .gt.0 .and. p.le.q)",
+    "in 2005": true
+   }
+  },
+  "cgs loop": {
+   "s": {
+    "path": "single/sreorth.F",
+    "line": 159,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dreorth.F",
+    "line": 159,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/creorth.F",
+    "line": 154,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zreorth.F",
+    "line": 154,
+    "text": "do while(index(i).le.k .and. index(i).gt.0)",
+    "in 2005": true
+   }
+  },
+  "reorth call": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 246,
+    "text": "call sreorth(m,k0,U,ldu,U(1,k0+1),rnorm,iwork(iidx),kappa,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 245,
+    "text": "call dreorth(m,k0,U,ldu,U(1,k0+1),rnorm,iwork(iidx),kappa,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 255,
+    "text": "call creorth(m,k0,U,ldu,U(1,k0+1),rnorm,iwork(iidx),kappa,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 254,
+    "text": "call zreorth(m,k0,U,ldu,U(1,k0+1),rnorm,iwork(iidx),kappa,",
+    "in 2005": true
+   }
+  },
+  "empty list": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 202,
+    "text": "call pizero(2*k+1,iwork,1)",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 201,
+    "text": "call pizero(2*k+1,iwork,1)",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 207,
+    "text": "call pizero(2*k+1,iwork,1)",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 206,
+    "text": "call pizero(2*k+1,iwork,1)",
+    "in 2005": true
+   }
+  },
+  "getu0 test": {
+   "s": {
+    "path": "single/sgetu0.F",
+    "line": 77,
+    "text": "if (j.ge.1) then",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dgetu0.F",
+    "line": 77,
+    "text": "if (j.ge.1) then",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/cgetu0.F",
+    "line": 77,
+    "text": "if (j.ge.1) then",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zgetu0.F",
+    "line": 77,
+    "text": "if (j.ge.1) then",
+    "in 2005": true
+   }
+  },
+  "getu0 call, restart": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 188,
+    "text": "call sgetu0('n',m, n, k0, 3, U(1,k0+1), rnorm, U,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 187,
+    "text": "call dgetu0('n',m, n, k0, 3, U(1,k0+1), rnorm, U,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 193,
+    "text": "call cgetu0('n',m, n, k0, 3, U(1,k0+1), rnorm, U,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 192,
+    "text": "call zgetu0('n',m, n, k0, 3, U(1,k0+1), rnorm, U,",
+    "in 2005": true
+   }
+  },
+  "getu0 call, estimate 1": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 219,
+    "text": "call sgetu0('n',m,n,0,1,work(is),s,U,ldu,aprod,dparm,iparm,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 218,
+    "text": "call dgetu0('n',m,n,0,1,work(is),s,U,ldu,aprod,dparm,iparm,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 225,
+    "text": "call cgetu0('n',m,n,0,1,cwork(is),nrm,U,ldu,aprod,cparm,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 224,
+    "text": "call zgetu0('n',m,n,0,1,zwork(is),nrm,U,ldu,aprod,zparm,",
+    "in 2005": true
+   }
+  },
+  "getu0 call, estimate 2": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "line": 222,
+    "text": "call sgetu0('t',m,n,0,1,work(is),s,V,ldv,aprod,dparm,iparm,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "line": 221,
+    "text": "call dgetu0('t',m,n,0,1,work(is),s,V,ldv,aprod,dparm,iparm,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "line": 228,
+    "text": "call cgetu0('c',m,n,0,1,cwork(is),nrm,V,ldv,aprod,cparm,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "line": 227,
+    "text": "call zgetu0('c',m,n,0,1,zwork(is),nrm,V,ldv,aprod,zparm,",
+    "in 2005": true
+   }
+  },
+  "getu0 call, lansvd": {
+   "s": {
+    "path": "single/slansvd.F",
+    "line": 168,
+    "text": "call sgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd.F",
+    "line": 167,
+    "text": "call dgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd.F",
+    "line": 176,
+    "text": "call cgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd.F",
+    "line": 175,
+    "text": "call zgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   }
+  },
+  "getu0 call, lansvd_irl": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "line": 195,
+    "text": "call sgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "line": 195,
+    "text": "call dgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "line": 198,
+    "text": "call cgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "line": 197,
+    "text": "call zgetu0('n',m,n,0,1,U,rnorm,U,ldu,aprod,",
+    "in 2005": true
+   }
+  },
+  "smallest": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "line": 263,
+    "text": "i = dim-neig+1",
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "line": 263,
+    "text": "i = dim-neig+1",
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "line": 266,
+    "text": "i = dim-neig+1",
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "line": 265,
+    "text": "i = dim-neig+1",
+    "in 2005": true
+   }
+  }
+ },
+ "c": {
+  "mgs loop": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "while (start <= k && start >= 0 && start <= end) {"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "while (start < k && start >= 0 && start <= end) {"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "while ((start <= k) && ((start < end) || ((start == 0) && (end == 0) && (idx == 0)))) {"
+   ]
+  },
+  "cgs loop": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "while (start <= k && start >= 0 && start <= end) {"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "while (start < k && start >= 0 && start <= end) {"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "while (start < k && start >= 0 && start <= end) {"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "while (start < k && start >= 0 && start <= end) {"
+   ]
+  },
+  "set_mu loop": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "while ((indices[i] < k) && (indices[i] > 0))"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "while ((indices[i] < k) && (indices[i] > 0))"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "while (indices[i] <= k)"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "while (indices[i] <= k)"
+   ]
+  },
+  "set_mu extra test": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "if ((i > 1) && (indices[i+1] == 0)) { break; }"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "if ((i > 1) && (indices[i+1] == 0)) { break; }"
+   ]
+  },
+  "markers at a restart": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "iwork[iidx + 2] = k0;"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "iwork[iidx + 2] = k0;"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "iwork[iidx + 2] = k0;",
+    "iwork[iidx + 3] = k0;"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "iwork[iidx + 2] = k0;",
+    "iwork[iidx + 3] = k0;"
+   ]
+  },
+  "empty list": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "iwork[i] = 0;"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "iwork[i] = 0;"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "iwork[i] = 0;"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "iwork[i] = 0;"
+   ]
+  },
+  "set_mu call": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "dset_mu(k0,",
+    "dset_mu(k0,"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "dset_mu(k0,",
+    "dset_mu(k0,"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "dset_mu(k0,",
+    "dset_mu(k0,"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "dset_mu(k0,",
+    "dset_mu(k0,"
+   ]
+  },
+  "reorth call": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "dreorth(m, k0,"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "dreorth(m, k0,"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "dreorth(m, k0,"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "dreorth(m, k0,"
+   ]
+  },
+  "getu0 test": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "if (j >= 1) {"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "if (j >= 1) {"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "if (j >= 1) {"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "if (j >= 1) {"
+   ]
+  },
+  "getu0 call, restart": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "dgetu0(0, m, n, k0,"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "dgetu0(0, m, n, k0,"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "dgetu0(0, m, n, k0,"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "dgetu0(0, m, n, k0,"
+   ]
+  },
+  "smallest": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "i = dim - *neig;"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "i = dim - *neig;"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "i = dim - *neig;"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "i = dim - *neig;"
+   ]
+  },
+  "getu0 call, step": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "dgetu0(1, m, n, j - 1,"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "dgetu0(1, m, n, j - 1,"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "dgetu0(1, m, n, j - 1,"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "dgetu0(1, m, n, j - 1,"
+   ]
+  },
+  "reorth, no columns": {
+   "2025-06-14 b306c55a8f1629ecaec66fd0aa954740557737e5": [
+    "if (k <= 0"
+   ],
+   "2025-08-20 bbe93b3bb66113d97c8af356b83c1115b402cd8e": [
+    "if (k <= 0"
+   ],
+   "2025-08-28 f5c62a8e39645752a0fd6d348efe7f9cbd7fe095": [
+    "if ((k < 0"
+   ],
+   "2025-09-29 dee4616eff65ff688d1a8c02eafd845a05f79b62": [
+    "if ((k < 0"
+   ]
+  }
+ }
+}

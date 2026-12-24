@@ -1,0 +1,308 @@
+{
+ "before": {
+  "restart_past_end": 30,
+  "unset_list_past_end": 0,
+  "single_columns": 2.43634259944557,
+  "first_column": 3.3502430257098537e-08,
+  "rank_one": [
+   1.0,
+   0.6122997264843348
+  ],
+  "large_entries": 59114440485051.38,
+  "start_from_singular_vector": 74958013730.83292,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 3,
+   "5": 7,
+   "10": 12
+  }
+ },
+ "after": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "set_mu call": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "mgs loop": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 2.43634259944557,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "cgs loop": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 3.3502430257098537e-08,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "reorth call": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.1797722132951446e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 5.732578920287534e-09,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "empty list": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 130,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "set_mu loop": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 130,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "getu0 test": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   0.6122997264843348
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "getu0 call, restart": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 59114440485051.38,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "getu0 calls, estimate": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "getu0 calls, start": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "subspace size": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 3,
+   "5": 7,
+   "10": 12
+  }
+ },
+ "smallest": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 20,
+   "5": 20,
+   "10": 20
+  }
+ },
+ "before + getu0 test": {
+  "restart_past_end": 30,
+  "unset_list_past_end": 0,
+  "single_columns": 2.43634259944557,
+  "first_column": 3.3502430257098537e-08,
+  "rank_one": [
+   1.0,
+   1.72157303521389e-17
+  ],
+  "large_entries": 59114440485051.38,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 3,
+   "5": 7,
+   "10": 12
+  }
+ },
+ "before + list changes": {
+  "restart_past_end": 0,
+  "unset_list_past_end": 0,
+  "single_columns": 1.179772235747461e-09,
+  "first_column": 8.881784197001252e-16,
+  "rank_one": [
+   1.0,
+   0.6122997264843348
+  ],
+  "large_entries": 59114440485051.38,
+  "start_from_singular_vector": 30.0,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 3,
+   "5": 7,
+   "10": 12
+  }
+ },
+ "before + getu0 call, restart": {
+  "restart_past_end": 30,
+  "unset_list_past_end": 0,
+  "single_columns": 2.43634259944557,
+  "first_column": 3.3502430257098537e-08,
+  "rank_one": [
+   1.0,
+   0.6122997264843348
+  ],
+  "large_entries": 7.449304340387649e-15,
+  "start_from_singular_vector": 4276.265100716907,
+  "subspace_sizes": {
+   "None": 20,
+   "1": 3,
+   "5": 7,
+   "10": 12
+  }
+ }
+}

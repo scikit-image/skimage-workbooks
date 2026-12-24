@@ -1,0 +1,1183 @@
+{
+ "main": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "crash": 10
+  },
+  "SM": {
+   "square, min(M, N) <= 10k": {
+    "wrong: zero": 44,
+    "right": 139
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 117
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 189,
+    "wrong: other": 1
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 110
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 182,
+    "wrong: other": 12
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 106
+   }
+  },
+  "SM, float32": {
+   "square, min(M, N) <= 10k": {
+    "right": 60,
+    "wrong: zero": 2
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 28,
+    "wrong vectors": 10
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 64,
+    "wrong: other": 2
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 32,
+    "right": 2
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 30,
+    "wrong vectors": 1
+   }
+  },
+  "SM, complex64": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 32,
+    "wrong vectors": 6
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 30,
+    "wrong vectors": 1
+   }
+  },
+  "SM, complex128": {
+   "square, min(M, N) <= 10k": {
+    "right": 45,
+    "wrong: zero": 17
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 68,
+    "wrong: other": 1
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 31
+   }
+  },
+  "SM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 117
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: other": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 110
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 106
+   }
+  },
+  "LM": {
+   "square, min(M, N) <= 10k": {
+    "right": 181,
+    "LinAlgError": 2
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: other": 126,
+    "wrong vectors": 22,
+    "right": 42
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 297,
+    "LinAlgError": 2,
+    "wrong vectors": 1
+   }
+  }
+ },
+ "main + crash.patch": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "no error": 10
+  },
+  "SM": {
+   "square, min(M, N) <= 10k": {
+    "wrong: zero": 44,
+    "right": 139
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 117
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 189,
+    "wrong: other": 1
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 110
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 182,
+    "wrong: other": 12
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 106
+   }
+  },
+  "SM, float32": {
+   "square, min(M, N) <= 10k": {
+    "right": 60,
+    "wrong: zero": 2
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 28,
+    "wrong vectors": 10
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 64,
+    "wrong: other": 2
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 32,
+    "right": 2
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 30,
+    "wrong vectors": 1
+   }
+  },
+  "SM, complex64": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 32,
+    "wrong vectors": 6
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 30,
+    "wrong vectors": 1
+   }
+  },
+  "SM, complex128": {
+   "square, min(M, N) <= 10k": {
+    "right": 45,
+    "wrong: zero": 17
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: zero": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 68,
+    "wrong: other": 1
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 31
+   }
+  },
+  "SM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "wrong: zero": 117
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: other": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "wrong: zero": 110
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "wrong: zero": 106
+   }
+  },
+  "LM": {
+   "square, min(M, N) <= 10k": {
+    "right": 181,
+    "LinAlgError": 2
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "wrong: other": 126,
+    "wrong vectors": 22,
+    "right": 42
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 297,
+    "LinAlgError": 2,
+    "wrong vectors": 1
+   }
+  },
+  "LM, low rank": {
+   "k = rank + 0": {
+    "right": 200
+   },
+   "k = rank + 1": {
+    "right": 150,
+    "wrong: other": 40,
+    "LinAlgError": 10
+   },
+   "k = rank + 2": {
+    "wrong: other": 42,
+    "wrong vectors": 52,
+    "right": 89,
+    "LinAlgError": 17
+   }
+  }
+ },
+ "main + both patches": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 114,
+    "LinAlgError": 1,
+    "wrong vectors": 2
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 109,
+    "LinAlgError": 1
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 106
+   }
+  },
+  "SM, float32": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, complex64": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, complex128": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 37,
+    "wrong vectors": 1
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 114,
+    "LinAlgError": 1,
+    "wrong vectors": 2
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 109,
+    "LinAlgError": 1
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 106
+   }
+  },
+  "LM": {
+   "square, min(M, N) <= 10k": {
+    "right": 181,
+    "LinAlgError": 2
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 297,
+    "LinAlgError": 2,
+    "wrong vectors": 1
+   }
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 585,
+    "wrong vectors": 13,
+    "wrong: other": 2
+   },
+   "float64": {
+    "right": 577,
+    "wrong: other": 5,
+    "wrong vectors": 18
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 561,
+    "wrong: zero": 26,
+    "LinAlgError": 13
+   },
+   "float32": {
+    "right": 558,
+    "wrong: zero": 25,
+    "LinAlgError": 15,
+    "wrong: other": 2
+   }
+  }
+ },
+ "two patches + estimate only": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 552,
+    "LinAlgError": 19,
+    "wrong: zero": 29
+   },
+   "float32": {
+    "right": 558,
+    "LinAlgError": 15,
+    "wrong: zero": 25,
+    "wrong: other": 2
+   }
+  }
+ },
+ "two patches + ranges": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 591,
+    "wrong vectors": 8,
+    "wrong: other": 1
+   },
+   "float64": {
+    "right": 588,
+    "wrong vectors": 12
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 556,
+    "wrong: zero": 24,
+    "LinAlgError": 20
+   },
+   "float32": {
+    "right": 554,
+    "wrong: zero": 33,
+    "LinAlgError": 12,
+    "wrong: other": 1
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 298,
+    "LinAlgError": 2
+   }
+  }
+ },
+ "two patches + ranges, estimate": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 552,
+    "LinAlgError": 18,
+    "wrong: zero": 30
+   },
+   "float32": {
+    "right": 556,
+    "LinAlgError": 14,
+    "wrong: zero": 27,
+    "wrong: other": 3
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 298,
+    "LinAlgError": 2
+   }
+  }
+ },
+ "two patches + ranges, estimate, new vector": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 552,
+    "LinAlgError": 25,
+    "wrong: zero": 19,
+    "wrong vectors": 1,
+    "wrong: other": 3
+   },
+   "float32": {
+    "right": 556,
+    "LinAlgError": 21,
+    "wrong: zero": 19,
+    "wrong: other": 3,
+    "wrong vectors": 1
+   }
+  }
+ },
+ "main + three patches": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 116,
+    "LinAlgError": 1
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 109,
+    "LinAlgError": 1
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 106
+   }
+  },
+  "SM, float32": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, complex64": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, complex128": {
+   "square, min(M, N) <= 10k": {
+    "right": 62
+   },
+   "square, min(M, N) > 10k": {
+    "right": 38
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 66
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 69
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 31
+   }
+  },
+  "SM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 116,
+    "LinAlgError": 1
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "right": 109,
+    "LinAlgError": 1
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 106
+   }
+  },
+  "LM": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, maxiter <= min(M, N)": {
+   "square, min(M, N) <= 10k": {
+    "right": 183
+   },
+   "square, min(M, N) > 10k": {
+    "right": 50,
+    "LinAlgError": 67
+   },
+   "tall, min(M, N) <= 10k": {
+    "right": 190
+   },
+   "tall, min(M, N) > 10k": {
+    "LinAlgError": 76,
+    "right": 34
+   },
+   "wide, min(M, N) <= 10k": {
+    "right": 194
+   },
+   "wide, min(M, N) > 10k": {
+    "right": 44,
+    "LinAlgError": 62
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 298,
+    "LinAlgError": 2
+   }
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 557,
+    "LinAlgError": 38,
+    "wrong vectors": 1,
+    "wrong: other": 4
+   },
+   "float32": {
+    "right": 564,
+    "LinAlgError": 30,
+    "wrong: other": 5,
+    "wrong vectors": 1
+   }
+  },
+  "LM, low rank": {
+   "k = rank + 0": {
+    "right": 200
+   },
+   "k = rank + 1": {
+    "right": 187,
+    "LinAlgError": 13
+   },
+   "k = rank + 2": {
+    "right": 119,
+    "wrong vectors": 57,
+    "LinAlgError": 24
+   }
+  }
+ },
+ "three patches, no estimate": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 591,
+    "wrong vectors": 8,
+    "wrong: other": 1
+   },
+   "float64": {
+    "right": 588,
+    "wrong vectors": 12
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 562,
+    "LinAlgError": 36,
+    "wrong vectors": 1,
+    "wrong: other": 1
+   },
+   "float32": {
+    "right": 562,
+    "wrong: other": 7,
+    "LinAlgError": 31
+   }
+  }
+ },
+ "published method, delta of SciPy": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 590,
+    "wrong vectors": 9,
+    "wrong: other": 1
+   },
+   "float64": {
+    "right": 580,
+    "wrong vectors": 18,
+    "wrong: other": 2
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 566,
+    "LinAlgError": 30,
+    "wrong: other": 4
+   },
+   "float32": {
+    "right": 554,
+    "LinAlgError": 40,
+    "wrong: other": 2,
+    "wrong vectors": 4
+   }
+  }
+ },
+ "published method, delta of the talk": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 596,
+    "wrong vectors": 4
+   },
+   "float64": {
+    "right": 595,
+    "wrong vectors": 5
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 564,
+    "LinAlgError": 31,
+    "wrong: other": 3,
+    "wrong vectors": 2
+   },
+   "float32": {
+    "right": 557,
+    "wrong: other": 9,
+    "LinAlgError": 33,
+    "wrong vectors": 1
+   }
+  }
+ },
+ "all kept columns, delta of SciPy": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 588,
+    "wrong vectors": 10,
+    "wrong: other": 2
+   },
+   "float64": {
+    "right": 584,
+    "wrong vectors": 13,
+    "wrong: other": 3
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 566,
+    "LinAlgError": 31,
+    "wrong: other": 3
+   },
+   "float32": {
+    "right": 559,
+    "LinAlgError": 35,
+    "wrong: other": 5,
+    "wrong vectors": 1
+   }
+  }
+ },
+ "all kept columns, delta of the talk": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 597,
+    "wrong vectors": 3
+   },
+   "float64": {
+    "right": 593,
+    "wrong vectors": 6,
+    "wrong: other": 1
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 565,
+    "LinAlgError": 27,
+    "wrong vectors": 3,
+    "wrong: other": 5
+   },
+   "float32": {
+    "right": 557,
+    "LinAlgError": 37,
+    "wrong: other": 5,
+    "wrong vectors": 1
+   }
+  }
+ },
+ "main + four patches": {
+  "scipy": "2.1.0.dev0+git20261223.db72c4d",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 557,
+    "LinAlgError": 38,
+    "wrong vectors": 1,
+    "wrong: other": 4
+   },
+   "float32": {
+    "right": 564,
+    "LinAlgError": 30,
+    "wrong: other": 5,
+    "wrong vectors": 1
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 298,
+    "LinAlgError": 2
+   }
+  },
+  "LM, low rank": {
+   "k = rank + 0": {
+    "right": 200
+   },
+   "k = rank + 1": {
+    "right": 198,
+    "LinAlgError": 2
+   },
+   "k = rank + 2": {
+    "right": 200
+   }
+  }
+ },
+ "all patches": {
+  "scipy": "2.1.0.dev0+git20261224.4164158",
+  "crash script": {
+   "LinAlgError": 10
+  },
+  "SM, restart, 64-bit": {
+   "complex128": {
+    "right": 600
+   },
+   "float64": {
+    "right": 600
+   }
+  },
+  "SM, restart, 32-bit": {
+   "complex64": {
+    "right": 557,
+    "LinAlgError": 38,
+    "wrong vectors": 1,
+    "wrong: other": 4
+   },
+   "float32": {
+    "right": 564,
+    "LinAlgError": 30,
+    "wrong: other": 5,
+    "wrong vectors": 1
+   }
+  },
+  "LM, decay": {
+   "complex128": {
+    "right": 254,
+    "LinAlgError": 46
+   },
+   "float32": {
+    "right": 300
+   },
+   "float64": {
+    "right": 298,
+    "LinAlgError": 2
+   }
+  },
+  "LM, low rank": {
+   "k = rank + 0": {
+    "right": 200
+   },
+   "k = rank + 1": {
+    "right": 198,
+    "LinAlgError": 2
+   },
+   "k = rank + 2": {
+    "right": 200
+   }
+  }
+ }
+}

@@ -1,0 +1,114 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -237,13 +237,21 @@
+             rnorm = work[ibeta + k - 1];
+ 
+             // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
+-            if (k > 1)
++            for (CBLAS_INT j = 1; j < k; j++)
+             {
+-                float vnorm = 1.0f;
+-                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
+-                sreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7f, &work[iwrk], ioption[0]);
+-                vnorm = 1 / vnorm;
+-                BLAS_FUNC(sscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++                iwork[0] = 0; iwork[1] = j - 1; iwork[2] = j; iwork[3] = j;
++                {
++                    float nrm = 1.0f;
++                    sreorth(n, j - 1, V, ldv, &V[j * ldv], &nrm, iwork, 0.7f, &work[iwrk], ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(sscal)(&n, &nrm, &V[j * ldv], &int1);
++                }
++                {
++                    float nrm = 1.0f;
++                    sreorth(m, j - 1, U, ldu, &U[j * ldu], &nrm, iwork, 0.7f, &work[iwrk], ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(sscal)(&m, &nrm, &U[j * ldu], &int1);
++                }
+             }
+         }
+         iter++;
+@@ -485,13 +493,21 @@
+             rnorm = work[ibeta + k - 1];
+ 
+             // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
+-            if (k > 1)
++            for (CBLAS_INT j = 1; j < k; j++)
+             {
+-                double vnorm = 1.0;
+-                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
+-                dreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7, &work[iwrk], ioption[0]);
+-                vnorm = 1 / vnorm;
+-                BLAS_FUNC(dscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++                iwork[0] = 0; iwork[1] = j - 1; iwork[2] = j; iwork[3] = j;
++                {
++                    double nrm = 1.0;
++                    dreorth(n, j - 1, V, ldv, &V[j * ldv], &nrm, iwork, 0.7, &work[iwrk], ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(dscal)(&n, &nrm, &V[j * ldv], &int1);
++                }
++                {
++                    double nrm = 1.0;
++                    dreorth(m, j - 1, U, ldu, &U[j * ldu], &nrm, iwork, 0.7, &work[iwrk], ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(dscal)(&m, &nrm, &U[j * ldu], &int1);
++                }
+             }
+         }
+         iter++;
+@@ -731,13 +747,21 @@
+             rnorm = work[ibeta + k - 1];
+ 
+             // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
+-            if (k > 1)
++            for (CBLAS_INT j = 1; j < k; j++)
+             {
+-                float vnorm = 1.0f;
+-                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
+-                creorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7f, cwork, ioption[0]);
+-                vnorm = 1 / vnorm;
+-                BLAS_FUNC(csscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++                iwork[0] = 0; iwork[1] = j - 1; iwork[2] = j; iwork[3] = j;
++                {
++                    float nrm = 1.0f;
++                    creorth(n, j - 1, V, ldv, &V[j * ldv], &nrm, iwork, 0.7f, cwork, ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(csscal)(&n, &nrm, &V[j * ldv], &int1);
++                }
++                {
++                    float nrm = 1.0f;
++                    creorth(m, j - 1, U, ldu, &U[j * ldu], &nrm, iwork, 0.7f, cwork, ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(csscal)(&m, &nrm, &U[j * ldu], &int1);
++                }
+             }
+         }
+         iter++;
+@@ -980,13 +1004,21 @@
+             rnorm = work[ibeta + k - 1];
+ 
+             // Larsen (2001), slide 20: correct v_k against v_1 ... v_(k-1).
+-            if (k > 1)
++            for (CBLAS_INT j = 1; j < k; j++)
+             {
+-                double vnorm = 1.0;
+-                iwork[0] = 0; iwork[1] = k - 2; iwork[2] = k - 1; iwork[3] = k - 1;
+-                zreorth(n, k - 2, V, ldv, &V[(k - 1) * ldv], &vnorm, iwork, 0.7, zwork, ioption[0]);
+-                vnorm = 1 / vnorm;
+-                BLAS_FUNC(zdscal)(&n, &vnorm, &V[(k - 1) * ldv], &int1);
++                iwork[0] = 0; iwork[1] = j - 1; iwork[2] = j; iwork[3] = j;
++                {
++                    double nrm = 1.0;
++                    zreorth(n, j - 1, V, ldv, &V[j * ldv], &nrm, iwork, 0.7, zwork, ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(zdscal)(&n, &nrm, &V[j * ldv], &int1);
++                }
++                {
++                    double nrm = 1.0;
++                    zreorth(m, j - 1, U, ldu, &U[j * ldu], &nrm, iwork, 0.7, zwork, ioption[0]);
++                    nrm = 1 / nrm;
++                    BLAS_FUNC(zdscal)(&m, &nrm, &U[j * ldu], &int1);
++                }
+             }
+         }
+         iter++;

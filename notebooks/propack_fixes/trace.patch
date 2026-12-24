@@ -1,0 +1,39 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -1,3 +1,4 @@
++#include <stdio.h>
+ #include <math.h>
+ #include <float.h>
+ #include "lanbpro.h"
+@@ -808,6 +809,9 @@
+             dupdate_mu(&mumax, &work[imu], &work[inu], j, &B[0], &B[ldb], anorm, epsn2);
+         }
+ 
++        double largest = 0;
++        for (i = 0; i <= j; i++) { largest = fmax(largest, fabs(BLAS_FUNC(ddot)(&m, &U[i * ldu], &ione, &U[(j + 1) * ldu], &ione)) / beta); }
++        fprintf(stderr, "STEP %d %d %.6e %.6e\n", (int)k0, (int)j, mumax, largest);
+         // Reorthogonalize u_{j+1} if necessary
+         if ((full_reorth || (mumax > delta) || force_reorth) && (beta != 0.0))
+         {
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -1,3 +1,4 @@
++#include <stdio.h>
+ #include "../include/propack/propack.h"
+ #include <float.h>
+ #include <math.h>
+@@ -474,6 +475,14 @@
+             dgemm_ovwr_left(0, n, k, dim, 1.0, V, ldv, &work[iq], dim, &work[iwrk], lwrk / k);
+ 
+             rnorm = work[ibeta + k - 1];
++            double worst = 0;
++            for (CBLAS_INT j = 0; j < k; j++) {
++                aprod(0, m, n, &V[j * ldv], &work[iwrk], dparm, iparm);
++                double sum = 0;
++                for (i = 0; i < m; i++) { double x = work[iwrk + i] - work[ialpha + j] * U[i + j * ldu] - work[ibeta + j] * U[i + (j + 1) * ldu]; sum += x * x; }
++                worst = fmax(worst, sqrt(sum));
++            }
++            fprintf(stderr, "RESIDUAL %.6e\n", worst / work[ialpha1]);
+ 
+             // A*V = U*B is no longer true to working precision, so the recurrences
+             // in lanbpro cannot say when to reorthogonalize. Do it at every step.

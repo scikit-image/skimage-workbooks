@@ -1,0 +1,662 @@
+{
+ "before": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "failed": 2,
+   "passed": 1
+  },
+  "test_shifts_keep_subspace_size": {
+   "failed": 16,
+   "passed": 8
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "failed": 8,
+   "passed": 4
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "failed": 4,
+   "passed": 4
+  },
+  "test_reorthogonalize_against_first_column": {
+   "failed": 4,
+   "passed": 4
+  },
+  "test_k_larger_than_rank": {
+   "failed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "failed": 4
+  },
+  "test_start_from_singular_vector": {
+   "failed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": "stops Python"
+ },
+ "after": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "set_mu call": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "failed": 4,
+   "passed": 8
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "mgs loop": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "failed": 4,
+   "passed": 4
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "cgs loop": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "failed": 4,
+   "passed": 4
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "reorth call": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {},
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "failed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "empty list": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "failed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": "stops Python",
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "set_mu loop": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "failed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "getu0 test": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "failed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "getu0 call, restart": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "failed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "getu0 calls, estimate": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "getu0 calls, start": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "subspace size": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "failed": 2,
+   "passed": 1
+  },
+  "test_shifts_keep_subspace_size": {
+   "failed": 16,
+   "passed": 8
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  }
+ },
+ "smallest": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "skipped": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": "stops Python"
+ }
+}

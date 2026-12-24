@@ -1,0 +1,188 @@
+{
+ "main + crash, basis": {
+  "well1850, smallest 1": {
+   "relative error": 1.0,
+   "restarts": 999
+  },
+  "well1850, smallest 2": {
+   "relative error": 1.0,
+   "restarts": 999
+  },
+  "illc1850, smallest 1": {
+   "relative error": 1.0,
+   "restarts": 999
+  },
+  "well1850, smallest 1, keep 1": {
+   "relative error": 1.0,
+   "restarts": 999
+  },
+  "clustered, s = 1": {
+   "relative error": 6.661338147750939e-16,
+   "restarts": 54
+  },
+  "clustered, s = 2": {
+   "relative error": 1.3322676295501878e-15,
+   "restarts": 86
+  },
+  "clustered, s = 3": {
+   "relative error": 2.886579864025407e-15,
+   "restarts": 97
+  },
+  "clustered, s = 4": {
+   "relative error": 2.734057424902403e-11,
+   "restarts": 100
+  },
+  "condition 1e4": {
+   "relative error": 2.449151992323218e-13,
+   "restarts": 34
+  },
+  "condition 1e5": {
+   "relative error": 7.617240171949095e-13,
+   "restarts": 36
+  },
+  "condition 1e6": {
+   "relative error": 1.1673828571379004e-10,
+   "restarts": 40
+  },
+  "condition 1e7": {
+   "relative error": 9.403185999485358e-10,
+   "restarts": 40
+  },
+  "grcar 1000, smallest 1": {
+   "relative error": 7.967441259513225e-07,
+   "restarts": 49
+  },
+  "well1850, largest 100": {
+   "relative error": 6.48526393228003e-15,
+   "restarts": 4
+  },
+  "illc1850, largest 100": {
+   "relative error": 3.879975148332767e-15,
+   "restarts": 2
+  }
+ },
+ "all patches, no estimate": {
+  "well1850, smallest 1": {
+   "relative error": 1.7278705407316794e-11,
+   "restarts": 110
+  },
+  "well1850, smallest 2": {
+   "relative error": 1.557580951035313e-10,
+   "restarts": 223
+  },
+  "illc1850, smallest 1": {
+   "relative error": 2.365852707125522e-13,
+   "restarts": 115
+  },
+  "well1850, smallest 1, keep 1": {
+   "relative error": 4.1412717814240555e-11,
+   "restarts": 251
+  },
+  "clustered, s = 1": {
+   "relative error": 2.6645352591003757e-15,
+   "restarts": 53
+  },
+  "clustered, s = 2": {
+   "relative error": 2.4424906541753444e-15,
+   "restarts": 82
+  },
+  "clustered, s = 3": {
+   "relative error": 2.6645352591003757e-15,
+   "restarts": 99
+  },
+  "clustered, s = 4": {
+   "relative error": 2.734057424902403e-11,
+   "restarts": 99
+  },
+  "condition 1e4": {
+   "relative error": 2.4136248555352115e-13,
+   "restarts": 34
+  },
+  "condition 1e5": {
+   "relative error": 2.6648683260063278e-12,
+   "restarts": 36
+  },
+  "condition 1e6": {
+   "relative error": 1.3015022394150482e-10,
+   "restarts": 40
+  },
+  "condition 1e7": {
+   "relative error": 9.193706898934189e-10,
+   "restarts": 40
+  },
+  "grcar 1000, smallest 1": {
+   "relative error": 7.967441259513225e-07,
+   "restarts": 49
+  },
+  "well1850, largest 100": {
+   "relative error": 6.090033347264824e-15,
+   "restarts": 4
+  },
+  "illc1850, largest 100": {
+   "relative error": 5.321933903318072e-15,
+   "restarts": 2
+  }
+ },
+ "all patches": {
+  "well1850, smallest 1": {
+   "relative error": 1.6982117763429366e-11,
+   "restarts": 109
+  },
+  "well1850, smallest 2": {
+   "relative error": 1.3901867468978467e-10,
+   "restarts": 118
+  },
+  "illc1850, smallest 1": {
+   "relative error": 1.7503579761632122e-14,
+   "restarts": 116
+  },
+  "well1850, smallest 1, keep 1": {
+   "relative error": 2.6491862652777713e-11,
+   "restarts": 307
+  },
+  "clustered, s = 1": {
+   "relative error": 3.552713678800501e-15,
+   "restarts": 53
+  },
+  "clustered, s = 2": {
+   "relative error": 5.773159728050814e-15,
+   "restarts": 83
+  },
+  "clustered, s = 3": {
+   "relative error": 3.774758283725532e-15,
+   "restarts": 99
+  },
+  "clustered, s = 4": {
+   "relative error": 2.7355895326763857e-11,
+   "restarts": 95
+  },
+  "condition 1e4": {
+   "relative error": 1.318944953254752e-13,
+   "restarts": 34
+  },
+  "condition 1e5": {
+   "relative error": 1.043165553937235e-12,
+   "restarts": 36
+  },
+  "condition 1e6": {
+   "relative error": 9.096179365987249e-11,
+   "restarts": 40
+  },
+  "condition 1e7": {
+   "relative error": 8.094429564059456e-10,
+   "restarts": 40
+  },
+  "grcar 1000, smallest 1": {
+   "relative error": 7.967441255785993e-07,
+   "restarts": 49
+  },
+  "well1850, largest 100": {
+   "relative error": 6.535262254865196e-15,
+   "restarts": 4
+  },
+  "illc1850, largest 100": {
+   "relative error": 6.412541727081588e-15,
+   "restarts": 2
+  }
+ }
+}

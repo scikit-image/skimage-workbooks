@@ -1,0 +1,48 @@
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+index aacea9a..84d1096 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -226,8 +226,8 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         BLAS_FUNC(sscal)(&m, rnorm, &U[k0 * ldu], &ione);
+         sreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
+         ssafescal(m, *rnorm, &U[k0 * ldu]);
+-        sset_mu(k0, &work[imu], &iwork[iidx], epsn2);
+-        sset_mu(k0, &work[inu], &iwork[iidx], epsn2);
++        sset_mu(k0 - 1, &work[imu], &iwork[iidx], epsn2);
++        sset_mu(k0 - 1, &work[inu], &iwork[iidx], epsn2);
+         beta = *rnorm;
+ 
+         // Estimate ||B||_2^2 as ||B^T * B||_1
+@@ -613,8 +613,8 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         BLAS_FUNC(dscal)(&m, rnorm, &U[k0 * ldu], &ione);
+         dreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &work[is], cgs);
+         dsafescal(m, *rnorm, &U[k0 * ldu]);
+-        dset_mu(k0, &work[imu], &iwork[iidx], epsn2);
+-        dset_mu(k0, &work[inu], &iwork[iidx], epsn2);
++        dset_mu(k0 - 1, &work[imu], &iwork[iidx], epsn2);
++        dset_mu(k0 - 1, &work[inu], &iwork[iidx], epsn2);
+         beta = *rnorm;
+ 
+         // Estimate ||B||_2^2 as ||B^T * B||_1
+@@ -1003,8 +1003,8 @@ void clanbpro(
+         BLAS_FUNC(csscal)(&m, rnorm, &U[k0 * ldu], &ione);
+         creorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &cwork[is], cgs);
+         csafescal(m, *rnorm, &U[k0 * ldu]);
+-        sset_mu(k0, &swork[imu], &iwork[iidx], epsn2);
+-        sset_mu(k0, &swork[inu], &iwork[iidx], epsn2);
++        sset_mu(k0 - 1, &swork[imu], &iwork[iidx], epsn2);
++        sset_mu(k0 - 1, &swork[inu], &iwork[iidx], epsn2);
+         beta = *rnorm;
+ 
+         // Estimate ||B||_2^2 as ||B^T * B||_1
+@@ -1387,8 +1387,8 @@ void zlanbpro(
+         BLAS_FUNC(zdscal)(&m, rnorm, &U[k0 * ldu], &ione);
+         zreorth(m, k0, U, ldu, &U[k0 * ldu], rnorm, &iwork[iidx], kappa, &zwork[is], cgs);
+         zsafescal(m, *rnorm, &U[k0 * ldu]);
+-        dset_mu(k0, &dwork[imu], &iwork[iidx], epsn2);
+-        dset_mu(k0, &dwork[inu], &iwork[iidx], epsn2);
++        dset_mu(k0 - 1, &dwork[imu], &iwork[iidx], epsn2);
++        dset_mu(k0 - 1, &dwork[inu], &iwork[iidx], epsn2);
+         beta = *rnorm;
+ 
+         // Estimate ||B||_2^2 as ||B^T * B||_1
