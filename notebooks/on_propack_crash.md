@@ -3,7 +3,7 @@ title: 'On a crash in `svds` with `solver="propack"`'
 date: '2026-12-24'
 bibliography:
   - ../library.bib
-  - ../misc.bib
+  - ../scipy.bib
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
@@ -84,7 +84,7 @@ the Krylov subspace". A call that cannot finish in that space must raise
 
 ## What a restart does
 
-PROPACK uses Lanczos bidiagonalization [@larsen1998lanczos]. It builds
+PROPACK uses Lanczos bidiagonalization [@larsen1998lanczos_bidiagonalization]. It builds
 two sets of orthogonal vectors, $u_0, u_1, \dots$ and $v_0, v_1, \dots$, one
 pair for each step. The number of pairs is the *dimension* of the Krylov
 subspace, $d$. `svds` passes `maxiter` to PROPACK as the largest $d$.

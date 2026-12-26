@@ -1,0 +1,968 @@
+{
+ "before": {
+  "smallest_of_100": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "restart_limit": [
+   0.0
+  ],
+  "complex_smallest": {
+   "wrong": 20,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.0
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.0000000000000004,
+   3.0
+  ],
+  "low_rank_vectors": 0.31500033242749687,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 9.731452822494693e-11,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   0.0,
+   0.0
+  ],
+  "products": {
+   "1": [
+    18003,
+    "wrong"
+   ],
+   "4": [
+    72009,
+    "wrong"
+   ],
+   "5": [
+    90011,
+    "wrong"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 40,
+   "error": 0
+  },
+  "small_coupling": 2652.227433188566,
+  "single_precision": {
+   "wrong": 150,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 6,
+   "error": 0
+  }
+ },
+ "after": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "shifts": {
+  "smallest_of_100": [
+   0.9999999999999979,
+   1.999999999999999,
+   2.9999999999999925
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 2,
+   "error": 8
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 122,
+   "worst": 6.392715076436807e-13,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   0.9999999999999989,
+   1.999999999999994
+  ],
+  "products": {
+   "1": [
+    13999,
+    "error"
+   ],
+   "4": [
+    53673,
+    "error"
+   ],
+   "5": [
+    69987,
+    "error"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 23,
+   "error": 17
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 51,
+   "error": 33
+  }
+ },
+ "transpose": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 20,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "error": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": [
+   0.0
+  ],
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "wrong"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "subspace": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.0
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.0000000000000004,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "last row": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.22817049533851352
+  ],
+  "tall_all": [
+   0.22817049533851352,
+   1.4124310575358543,
+   2.99955880413371
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "bound": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   1.0
+  ],
+  "tall_all": "k=3 singular triplets did not converge within kmax=3 iterations. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "deflation": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 0.31500033242749687,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "estimate": {
+  "smallest_of_100": [
+   1.000000000000006,
+   1.9999999999999962,
+   2.999999999999999
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 0.8384053411320191,
+   "above 1e-10": 67
+  },
+  "split_matrix": [
+   1.0000000000000036,
+   1.9999999999999976
+  ],
+  "products": {
+   "1": [
+    7827,
+    "right"
+   ],
+   "4": [
+    4737,
+    "right"
+   ],
+   "5": [
+    4467,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 1
+  }
+ },
+ "split": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": "k=2 singular triplets did not converge within kmax=20 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "keep k": {
+  "smallest_of_100": [
+   1.0000000000000002,
+   2.000000000000005,
+   2.999999999999994
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 1.8668400159072007e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   0.9999999999999991,
+   1.9999999999999956
+  ],
+  "products": {
+   "1": [
+    18003,
+    "error"
+   ],
+   "4": [
+    72009,
+    "error"
+   ],
+   "5": [
+    90011,
+    "error"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 9
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 14
+  }
+ },
+ "keep 2k": {
+  "smallest_of_100": [
+   1.0000000000000033,
+   2.000000000000001,
+   2.9999999999999956
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 4.391709218509732e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000024,
+   2.0000000000000027
+  ],
+  "products": {
+   "1": [
+    16005,
+    "error"
+   ],
+   "4": [
+    20177,
+    "right"
+   ],
+   "5": [
+    12341,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 40
+  }
+ },
+ "paper limit": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 7
+  }
+ },
+ "refine": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764415416693481e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4529,
+    "right"
+   ],
+   "5": [
+    4207,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 40,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "limit": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 2652.227433188566,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ "norm": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": [
+   1.0000000000000033,
+   2.000000000000003
+  ],
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  }
+ }
+}

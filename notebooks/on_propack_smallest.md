@@ -3,7 +3,7 @@ title: 'On wrong smallest singular values from `svds` with `solver="propack"`'
 date: '2026-12-24'
 bibliography:
   - ../library.bib
-  - ../misc.bib
+  - ../scipy.bib
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
@@ -159,12 +159,12 @@ A V_d = U_{d+1} B_d
 $$
 
 where $B_d$ has $d + 1$ rows and $d$ columns, and is zero except on the diagonal
-and just below it [@larsen1998lanczos]. The number $d$ is the *dimension* of the
+and just below it [@larsen1998lanczos_bidiagonalization]. The number $d$ is the *dimension* of the
 Krylov subspace. `svds` calls its limit `maxiter`.
 
 The singular values of the small matrix $B_d$ are the *Ritz values*. The large
 Ritz values approach the large singular values of $A$ quickly. The small ones
-are slow [@kokiopoulou2004smallest].
+are slow [@kokiopoulou2004computing_smallest].
 
 (sec-small-restart)=
 
@@ -175,7 +175,7 @@ restarts. It keeps $k$ vector pairs, and builds the others again. It must first
 choose a better starting vector.
 
 The method applies $p = d - k$ *shifts* $\mu_1, \dots, \mu_p$
-[@sorensen1992implicit]. The new starting vector is
+[@sorensen1992implicit_application]. The new starting vector is
 
 $$
 u_\text{new} \propto \prod_{i=1}^{p} (A A^\top - \mu_i^2 I) \, u_\text{old}
@@ -519,10 +519,10 @@ vectors. [](#sec-small-rerun) shows that some published tests have this property
 and do not find the fault.
 
 The fix is `i < dim - k`. This is also the published method: with $d = k + p$,
-the shifts are the $p$ largest Ritz values [@kokiopoulou2004smallest].
+the shifts are the $p$ largest Ritz values [@kokiopoulou2004computing_smallest].
 
 A talk by the author of PROPACK suggests a reason for the zeros. For the largest
-values, it replaces a bad shift with 0 [@larsen2001combining]. That is safe
+values, it replaces a bad shift with 0 [@larsen2001combining_implicit]. That is safe
 there, because 0 is far from the wanted values. For the smallest values, 0 is
 the worst choice. All the tests in the talk are for the largest values.
 
@@ -798,15 +798,15 @@ In exact arithmetic, each new vector is orthogonal to all the earlier ones.
 Rounding errors spoil this as the steps continue. To correct a vector at each
 step is slow. PROPACK calculates an *estimate* of the largest dot product
 between the new unit vector and the earlier ones, and does not look at the
-vectors [@larsen1998lanczos]. When the estimate is more than
+vectors [@larsen1998lanczos_bidiagonalization]. When the estimate is more than
 $\delta = \sqrt{\epsilon}$, about $1.5 \times 10^{-8}$, PROPACK corrects the
 vector. This is *partial reorthogonalization*. The $\delta$ is SciPy's default;
 Larsen's report uses $\sqrt{\epsilon / d}$, and his later talk uses
-$\sqrt{\epsilon / (2d + 1)}$ [@larsen2001combining]. Both are smaller.
+$\sqrt{\epsilon / (2d + 1)}$ [@larsen2001combining_implicit]. Both are smaller.
 
 The estimate is a recurrence. It uses the numbers in $B$, and it is only valid
 if $A V = U B$ is true to rounding error. If the estimate is too low, PROPACK can
-calculate false singular values [@larsen1998lanczos].
+calculate false singular values [@larsen1998lanczos_bidiagonalization].
 
 (sec-small-ranges)=
 
@@ -1026,10 +1026,10 @@ extra products with $A$.
 ### The published method is not enough
 
 PROPACK's author knew that a restart can spoil the vectors. His talk gives a
-method that costs less than the fix above [@larsen2001combining]. After each
+method that costs less than the fix above [@larsen2001combining_implicit]. After each
 restart, correct the last column of $U$ and the last column of $V$ against the
 other columns. Then continue with partial reorthogonalization. A later paper uses
-the same method [@kokiopoulou2004smallest].
+the same method [@kokiopoulou2004computing_smallest].
 
 PROPACK does only half of this. `dlanbpro` corrects the last column of $U$. No
 code corrects the last column of $V$, in Fortran or in C.
@@ -1192,7 +1192,7 @@ If the estimate is infinite, PROPACK finds that every new vector is too small to
 use, and puts 0 in $B$. The fix is to use absolute values.
 
 The published estimate is the largest absolute column sum of $B^\top B$
-[@larsen1998lanczos]. The code adds products of entries, such as
+[@larsen1998lanczos_bidiagonalization]. The code adds products of entries, such as
 $\alpha_j \beta_j$, with their signs. A negative product makes the estimate too
 small. [This patch](propack_fixes/norm_terms.patch) uses the absolute values of
 the products too. It changes no count in this notebook, but it makes the code
@@ -1405,8 +1405,8 @@ the other patches. The next section needs it.
 ## The fixes and the published algorithm
 
 Three sources describe the algorithm: Larsen's report, with its MATLAB code
-[@larsen1998lanczos]; his talk on restarts [@larsen2001combining]; and a paper on
-the smallest values [@kokiopoulou2004smallest]. This table does not include
+[@larsen1998lanczos_bidiagonalization]; his talk on restarts [@larsen2001combining_implicit]; and a paper on
+the smallest values [@kokiopoulou2004computing_smallest]. This table does not include
 `ranges`, `new vector` and `basis`, which are errors in the change from Fortran
 to C, or `invariant`, which is an index outside an array:
 
@@ -1597,7 +1597,7 @@ than 30% more. The cost grows with the subspace. With `maxiter=200`, the call
 takes twice as long, although it needs fewer products. The extra time is
 therefore not in the products. The likely cause is the correction of the
 vectors: the work for full reorthogonalization grows as the square of the number
-of steps [@larsen1998lanczos].
+of steps [@larsen1998lanczos_bidiagonalization].
 
 (sec-small-published-cost)=
 

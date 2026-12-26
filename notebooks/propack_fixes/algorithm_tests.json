@@ -1,0 +1,1641 @@
+{
+ "before": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 10,
+   "failed": 2
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "failed": 26,
+   "passed": 82
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "failed": 2,
+   "passed": 2
+  },
+  "test_small_coupling_kept": {
+   "failed": 8
+  },
+  "test_restart_limit_raises": {
+   "failed": 8
+  },
+  "test_not_converged_message": {
+   "failed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "failed": 2
+  },
+  "test_restart_after_new_vector": {
+   "failed": 4
+  },
+  "test_smallest_after_restart": {
+   "failed": 12
+  },
+  "test_smallest_default_shifts": {
+   "failed": 15,
+   "passed": 1
+  },
+  "test_smallest_restart_size": {
+   "failed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "failed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "failed": 2
+  },
+  "test_smallest_repeated": {
+   "failed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "after": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "shifts": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "failed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 9,
+   "failed": 3
+  },
+  "test_smallest_default_shifts": {
+   "failed": 10,
+   "passed": 6
+  },
+  "test_smallest_restart_size": {
+   "failed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "failed": 2
+  },
+  "test_smallest_repeated": {
+   "failed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 7,
+   "failed": 1
+  }
+ },
+ "transpose": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 1,
+   "failed": 1
+  },
+  "test_restart_after_new_vector": {
+   "passed": 2,
+   "failed": 2
+  },
+  "test_smallest_after_restart": {
+   "passed": 6,
+   "failed": 6
+  },
+  "test_smallest_default_shifts": {
+   "passed": 8,
+   "failed": 8
+  },
+  "test_smallest_restart_size": {
+   "passed": 4,
+   "failed": 4
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 4,
+   "failed": 4
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "error": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 10,
+   "failed": 2
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "failed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 1,
+   "failed": 1
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "failed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "subspace": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 94,
+   "failed": 14
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "last row": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "failed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "failed": 36,
+   "passed": 72
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "bound": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "failed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "failed": 36,
+   "passed": 72
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "deflation": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 3,
+   "failed": 1
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "failed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "estimate": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "failed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "split": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "failed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "keep k": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "failed": 4,
+   "passed": 12
+  },
+  "test_smallest_restart_size": {
+   "failed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "failed": 1,
+   "passed": 1
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "keep 2k": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 12,
+   "failed": 4
+  },
+  "test_smallest_restart_size": {
+   "failed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "paper limit": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 15,
+   "failed": 1
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "refine": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "failed": 5,
+   "passed": 3
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "limit": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "failed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ },
+ "norm": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_invariant_subspace": {
+   "passed": 4
+  },
+  "test_invariant_subspace_without_converged_values": {
+   "passed": 12
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  }
+ }
+}

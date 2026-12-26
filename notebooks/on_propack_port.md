@@ -3,7 +3,7 @@ title: 'On the errors in the C port of PROPACK: a guided reading of the patch'
 date: '2026-12-24'
 bibliography:
   - ../library.bib
-  - ../misc.bib
+  - ../scipy.bib
 kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
@@ -35,7 +35,7 @@ This notebook reads the patch one change at a time. [](on_propack_crash.md) and
 
 ### What PROPACK does
 
-PROPACK uses Lanczos bidiagonalization [@larsen1998lanczos]. It builds two sets of
+PROPACK uses Lanczos bidiagonalization [@larsen1998lanczos_bidiagonalization]. It builds two sets of
 vectors, one step at a time. They are the columns of the matrices $U$ and $V$. After
 some steps, the large matrix $A$ is replaced by a small one, $B$, whose singular values
 are close to those of $A$.

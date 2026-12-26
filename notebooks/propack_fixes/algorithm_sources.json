@@ -1,0 +1,1186 @@
+{
+ "fortran": {
+  "shifts": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     321
+    ],
+    "text": [
+     "do i=1,k"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     321
+    ],
+    "text": [
+     "do i=1,k"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     324
+    ],
+    "text": [
+     "do i=1,k"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     323
+    ],
+    "text": [
+     "do i=1,k"
+    ],
+    "in 2005": true
+   }
+  },
+  "error": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     200,
+     300
+    ],
+    "text": [
+     "info = 0",
+     "info = dim"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     200,
+     300
+    ],
+    "text": [
+     "info = 0",
+     "info = dim"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     203,
+     303
+    ],
+    "text": [
+     "info = 0",
+     "info = dim"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     202,
+     302
+    ],
+    "text": [
+     "info = 0",
+     "info = dim"
+    ],
+    "in 2005": true
+   }
+  },
+  "error, lansvd": {
+   "s": {
+    "path": "single/slansvd.F",
+    "lines": [
+     256
+    ],
+    "text": [
+     "info = -1"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd.F",
+    "lines": [
+     256
+    ],
+    "text": [
+     "info = -1"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd.F",
+    "lines": [
+     267
+    ],
+    "text": [
+     "info = -1"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd.F",
+    "lines": [
+     266
+    ],
+    "text": [
+     "info = -1"
+    ],
+    "in 2005": true
+   }
+  },
+  "last row, lansvd_irl": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     224
+    ],
+    "text": [
+     "call sbdqr((dim.eq.min(m,n)),'N',dim,work(ialpha1),"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     224
+    ],
+    "text": [
+     "call dbdqr((dim.eq.min(m,n)),'N',dim,work(ialpha1),"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     227
+    ],
+    "text": [
+     "call sbdqr((dim.eq.min(m,n)),'N',dim,work(ialpha1),"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     226
+    ],
+    "text": [
+     "call dbdqr((dim.eq.min(m,n)),'N',dim,work(ialpha1),"
+    ],
+    "in 2005": true
+   }
+  },
+  "last row, lansvd": {
+   "s": {
+    "path": "single/slansvd.F",
+    "lines": [
+     196
+    ],
+    "text": [
+     "call sbdqr((j.eq.min(m,n)),'N',j,work(ib1),work(ib1+lanmax),"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd.F",
+    "lines": [
+     196
+    ],
+    "text": [
+     "call dbdqr((j.eq.min(m,n)),'N',j,work(ib1),work(ib1+lanmax),"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd.F",
+    "lines": [
+     207
+    ],
+    "text": [
+     "call sbdqr((j.eq.min(m,n)),'N',j,work(ib1),work(ib1+lanmax),"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd.F",
+    "lines": [
+     206
+    ],
+    "text": [
+     "call dbdqr((j.eq.min(m,n)),'N',j,work(ib1),work(ib1+lanmax),"
+    ],
+    "in 2005": true
+   }
+  },
+  "last row, ritzvec": {
+   "s": {
+    "path": "single/sritzvec.F",
+    "lines": [
+     116
+    ],
+    "text": [
+     "call sbdqr((dim.eq.min(m,n)),jobu,dim,D,E,c1,c2,work(imt),dim+1)"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dritzvec.F",
+    "lines": [
+     116
+    ],
+    "text": [
+     "call dbdqr((dim.eq.min(m,n)),jobu,dim,D,E,c1,c2,work(imt),dim+1)"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/critzvec.F",
+    "lines": [
+     111
+    ],
+    "text": [
+     "call sbdqr((dim.eq.min(m,n)),jobu,dim,D,E,c1,c2,work(imt),dim+1)"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zritzvec.F",
+    "lines": [
+     110
+    ],
+    "text": [
+     "call dbdqr((dim.eq.min(m,n)),jobu,dim,D,E,c1,c2,work(imt),dim+1)"
+    ],
+    "in 2005": true
+   }
+  },
+  "bound, lansvd_irl": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     238
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     238
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     241
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     240
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   }
+  },
+  "bound, lansvd": {
+   "s": {
+    "path": "single/slansvd.F",
+    "lines": [
+     208
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd.F",
+    "lines": [
+     208
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd.F",
+    "lines": [
+     219
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd.F",
+    "lines": [
+     218
+    ],
+    "text": [
+     "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+    ],
+    "in 2005": true
+   }
+  },
+  "deflation": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "lines": [
+     355,
+     478
+    ],
+    "text": [
+     "else if (.not. force_reorth) then",
+     "else if (.not. force_reorth) then"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "lines": [
+     354,
+     477
+    ],
+    "text": [
+     "else if (.not. force_reorth) then",
+     "else if (.not. force_reorth) then"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "lines": [
+     371,
+     499
+    ],
+    "text": [
+     "else if (.not. force_reorth) then",
+     "else if (.not. force_reorth) then"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "lines": [
+     371,
+     500
+    ],
+    "text": [
+     "else if (.not. force_reorth) then",
+     "else if (.not. force_reorth) then"
+    ],
+    "in 2005": true
+   }
+  },
+  "estimate": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "lines": [
+     249,
+     250
+    ],
+    "text": [
+     "call sset_mu(k0,work(imu),iwork(iidx),epsn2)",
+     "call sset_mu(k0,work(inu),iwork(iidx),epsn2)"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "lines": [
+     248,
+     249
+    ],
+    "text": [
+     "call dset_mu(k0,work(imu),iwork(iidx),epsn2)",
+     "call dset_mu(k0,work(inu),iwork(iidx),epsn2)"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "lines": [
+     258,
+     259
+    ],
+    "text": [
+     "call sset_mu(k0,swork(imu),iwork(iidx),epsn2)",
+     "call sset_mu(k0,swork(inu),iwork(iidx),epsn2)"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "lines": [
+     257,
+     258
+    ],
+    "text": [
+     "call dset_mu(k0,dwork(imu),iwork(iidx),epsn2)",
+     "call dset_mu(k0,dwork(inu),iwork(iidx),epsn2)"
+    ],
+    "in 2005": true
+   }
+  },
+  "keep": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     171
+    ],
+    "text": [
+     "k = dim-p"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     171
+    ],
+    "text": [
+     "k = dim-p"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     174
+    ],
+    "text": [
+     "k = dim-p"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     173
+    ],
+    "text": [
+     "k = dim-p"
+    ],
+    "in 2005": true
+   }
+  },
+  "refine": {
+   "s": {
+    "path": "single/slansvd_irl.F",
+    "lines": [
+     246
+    ],
+    "text": [
+     "call srefinebounds(min(m,n),dim,work(ialpha1),work(ibnd),"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlansvd_irl.F",
+    "lines": [
+     246
+    ],
+    "text": [
+     "call drefinebounds(min(m,n),dim,work(ialpha1),work(ibnd),"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clansvd_irl.F",
+    "lines": [
+     249
+    ],
+    "text": [
+     "call srefinebounds(min(m,n),dim,work(ialpha1),work(ibnd),"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlansvd_irl.F",
+    "lines": [
+     248
+    ],
+    "text": [
+     "call drefinebounds(min(m,n),dim,work(ialpha1),work(ibnd),"
+    ],
+    "in 2005": true
+   }
+  },
+  "limit": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "lines": [
+     373,
+     504
+    ],
+    "text": [
+     "if (alpha .lt. anorm*epsn .and. j.lt.k) then",
+     "if (beta .lt. anorm*epsn .and. j.lt.k) then"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "lines": [
+     372,
+     503
+    ],
+    "text": [
+     "if (alpha .lt. anorm*epsn .and. j.lt.k) then",
+     "if (beta .lt. anorm*epsn .and. j.lt.k) then"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "lines": [
+     389,
+     525
+    ],
+    "text": [
+     "if (alpha .lt. anorm*epsn .and. j.lt.k) then",
+     "if (beta .lt. anorm*epsn .and. j.lt.k) then"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "lines": [
+     389,
+     526
+    ],
+    "text": [
+     "if (alpha .lt. anorm*epsn .and. j.lt.k) then",
+     "if (beta .lt. anorm*epsn .and. j.lt.k) then"
+    ],
+    "in 2005": true
+   }
+  },
+  "norm": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "lines": [
+     259
+    ],
+    "text": [
+     "amax = max(amax,B(j,1),B(j,2))"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "lines": [
+     258
+    ],
+    "text": [
+     "amax = max(amax,B(j,1),B(j,2))"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "lines": [
+     268
+    ],
+    "text": [
+     "amax = max(amax,B(j,1),B(j,2))"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "lines": [
+     267
+    ],
+    "text": [
+     "amax = max(amax,B(j,1),B(j,2))"
+    ],
+    "in 2005": true
+   }
+  },
+  "transpose": {
+   "c": {
+    "path": "complex8/cgemm_ovwr.F",
+    "lines": [
+     57
+    ],
+    "text": [
+     "C(i,j) = C(i,j) + A(i,l)*B(j,l)"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zgemm_ovwr.F",
+    "lines": [
+     57
+    ],
+    "text": [
+     "C(i,j) = C(i,j) + A(i,l)*B(j,l)"
+    ],
+    "in 2005": true
+   }
+  }
+ },
+ "c": {
+  "shifts": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     178
+    ],
+    "text": [
+     "for (i = 0; i < k; i++)"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     412
+    ],
+    "text": [
+     "for (i = 0; i < k; i++)"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     644
+    ],
+    "text": [
+     "for (i = 0; i < k; i++)"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     879
+    ],
+    "text": [
+     "for (i = 0; i < k; i++)"
+    ]
+   }
+  },
+  "error": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     67,
+     154
+    ],
+    "text": [
+     "*info = 0;",
+     "*info = dim;"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     304,
+     388
+    ],
+    "text": [
+     "*info = 0;",
+     "*info = dim;"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     539,
+     620
+    ],
+    "text": [
+     "*info = 0;",
+     "*info = dim;"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     771,
+     855
+    ],
+    "text": [
+     "*info = 0;",
+     "*info = dim;"
+    ]
+   }
+  },
+  "last row, lansvd_irl": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     87
+    ],
+    "text": [
+     "sbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1],"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     323
+    ],
+    "text": [
+     "dbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     558
+    ],
+    "text": [
+     "sbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     790
+    ],
+    "text": [
+     "dbdqr((dim == int_min(m, n)), 0, dim, &work[ialpha1], &work[ibeta1], &work[ibnd + dim - 1], &work[ibnd + dim], &work[ip], dim + 1);"
+    ]
+   }
+  },
+  "last row, lansvd": {
+   "s": {
+    "path": "lansvd.c",
+    "lines": [
+     81
+    ],
+    "text": [
+     "sbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);"
+    ]
+   },
+   "d": {
+    "path": "lansvd.c",
+    "lines": [
+     224
+    ],
+    "text": [
+     "dbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);"
+    ]
+   },
+   "c": {
+    "path": "lansvd.c",
+    "lines": [
+     370
+    ],
+    "text": [
+     "sbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);"
+    ]
+   },
+   "z": {
+    "path": "lansvd.c",
+    "lines": [
+     516
+    ],
+    "text": [
+     "dbdqr((j == int_min(m, n)), 0, j, &work[ib1], &work[ib1 + lanmax], &work[ibnd + j - 1], &work[ibnd + j], &work[ip], lanmax + 1);"
+    ]
+   }
+  },
+  "last row, ritzvec": {
+   "s": {
+    "path": "ritzvec.c",
+    "lines": [
+     29
+    ],
+    "text": [
+     "sbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);"
+    ]
+   },
+   "d": {
+    "path": "ritzvec.c",
+    "lines": [
+     75
+    ],
+    "text": [
+     "dbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);"
+    ]
+   },
+   "c": {
+    "path": "ritzvec.c",
+    "lines": [
+     122
+    ],
+    "text": [
+     "sbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);"
+    ]
+   },
+   "z": {
+    "path": "ritzvec.c",
+    "lines": [
+     172
+    ],
+    "text": [
+     "dbdqr((dim == (m < n ? m : n)), jobu, dim, D, E, &c1, &c2, &work[imt], dim+1);"
+    ]
+   }
+  },
+  "bound, lansvd_irl": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     105
+    ],
+    "text": [
+     "work[ibnd + i] = fabsf(rnorm * work[ibnd + i]);"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     339
+    ],
+    "text": [
+     "work[ibnd + i] = fabs(rnorm * work[ibnd + i]);"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     572
+    ],
+    "text": [
+     "for (i = 0; i < dim; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     806
+    ],
+    "text": [
+     "work[ibnd + i] = fabs(rnorm * work[ibnd + i]);"
+    ]
+   }
+  },
+  "bound, lansvd": {
+   "s": {
+    "path": "lansvd.c",
+    "lines": [
+     95
+    ],
+    "text": [
+     "for (i = 0; i < j+1; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }"
+    ]
+   },
+   "d": {
+    "path": "lansvd.c",
+    "lines": [
+     238
+    ],
+    "text": [
+     "for (i = 0; i < j+1; i++) { work[ibnd + i] = fabs(rnorm * work[ibnd + i]); }"
+    ]
+   },
+   "c": {
+    "path": "lansvd.c",
+    "lines": [
+     384
+    ],
+    "text": [
+     "for (i = 0; i < j+1; i++) { work[ibnd + i] = fabsf(rnorm * work[ibnd + i]); }"
+    ]
+   },
+   "z": {
+    "path": "lansvd.c",
+    "lines": [
+     530
+    ],
+    "text": [
+     "for (i = 0; i < j+1; i++) { work[ibnd + i] = fabs(rnorm * work[ibnd + i]); }"
+    ]
+   }
+  },
+  "deflation": {
+   "s": {
+    "path": "lanbpro.c",
+    "lines": [
+     321,
+     428
+    ],
+    "text": [
+     "if ((full_reorth) || (eta == 0.0f))",
+     "if ((full_reorth) || (eta == 0.0f))"
+    ]
+   },
+   "d": {
+    "path": "lanbpro.c",
+    "lines": [
+     708,
+     814
+    ],
+    "text": [
+     "if ((full_reorth) || (eta == 0.0))",
+     "if ((full_reorth) || (eta == 0.0))"
+    ]
+   },
+   "c": {
+    "path": "lanbpro.c",
+    "lines": [
+     1095,
+     1198
+    ],
+    "text": [
+     "if ((full_reorth) || (eta == 0.0f))",
+     "if ((full_reorth) || (eta == 0.0f))"
+    ]
+   },
+   "z": {
+    "path": "lanbpro.c",
+    "lines": [
+     1480,
+     1583
+    ],
+    "text": [
+     "if ((full_reorth) || (eta == 0.0))",
+     "if ((full_reorth) || (eta == 0.0))"
+    ]
+   }
+  },
+  "keep": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     40
+    ],
+    "text": [
+     "k = dim - p;"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     277
+    ],
+    "text": [
+     "k = dim - p;"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     512
+    ],
+    "text": [
+     "k = dim - p;"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     744
+    ],
+    "text": [
+     "k = dim - p;"
+    ]
+   }
+  },
+  "refine": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     111
+    ],
+    "text": [
+     "srefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     345
+    ],
+    "text": [
+     "drefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     577
+    ],
+    "text": [
+     "srefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     812
+    ],
+    "text": [
+     "drefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);"
+    ]
+   }
+  },
+  "restart": {
+   "s": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     235
+    ],
+    "text": [
+     "rnorm = work[ibeta + k - 1];"
+    ]
+   },
+   "d": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     469
+    ],
+    "text": [
+     "rnorm = work[ibeta + k - 1];"
+    ]
+   },
+   "c": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     701
+    ],
+    "text": [
+     "rnorm = work[ibeta + k - 1];"
+    ]
+   },
+   "z": {
+    "path": "lansvd_irl.c",
+    "lines": [
+     936
+    ],
+    "text": [
+     "rnorm = work[ibeta + k - 1];"
+    ]
+   }
+  },
+  "limit": {
+   "s": {
+    "path": "lanbpro.c",
+    "lines": [
+     339,
+     455
+    ],
+    "text": [
+     "if ((alpha < anorm * epsn) && (j < *k - 1))",
+     "if ((beta < anorm * epsn) && (j < *k - 1))"
+    ]
+   },
+   "d": {
+    "path": "lanbpro.c",
+    "lines": [
+     725,
+     842
+    ],
+    "text": [
+     "if ((alpha < anorm * epsn) && (j < *k - 1))",
+     "if ((beta < anorm * epsn) && (j < *k - 1))"
+    ]
+   },
+   "c": {
+    "path": "lanbpro.c",
+    "lines": [
+     1113,
+     1226
+    ],
+    "text": [
+     "if ((alpha < anorm * epsn) && (j < *k - 1))",
+     "if ((beta < anorm * epsn) && (j < *k - 1))"
+    ]
+   },
+   "z": {
+    "path": "lanbpro.c",
+    "lines": [
+     1498,
+     1611
+    ],
+    "text": [
+     "if ((alpha < anorm * epsn) && (j < *k - 1))",
+     "if ((beta < anorm * epsn) && (j < *k - 1))"
+    ]
+   }
+  },
+  "norm": {
+   "s": {
+    "path": "lanbpro.c",
+    "lines": [
+     239
+    ],
+    "text": [
+     "amax = fmaxf(amax, fmaxf(B[j], B[j + ldb]));"
+    ]
+   },
+   "d": {
+    "path": "lanbpro.c",
+    "lines": [
+     627
+    ],
+    "text": [
+     "amax = fmax(amax, fmax(B[j], B[j + ldb]));"
+    ]
+   },
+   "c": {
+    "path": "lanbpro.c",
+    "lines": [
+     1018
+    ],
+    "text": [
+     "amax = fmaxf(amax, fmaxf(B[j], B[j + ldb]));"
+    ]
+   },
+   "z": {
+    "path": "lanbpro.c",
+    "lines": [
+     1403
+    ],
+    "text": [
+     "amax = fmax(amax, fmax(B[j], B[j + ldb]));"
+    ]
+   }
+  },
+  "transpose": {
+   "c": {
+    "path": "gemm_overwrite.c",
+    "lines": [
+     301
+    ],
+    "text": [
+     "float b_val = B[j + l * ldb];"
+    ]
+   },
+   "z": {
+    "path": "gemm_overwrite.c",
+    "lines": [
+     396
+    ],
+    "text": [
+     "double b_val = B[j + l * ldb];"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,1016 @@
+{
+ "ARPACK": {
+  "LM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3548
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3668
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3724
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1080
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4434
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2160
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2134
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2170
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1080
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2692
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2132
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2266
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2176
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1080
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 2690
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3494
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3710
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 3618
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1080
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4434
+    }
+   }
+  },
+  "SM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 60062
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 10974
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 10962
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 22522
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 33074
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6550
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6592
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 13140
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 35226
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6396
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6254
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 13074
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 62890
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 11084
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 10512
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 504
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 22208
+    }
+   }
+  }
+ },
+ "after": {
+  "LM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1460
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1436
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1038
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1260
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1214
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1074
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1268
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 10,
+     "products": 1218
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1212
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1036
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 18,
+     "products": 1380
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1440
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1444
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1058
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   }
+  },
+  "SM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 17882
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6642
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6492
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 10578
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 13170
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4910
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4322
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 7018
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 13634
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4616
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 4338
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 7004
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 18222
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6682
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 6340
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 10550
+    }
+   }
+  }
+ },
+ "before": {
+  "LM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1460
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1436
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 456
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 3,
+     "error": 0,
+     "products": 1053
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1260
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1214
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 456
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 1110
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1268
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 10,
+     "products": 1218
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1212
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 456
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 7,
+     "error": 0,
+     "products": 1023
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 18,
+     "products": 1380
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1440
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1444
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 456
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 2,
+     "error": 0,
+     "products": 1062
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   }
+  },
+  "SM": {
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296170
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296174
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296180
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 456
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296186
+    }
+   },
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296183
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296185
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1289510
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 456
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1296201
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1314228
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1316582
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 23,
+     "error": 0,
+     "products": 1228442
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 456
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1310562
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1314119
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1314091
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1311263
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 456
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 24,
+     "error": 0,
+     "products": 1299862
+    }
+   }
+  }
+ },
+ "deflation": {
+  "LM": {
+   "complex64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1260
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1214
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 2,
+     "error": 0,
+     "products": 1076
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1268
+    }
+   },
+   "complex128": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1460
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1436
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 6,
+     "error": 0,
+     "products": 1026
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   },
+   "float32": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 8,
+     "products": 1216
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 10,
+     "products": 1218
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 9,
+     "products": 1212
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 7,
+     "error": 0,
+     "products": 1020
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 18,
+     "products": 1380
+    }
+   },
+   "float64": {
+    "random, 100 x 100": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1440
+    },
+    "random, 150 x 80": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1428
+    },
+    "random, 80 x 150": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 16,
+     "products": 1444
+    },
+    "random, 12 x 8": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 0,
+     "products": 408
+    },
+    "rank 3, 60 x 50": {
+     "searches": 24,
+     "wrong": 4,
+     "error": 0,
+     "products": 1048
+    },
+    "convection-diffusion, 144 x 144": {
+     "searches": 24,
+     "wrong": 0,
+     "error": 24,
+     "products": 1464
+    }
+   }
+  }
+ }
+}

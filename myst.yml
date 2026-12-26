@@ -38,6 +38,7 @@ project:
         - file: notebooks/bresenham_nd_cython.md
     - title: Other libraries
       children:
+        - file: notebooks/on_propack_algorithm.md
         - file: notebooks/on_propack_port.md
         - file: notebooks/on_propack_smallest.md
         - file: notebooks/on_propack_crash.md
