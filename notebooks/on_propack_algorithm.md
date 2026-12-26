@@ -18,6 +18,7 @@ https://github.com/rmlarsen/propack | The current version of PROPACK, from its a
 :::
 
 :::{changelog}
+2026-12-26 | claude-code:claude-opus-5-6 | Explain and measure the improvements for the largest values of low-rank matrices, and correct the summary of that case
 2026-12-26 | claude-code:claude-opus-5-6 | Assess the use of PROPACK before and after the patch, on 53 published matrices; add changes 8, 10, 11 and 13, and give the later changes new numbers
 2026-12-26 | claude-code:claude-opus-5-6 | Create workbook
 :::
@@ -52,9 +53,9 @@ plt.rcParams.update({'figure.dpi': 110, 'font.size': 9, 'axes.titlesize': 9,
 ```{code-cell} ipython3
 # Results from separate builds of SciPy; the last section describes them.
 fixes = Path('propack_fixes')
-compare, demos, tests, sources, collection = (
+compare, demos, tests, sources, collection, low_rank = (
     json.loads((fixes / f'algorithm_{name}.json').read_text())
-    for name in ('compare', 'demos', 'tests', 'sources', 'collection'))
+    for name in ('compare', 'demos', 'tests', 'sources', 'collection', 'low_rank'))
 ```
 
 +++
@@ -68,8 +69,8 @@ compare, demos, tests, sources, collection = (
 | Task | Before the patch | After the patch |
 | --- | --- | --- |
 | The smallest values, `which='SM'` | **No.** Most results are wrong, with no error message | **Yes**, with the two limits below. It is as reliable as ARPACK in the test below, and often uses fewer products |
-| The largest values, `which='LM'`, default options | **Poor.** More than half of the searches in the test end with an error message | **The same.** Matrices of low rank now work |
-| The largest values, with `maxiter=200` | **Yes**, but not for matrices of low rank | **Yes** |
+| The largest values, `which='LM'`, default options | **Poor.** More than half of the searches in the test end with an error message | **The same**, but the results for matrices of [low rank](#sec-alg-lowrank) are now right |
+| The largest values, with `maxiter=200` | **Mostly.** If $k$ is larger than the rank of $A$, about 1 in 7 searches gives a wrong result or an error message. For smaller $k$, this is [rare](#sec-alg-lowrank) | **Yes** |
 
 There are two limits after the patch. PROPACK can miss a singular value that is exactly 0, and it can miss
 a copy of a repeated value. It gives no error message then.
@@ -178,8 +179,163 @@ others after a restart. [The other notebook](#sec-small-performance) measures th
 
 The wrong results are from two matrices with largest values that are equal, or almost equal.
 
-These matrices do not show the fault that the patch corrects for `LM`. It needs a matrix of low rank, and
-[the comparison](#sec-alg-often) has it.
+These matrices do not show the fault that the patch corrects for `LM`. It needs a matrix of low rank.
+
++++
+
+(sec-alg-lowrank)=
+
+### The largest values of matrices of low rank
+
+`which='LM'` is the default of `svds`. The patch corrects this search for matrices of low rank.
+
+The next matrix has 60 rows, 50 columns and rank 20. Its singular values are 20, 19, ..., 1. Ask for the four largest, with `maxiter=200`:
+
+```{code-cell} ipython3
+def example(name):
+    """Return the values of one search, before and after the patch."""
+    rows = {'true': low_rank['after']['examples'][name]['true']}
+    rows |= {build: low_rank[build]['examples'][name]['values']
+             for build in ('before', 'after')}
+    return pd.DataFrame(rows).T.round(3)
+
+
+example('k < rank')
+```
+
+**Before the patch, the third value is false.** $A$ has no singular value near 18.587. The value 17 is missing. There is no error
+message.
+
+In a second example, the rank is 10, and the search asks for 12 values. The values are right before the patch, but
+the singular vectors are not orthogonal:
+
+```{code-cell} ipython3
+pd.DataFrame({'largest error in the dot products': {
+    build: '{:.1e}'.format(low_rank[build]['examples']['k > rank']['dots'])
+    for build in ('before', 'after', 'ARPACK')}})
+```
+
++++
+
+#### Where the fault comes from
+
+PROPACK adds one column to $V$ and one to $U$ in each step. In exact arithmetic, a new column is orthogonal to the earlier ones.
+For a matrix of rank 20, there are only 20 such columns in the range of $A^\top$. The new column 21 has a length of 0, and only rounding errors remain.
+PROPACK then scales it to length 1, and this makes the errors large too.
+
+The next cell builds the columns for the first matrix. It measures each new column before any
+correction against the earlier ones, except the last:
+
+```{code-cell} ipython3
+def new_columns(A, count, rng):
+    """Return the length of each new column of V, and its largest dot product
+    with the earlier columns, after scaling it to length 1."""
+    m, n = A.shape
+    U, V = np.zeros((m, count + 1)), np.zeros((n, count))
+    u = A @ rng.standard_normal(n)
+    U[:, 0] = u / np.linalg.norm(u)
+    lengths, dots = [], []
+    for j in range(count):
+        v = A.T @ U[:, j]
+        if j:
+            v -= V[:, j - 1] * (V[:, j - 1] @ v)
+        lengths.append(np.linalg.norm(v))
+        dots.append(np.abs(V[:, :j].T @ v).max(initial=0) / lengths[-1])
+        for _ in range(2):  # Full correction, twice.
+            v -= V[:, :j] @ (V[:, :j].T @ v)
+        V[:, j] = v / np.linalg.norm(v)
+        u = A @ V[:, j]
+        for _ in range(2):
+            u -= U[:, :j + 1] @ (U[:, :j + 1].T @ u)
+        U[:, j + 1] = u / np.linalg.norm(u)
+    return np.array(lengths), np.array(dots)
+
+
+rank, rng = 20, np.random.default_rng(9)
+left, right_vectors = (np.linalg.qr(rng.standard_normal((size, rank)))[0]
+                       for size in (60, 50))
+low = (left * np.linspace(20, 1, rank)) @ right_vectors.T
+lengths, dots = new_columns(low, rank + 1, rng)
+lengths = lengths / 20  # Relative to the norm of the matrix.
+
+fig, ax = plt.subplots(figsize=(6.4, 3))
+column = np.arange(1, rank + 2)
+ax.semilogy(column, lengths, 'o-', ms=4, lw=1, color=C_FIXED)
+ax.semilogy(column[1:], dots[1:], 'o-', ms=4, lw=1, color=C_NOW)
+ax.text(2, 2e-2, 'length, relative to $A$', color=INK)
+ax.text(2, 5e-15, 'largest dot product with the earlier columns', color=INK)
+ax.set(xticks=[1, 5, 10, 15, 20, 21], xticklabels=[1, 5, 10, 15, '', 21],
+       xlabel='new column of $V$', title='A matrix of rank 20: column 21 is only rounding error')
+plt.show()
+```
+
+```{code-cell} ipython3
+# The text depends on this.
+assert dots[:rank].max() < 1e-14 and dots[rank] > 0.1
+assert lengths[:rank].min() > 0.1 and lengths[rank] < 1e-14
+```
+
+Up to column 20, the dot products are below $10^{-14}$. At column 21, one of them is above 0.1. The loss is complete in one step.
+
+PROPACK must correct such a column against *all* the earlier ones. Before the patch, its second pass used the list of columns
+from the first pass. [Change 8](#sec-alg-8) explains this, and corrects it. If the correction leaves a part of an
+earlier vector, the subspace has two columns with the same vector in them. The result can then have a false value,
+or vectors that are not orthogonal.
+
++++
+
+#### How often
+
+The next test has 1200 searches for each `maxiter`. The matrices have 60 to 1000 rows, and ranks from 1 to 50. The singular
+values are evenly spaced or graded. $k$ is 1, 4, the rank, or the rank plus 2. In the last case, the extra values are 0.
+A result has *wrong vectors* if the values are right and the vectors are not.
+[A script](propack_fixes/algorithm_low_rank.py) made the counts:
+
+```{code-cell} ipython3
+def low_rank_counts(builds):
+    """Return the counts for each `maxiter` and size of k."""
+    return pd.concat({(f'maxiter {limit}', kind): pd.DataFrame({
+        name: low_rank[build]['counts'][limit][kind]
+        for name, build in builds.items()}).T.rename(
+            columns={'error': 'error message'})
+        for limit in ('default', '200') for kind in ('k <= rank', 'k > rank')})
+
+
+low_rank_counts({'before the patch': 'before', 'after the patch': 'after',
+                 'ARPACK': 'ARPACK'})
+```
+
+- **After the patch, no result is wrong.** Before it, 39 of the 1200 are wrong with each `maxiter`.
+- **If $k$ is larger than the rank, the patch also removes the error messages.** Before it, 48 of 420 searches
+  give one with the default `maxiter`, and 24 with 200. After it, none does.
+- **If $k$ is not larger than the rank, the default `maxiter` is still too small for some searches.** 107 of 780 end with an error
+  message after the patch. With `maxiter=200`, none does.
+- **A larger `maxiter` is not a remedy for the wrong results.** It lets the number of columns grow past the rank,
+  and the fault is there.
+- **ARPACK gives the right result in all the searches.**
+
++++
+
+#### Which change does it
+
+One build has the old code with *only* [change 8](#sec-alg-8). Another has the full patch *without* change 8:
+
+```{code-cell} ipython3
+low_rank_counts({'before the patch': 'before', 'only change 8': 'only 8',
+                 'without change 8': 'second pass', 'the full patch': 'after'})
+```
+
+- **Change 8 alone removes all the wrong results.** With `maxiter=200`, it removes all the error messages too.
+- **[Change 10](#sec-alg-10) removes the other error messages.** With the default `maxiter` and $k$ larger than the rank, 24 searches
+  give an error message if it is left out.
+- If any other single change is left out, all the counts are the same as for the full patch.
+
+Two more faults affect matrices of low rank. They are in other tests:
+
+- **A very low rank.** For a rank of 1, 2 or 4, PROPACK can stop with the message `An invariant subspace of dimension 2 was found`.
+  [Change 11](#sec-alg-11) corrects this.
+- **Random shapes, data types and `maxiter`.** In [the random searches](#sec-alg-random) for `LM` where a wanted value
+  is 0, 253 of 289 end with an error message before the patch, and 2 are wrong. After it, all are right.
 
 +++
 
@@ -1643,9 +1799,10 @@ One case of `test_smallest_with_isolated_largest` fails without this change.
 ## Check the numbers
 
 The saved results come from builds of SciPy: before the patch, after it, and with the full patch
-except for one change. Three scripts made them:
+except for one change. Four scripts made them:
 [`algorithm_collection.py`](propack_fixes/algorithm_collection.py) for the published matrices,
-[`algorithm_compare.py`](propack_fixes/algorithm_compare.py) for the ordinary ones, and
+[`algorithm_compare.py`](propack_fixes/algorithm_compare.py) for the ordinary ones,
+[`algorithm_low_rank.py`](propack_fixes/algorithm_low_rank.py) for those of low rank, and
 [`algorithm_demos.py`](propack_fixes/algorithm_demos.py) for the demonstrations.
 [`algorithm_sources.py`](propack_fixes/algorithm_sources.py) found the lines for the links. The
 tests are in [a separate patch](propack_fixes/algorithm_tests.patch). This cell checks the text:
@@ -1702,6 +1859,31 @@ for build, low, high in (('before', 53_000, 55_000), ('after', 220, 660),
     assert (frame['products'] / frame['searches']).between(low, high).all()
 
 # The demonstrations: before, after, and with one change left out.
+def low_rank_kinds(build, limit):
+    """Return wrong values, wrong vectors, errors: k <= rank, then k > rank."""
+    return [list(row.values())[2:] for row in low_rank[build]['counts'][limit].values()]
+
+
+full = {'default': [[0, 0, 107], [0, 0, 0]], '200': [[0, 0, 0], [0, 0, 0]]}
+for limit in full:
+    assert low_rank_kinds('ARPACK', limit) == [[0, 0, 0], [0, 0, 0]]
+    for build in low_rank.keys() - {'before', 'only 8', 'ARPACK', 'second pass',
+                                    'last column'}:
+        assert low_rank_kinds(build, limit) == full[limit]
+assert {'after', *changes} < low_rank.keys()
+assert low_rank_kinds('before', 'default') == [[2, 0, 108], [1, 36, 48]]
+assert low_rank_kinds('before', '200') == [[2, 0, 1], [1, 36, 24]]
+assert low_rank_kinds('only 8', 'default') == [[0, 0, 107], [0, 0, 28]]
+assert low_rank_kinds('only 8', '200') == [[0, 0, 0], [0, 0, 0]]
+assert low_rank_kinds('last column', 'default') == [[0, 0, 107], [0, 0, 24]]
+assert low_rank_kinds('last column', '200') == full['200']
+samples = low_rank['before']['examples']
+assert samples['k < rank']['kind'] == 'wrong value'
+assert np.isclose(samples['k < rank']['values'][2], 18.587, atol=1e-3)
+assert samples['k > rank']['kind'] == 'wrong vectors'
+random_zero = [demos[build]['random_searches']['LM, a wanted value is 0']
+               for build in ('before', 'after')]
+assert [list(row.values()) for row in random_zero] == [[289, 2, 253], [289, 0, 0]]
 wrong = {build: {kind: row['wrong'] for kind, row in
                  demos[build]['random_searches'].items()} for build in demos}
 distinct = [f'{which}, distinct values' for which in ('SM', 'LM')]
