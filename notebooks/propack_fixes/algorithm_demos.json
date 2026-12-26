@@ -26,10 +26,18 @@
    "worst": 9.731452822494693e-11,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   0.0,
-   0.0
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "1, 2": [
+    0.0,
+    0.9999999999999998,
+    1.9999999999999998
+   ]
+  },
   "products": {
    "1": [
     18003,
@@ -48,15 +56,96 @@
    "wrong": 40,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 6,
+   "error": 0
+  },
   "small_coupling": 2652.227433188566,
   "single_precision": {
    "wrong": 150,
    "error": 0
   },
-  "small_subspace": {
-   "wrong": 6,
+  "second_pass": {
+   "searches": 640,
+   "wrong": 24,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 66,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 22,
+   "error": 120
+  },
+  "isolated_largest": [
+   [
+    114007,
+    "wrong"
+   ],
+   [
+    114007,
+    "wrong"
+   ],
+   [
+    114007,
+    "wrong"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 2,
+    "error": 253
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 1,
+    "error": 282
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 9,
+    "error": 291
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 1067,
+    "error": 0
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 207,
+    "error": 0
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 147,
+    "error": 0
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "after": {
   "smallest_of_100": [
@@ -83,10 +172,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -105,15 +202,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "shifts": {
   "smallest_of_100": [
@@ -123,8 +301,8 @@
   ],
   "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
   "complex_smallest": {
-   "wrong": 2,
-   "error": 8
+   "wrong": 3,
+   "error": 5
   },
   "tall_smallest": [
    0.9999999999999997
@@ -136,14 +314,22 @@
   ],
   "low_rank_vectors": 3.4139358007223564e-15,
   "restarted_vectors": {
-   "converged": 122,
+   "converged": 127,
    "worst": 6.392715076436807e-13,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   0.9999999999999989,
-   1.999999999999994
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999993,
+    2.000000000000007,
+    2.999999999999988
+   ],
+   "1, 2": [
+    0.9999999999999994,
+    1.9999999999999971,
+    2.999999999999995
+   ]
+  },
   "products": {
    "1": [
     13999,
@@ -168,9 +354,78 @@
   },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
-   "wrong": 51,
-   "error": 33
-  }
+   "wrong": 44,
+   "error": 45
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    66451,
+    "error"
+   ],
+   [
+    66475,
+    "error"
+   ],
+   [
+    66817,
+    "error"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 542,
+    "error": 223
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 1,
+    "error": 106
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 38,
+    "error": 24
+   }
+  },
+  "isolated_largest_single": [
+   "k=3 singular triplets did not converge within kmax=60 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+   "k=3 singular triplets did not converge within kmax=60 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+   "k=3 singular triplets did not converge within kmax=60 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`."
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "transpose": {
   "smallest_of_100": [
@@ -197,10 +452,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -219,15 +482,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 500,
+    "error": 264
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 69,
+    "error": 97
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 53,
+    "error": 36
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "error": {
   "smallest_of_100": [
@@ -256,10 +600,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -278,15 +630,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 737,
+    "error": 0
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 98,
+    "error": 0
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 62,
+    "error": 0
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "subspace": {
   "smallest_of_100": [
@@ -300,7 +733,7 @@
    "error": 0
   },
   "tall_smallest": [
-   0.0
+   0.9999999999999997
   ],
   "tall_all": [
    0.9999999999999997,
@@ -313,10 +746,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -335,15 +776,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.0
+  ]
  },
  "last row": {
   "smallest_of_100": [
@@ -370,10 +892,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -392,15 +922,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 2,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 44,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "bound": {
   "smallest_of_100": [
@@ -423,10 +1034,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -445,15 +1064,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 250
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "deflation": {
   "smallest_of_100": [
@@ -474,16 +1174,24 @@
    2.000000000000001,
    3.0
   ],
-  "low_rank_vectors": 0.31500033242749687,
+  "low_rank_vectors": 3.4139358007223564e-15,
   "restarted_vectors": {
    "converged": 140,
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -502,15 +1210,534 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 11,
+    "error": 244
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 529,
+    "error": 225
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
+ },
+ "second pass": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
    "wrong": 0,
    "error": 0
   },
   "small_subspace": {
    "wrong": 0,
    "error": 0
-  }
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 76,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 6,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 3,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 2,
+    "error": 282
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 49,
+    "error": 256
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 569,
+    "error": 222
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
+ },
+ "last column": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 60,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 16,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 246
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 306
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 525,
+    "error": 218
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 43
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
+ },
+ "fallback": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 120
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "estimate": {
   "smallest_of_100": [
@@ -534,13 +1761,21 @@
   "low_rank_vectors": 3.4139358007223564e-15,
   "restarted_vectors": {
    "converged": 140,
-   "worst": 0.8384053411320191,
-   "above 1e-10": 67
+   "worst": 0.9323027293303922,
+   "above 1e-10": 64
   },
-  "split_matrix": [
-   1.0000000000000036,
-   1.9999999999999976
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999983,
+    2.0,
+    3.000000000000003
+   ],
+   "1, 2": [
+    1.0000000000000033,
+    2.000000000000005,
+    3.000000000000004
+   ]
+  },
   "products": {
    "1": [
     7827,
@@ -559,15 +1794,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 1
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
-   "error": 1
-  }
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 515,
+    "error": 233
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 1,
+    "error": 100
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 41,
+    "error": 24
+   }
+  },
+  "isolated_largest_single": [
+   [
+    1.0000078678131104,
+    1.9999984502792358,
+    2.9999992847442627
+   ],
+   [
+    1.000002384185791,
+    1.9999977350234985,
+    3.0000078678131104
+   ],
+   [
+    0.9999977946281433,
+    2.000000238418579,
+    3.000014066696167
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "split": {
   "smallest_of_100": [
@@ -594,7 +1910,14 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": "k=2 singular triplets did not converge within kmax=20 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": "k=3 singular triplets did not converge within kmax=20 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`."
+  },
   "products": {
    "1": [
     11049,
@@ -613,15 +1936,242 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 443,
+    "error": 290
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 35,
+    "error": 29
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
+ },
+ "purge": {
+  "smallest_of_100": [
+   1.0000000000000058,
+   1.9999999999999958,
+   3.0000000000000018
+  ],
+  "restart_limit": "k=1 singular triplets did not converge within kmax=4 iterations and 1000 restarts. In `svds`, try a larger `maxiter`, or `solver='arpack'`.",
+  "complex_smallest": {
+   "wrong": 0,
+   "error": 0
+  },
+  "tall_smallest": [
+   0.9999999999999997
+  ],
+  "tall_all": [
+   0.9999999999999997,
+   2.000000000000001,
+   3.0
+  ],
+  "low_rank_vectors": 3.4139358007223564e-15,
+  "restarted_vectors": {
+   "converged": 140,
+   "worst": 6.764783178070388e-12,
+   "above 1e-10": 0
+  },
+  "split_matrix": {
+   "38, 39, 40": [
+    1.0000000000000018,
+    1.9999999999999976,
+    2.9999999999999982
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
+  "products": {
+   "1": [
+    11049,
+    "error"
+   ],
+   "4": [
+    4709,
+    "right"
+   ],
+   "5": [
+    4351,
+    "right"
+   ]
+  },
+  "repeated_values": {
    "wrong": 0,
    "error": 0
   },
   "small_subspace": {
    "wrong": 0,
    "error": 0
-  }
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 0
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    42302,
+    "wrong"
+   ],
+   [
+    26739,
+    "wrong"
+   ],
+   [
+    51935,
+    "wrong"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 227
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    2.99999737739563,
+    6.000001430511475,
+    7.999995708465576
+   ],
+   [
+    3.0000088214874268,
+    6.000004768371582,
+    8.000004768371582
+   ],
+   [
+    3.0000011920928955,
+    6.000002861022949,
+    7.999992847442627
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "keep k": {
   "smallest_of_100": [
@@ -645,13 +2195,21 @@
   "low_rank_vectors": 3.4139358007223564e-15,
   "restarted_vectors": {
    "converged": 140,
-   "worst": 1.8668400159072007e-12,
+   "worst": 4.291678123991005e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   0.9999999999999991,
-   1.9999999999999956
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999984,
+    1.9999999999999953,
+    3.000000000000004
+   ],
+   "1, 2": [
+    0.9999999999999988,
+    2.000000000000007,
+    2.9999999999999987
+   ]
+  },
   "products": {
    "1": [
     18003,
@@ -670,15 +2228,96 @@
    "wrong": 0,
    "error": 0
   },
-  "small_coupling": 4.9565048096661695,
-  "single_precision": {
-   "wrong": 0,
-   "error": 9
-  },
   "small_subspace": {
    "wrong": 0,
    "error": 14
-  }
+  },
+  "small_coupling": 4.9565048096661695,
+  "single_precision": {
+   "wrong": 0,
+   "error": 7
+  },
+  "second_pass": {
+   "searches": 640,
+   "wrong": 0,
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    1953,
+    "right"
+   ],
+   [
+    1951,
+    "right"
+   ],
+   [
+    2067,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 515,
+    "error": 242
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 121
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 37,
+    "error": 24
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999894499778748,
+    2.000001907348633,
+    3.00000262260437
+   ],
+   [
+    0.9999972581863403,
+    2.0000054836273193,
+    3.0000011920928955
+   ],
+   [
+    0.9999917149543762,
+    1.999999761581421,
+    3.000007390975952
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "keep 2k": {
   "smallest_of_100": [
@@ -705,10 +2344,18 @@
    "worst": 4.391709218509732e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000024,
-   2.0000000000000027
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999776,
+    1.9999999999998939,
+    2.9999999999995626
+   ],
+   "1, 2": [
+    1.0000000000000013,
+    1.999999999999998,
+    2.999999999999993
+   ]
+  },
   "products": {
    "1": [
     16005,
@@ -727,15 +2374,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 40
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
-   "error": 40
-  }
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    1535,
+    "right"
+   ],
+   [
+    1531,
+    "right"
+   ],
+   [
+    1535,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 503,
+    "error": 259
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 131
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 41,
+    "error": 33
+   }
+  },
+  "isolated_largest_single": [
+   [
+    1.0000072717666626,
+    2.0000059604644775,
+    2.999997854232788
+   ],
+   [
+    0.9999938011169434,
+    2.0000064373016357,
+    3.000002861022949
+   ],
+   [
+    1.0000016689300537,
+    1.9999979734420776,
+    3.0000083446502686
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "paper limit": {
   "smallest_of_100": [
@@ -762,10 +2490,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -784,15 +2520,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 7
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
-   "error": 7
-  }
+   "error": 0
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 525,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 100
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 40,
+    "error": 22
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "refine": {
   "smallest_of_100": [
@@ -819,10 +2636,18 @@
    "worst": 6.764415416693481e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.000000000000001,
+    2.9999999999999973
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -841,15 +2666,96 @@
    "wrong": 40,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 531,
+    "error": 218
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 96
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 52,
+    "error": 17
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.999998927116394,
+    2.0000014305114746,
+    3.0000009536743164
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "limit": {
   "smallest_of_100": [
@@ -876,10 +2782,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -898,15 +2812,96 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 2652.227433188566,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 236
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 590,
+    "error": 186
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 41,
+    "error": 18
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    1.0000016689300537,
+    1.9999988079071045,
+    3.0000085830688477
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  },
  "norm": {
   "smallest_of_100": [
@@ -933,10 +2928,18 @@
    "worst": 6.764783178070388e-12,
    "above 1e-10": 0
   },
-  "split_matrix": [
-   1.0000000000000033,
-   2.000000000000003
-  ],
+  "split_matrix": {
+   "38, 39, 40": [
+    0.9999999999999996,
+    1.999999999999999,
+    3.0
+   ],
+   "1, 2": [
+    1.0000000000000009,
+    2.0000000000000018,
+    2.9999999999999956
+   ]
+  },
   "products": {
    "1": [
     11049,
@@ -955,14 +2958,95 @@
    "wrong": 0,
    "error": 0
   },
+  "small_subspace": {
+   "wrong": 0,
+   "error": 0
+  },
   "small_coupling": 4.9565048096661695,
   "single_precision": {
    "wrong": 0,
    "error": 0
   },
-  "small_subspace": {
+  "second_pass": {
+   "searches": 640,
    "wrong": 0,
    "error": 0
-  }
+  },
+  "last_column": {
+   "searches": 120,
+   "wrong": 0,
+   "error": 0
+  },
+  "very_low_rank": {
+   "searches": 240,
+   "wrong": 0,
+   "error": 0
+  },
+  "isolated_largest": [
+   [
+    855,
+    "right"
+   ],
+   [
+    837,
+    "right"
+   ],
+   [
+    847,
+    "right"
+   ]
+  ],
+  "random_searches": {
+   "LM, a wanted value is 0": {
+    "searches": 289,
+    "wrong": 0,
+    "error": 0
+   },
+   "LM, distinct values": {
+    "searches": 674,
+    "wrong": 0,
+    "error": 281
+   },
+   "LM, repeated values": {
+    "searches": 984,
+    "wrong": 10,
+    "error": 249
+   },
+   "SM, a wanted value is 0": {
+    "searches": 1464,
+    "wrong": 524,
+    "error": 226
+   },
+   "SM, distinct values": {
+    "searches": 230,
+    "wrong": 0,
+    "error": 101
+   },
+   "SM, repeated values": {
+    "searches": 359,
+    "wrong": 39,
+    "error": 23
+   }
+  },
+  "isolated_largest_single": [
+   [
+    0.9999983310699463,
+    2.000000476837158,
+    3.000002145767212
+   ],
+   [
+    1.0000019073486328,
+    1.999998688697815,
+    2.9999992847442627
+   ],
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "wide_smallest": [
+   0.9999999999999997
+  ]
  }
 }

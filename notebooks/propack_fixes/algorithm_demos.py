@@ -85,6 +85,11 @@ def tall_smallest():
     return values(TALL, 1, which='SM')
 
 
+def wide_smallest():
+    """Return the smallest singular value of a wide matrix; it is 1."""
+    return values(TALL.T, 1, which='SM')
+
+
 def tall_all():
     """Return all the singular values of a tall matrix: 1, 2 and 3."""
     return values(TALL, 3, which='LM')
@@ -117,10 +122,14 @@ def restarted_vectors():
 
 
 def split_matrix():
-    """Start from the three largest singular vectors of diag(1, ..., 40)."""
-    v0 = np.zeros(40)
-    v0[-3:] = 1
-    return values(np.diag(np.arange(1., 41)), 2, which='SM', maxiter=20, v0=v0)
+    """Start from a few singular vectors of diag(1, ..., 40); return 3 values."""
+    results = {}
+    for name, start in ('38, 39, 40', slice(-3, None)), ('1, 2', slice(0, 2)):
+        v0 = np.zeros(40)
+        v0[start] = 1
+        results[name] = values(np.diag(np.arange(1., 41)), 3, which='SM',
+                               maxiter=20, v0=v0)
+    return results
 
 
 def products():
@@ -190,10 +199,135 @@ def single_precision():
     return counts
 
 
+def singular(shape, sigma, seed, diagonal=False):
+    """Return a matrix with these singular values, and 0 for the others."""
+    m, n = shape
+    k = len(sigma)
+    if diagonal:
+        A = np.zeros(shape)
+        A[range(k), range(k)] = sigma
+        return A
+    rng = np.random.default_rng(seed)
+    U, V = (np.linalg.qr(rng.standard_normal((size, k)))[0] for size in shape)
+    return (U * sigma) @ V.T
+
+
+def count_triplets(searches):
+    """Count wrong results and errors. `searches` has A, k, which, options."""
+    counts = {'searches': 0, 'wrong': 0, 'error': 0}
+    for seed, A, k, which, options in searches:
+        counts['searches'] += 1
+        true = np.linalg.svd(A, compute_uv=False)
+        true = true[:k] if which == 'LM' else true[-k:]
+        try:
+            u, s, vt, _ = _svdp(A, k, which=which, irl_mode=which == 'SM',
+                                rng=np.random.default_rng(seed), **options)
+        except np.linalg.LinAlgError:
+            counts['error'] += 1
+            continue
+        worst = max(np.abs(s - true).max(), np.abs(A @ vt.T - u * s).max(),
+                    worst_dot(u, vt))
+        counts['wrong'] += bool(worst > 1e-8 * np.linalg.norm(A, 2))
+    return counts
+
+
+def second_pass():
+    """Ask for the 4 largest values of 640 matrices of rank 10 and 20."""
+    return count_triplets(
+        (seed, singular((40, 40), np.linspace(20, 1, rank), seed, diagonal),
+         4, 'LM', dict(kmax=kmax))
+        for rank in (10, 20) for diagonal in (False, True)
+        for kmax in (30, 40) for seed in range(80))
+
+
+def last_column():
+    """Ask for the 4 smallest values, one of them 0, from a complete V."""
+    return count_triplets(
+        (seed, singular(shape, np.arange(39., 0, -1), seed, diagonal),
+         4, 'SM', dict(kmax=40))
+        for shape in ((40, 40), (60, 40), (40, 60))
+        for diagonal in (False, True) for seed in range(20))
+
+
+def very_low_rank():
+    """Ask for 5 smallest and largest values of matrices of rank 1, 2 and 4."""
+    return count_triplets(
+        (seed, singular((30, 20), np.arange(rank, 0., -1), seed, diagonal),
+         5, which, dict(kmax=20))
+        for which in ('SM', 'LM') for rank in (1, 2, 4)
+        for diagonal in (False, True) for seed in range(20))
+
+
+def isolated_largest():
+    """Search diag(1, ..., 199, 1000); return products, and the result."""
+    results = []
+    for seed in range(3):
+        sigma = np.arange(1., 201)
+        sigma[-1] = 1000
+        A, calls = counted(sigma)
+        s = values(A, 3, seed, which='SM', maxiter=60)
+        right = not isinstance(s, str) and np.allclose(s, [1, 2, 3], atol=1e-5)
+        results.append([len(calls), 'right' if right else
+                        'error' if isinstance(s, str) else 'wrong'])
+    return results
+
+
+def isolated_largest_single():
+    """Return the 3 smallest values of the same matrix, in float32."""
+    A = np.diag(np.r_[1:200, 1000]).astype(np.float32)
+    return [values(A, 3, seed, which='SM', maxiter=60) for seed in range(3)]
+
+
+def random_searches():
+    """Count the results of 4000 searches with random options.
+
+    The matrices have few rows and columns, and full or low rank. The values
+    are spaced evenly, graded, all equal, in equal pairs, or equal except one.
+    A result is wrong if an error is above 10 * sqrt(eps).
+    """
+    dtypes = np.float32, np.float64, np.complex64, np.complex128
+    counts = {}
+    for seed in range(4000):
+        rng = np.random.default_rng(seed)
+        dtype = dtypes[rng.integers(4)]
+        shape = rng.integers(12, 70, 2)
+        full = int(min(shape))
+        rank = full if rng.random() < 0.3 else int(rng.integers(1, full))
+        sigma = [np.linspace(20, 1, rank), np.geomspace(1, 1e-3, rank),
+                 np.full(rank, 3.), 1 + np.arange(rank) // 2,
+                 np.r_[1000, np.ones(rank - 1)]][rng.integers(5)]
+        U, V = (np.linalg.qr(random_matrix((size, rank), dtype, seed + i))[0]
+                for i, size in enumerate(shape))
+        A = ((U * sigma) @ V.conj().T).astype(dtype)
+        k = int(rng.integers(1, full // 2))
+        kmax = int(rng.integers(k, full + 1))
+        which = 'LM' if rng.random() < 0.5 else 'SM'
+        true = np.r_[np.sort(sigma)[::-1], np.zeros(full - rank)]
+        true = true[:k] if which == 'LM' else true[-k:]
+        kind = f'{which}, ' + (
+            'a wanted value is 0' if true[-1] == 0 else
+            'repeated values' if len(set(sigma)) < rank else 'distinct values')
+        row = counts.setdefault(kind, {'searches': 0, 'wrong': 0, 'error': 0})
+        row['searches'] += 1
+        try:
+            u, s, vt, _ = _svdp(A, k, which=which, irl_mode=which == 'SM',
+                                kmax=kmax, maxiter=60, rng=rng)
+        except np.linalg.LinAlgError:
+            row['error'] += 1
+            continue
+        worst = max(np.abs(s - true).max() / sigma.max(), worst_dot(u, vt),
+                    np.abs(A @ vt.conj().T - u * s).max() / sigma.max())
+        row['wrong'] += not worst < 10 * np.finfo(dtype).eps**0.5
+    return dict(sorted(counts.items()))
+
+
 DEMOS = {demo.__name__: demo for demo in (
-    smallest_of_100, restart_limit, complex_smallest, tall_smallest, tall_all,
+    smallest_of_100, restart_limit, complex_smallest, tall_smallest,
+    wide_smallest, tall_all,
     low_rank_vectors, restarted_vectors, split_matrix, products,
-    repeated_values, small_subspace, small_coupling, single_precision)}
+    repeated_values, small_subspace, small_coupling, single_precision,
+    second_pass, last_column, very_low_rank, isolated_largest,
+    isolated_largest_single, random_searches)}
 
 
 if __name__ == '__main__':

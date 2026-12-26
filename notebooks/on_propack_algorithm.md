@@ -14,9 +14,11 @@ kernelspec:
 https://github.com/scipy/scipy/pull/27400 | The first patch: errors from the change to C, in [](on_propack_port.md); the patch in this notebook follows it
 https://github.com/scipy/scipy/pull/14433 | Adds PROPACK to SciPy, with the limit that [change 4](#sec-alg-4) corrects
 https://github.com/scipy/PROPACK | The Fortran code, as SciPy used it; it has the same errors
+https://github.com/rmlarsen/propack | The current version of PROPACK, from its author; [](#sec-alg-versions) compares it
 :::
 
 :::{changelog}
+2026-12-26 | claude-code:claude-opus-5-6 | Assess the use of PROPACK before and after the patch, on 53 published matrices; add changes 8, 10, 11 and 13, and give the later changes new numbers
 2026-12-26 | claude-code:claude-opus-5-6 | Create workbook
 :::
 
@@ -25,8 +27,7 @@ matrix with PROPACK. A first patch corrected errors that came with the change fr
 Fortran to C. This notebook is about [a second patch](propack_fixes/algorithm.patch). It
 corrects errors that are older than the C code, and replaces some steps of the method.
 
-[The first part](#sec-alg-case) gives the case for the patch. The rest reads the patch,
-one change at a time. *Before* means SciPy with the first patch only.
+*Before* means SciPy with the first patch only. *After* means SciPy with both patches.
 
 ```{code-cell} ipython3
 import json
@@ -51,10 +52,169 @@ plt.rcParams.update({'figure.dpi': 110, 'font.size': 9, 'axes.titlesize': 9,
 ```{code-cell} ipython3
 # Results from separate builds of SciPy; the last section describes them.
 fixes = Path('propack_fixes')
-compare, demos, tests, sources = (
+compare, demos, tests, sources, collection = (
     json.loads((fixes / f'algorithm_{name}.json').read_text())
-    for name in ('compare', 'demos', 'tests', 'sources'))
+    for name in ('compare', 'demos', 'tests', 'sources', 'collection'))
 ```
+
++++
+
+(sec-alg-usable)=
+
+## Is PROPACK usable?
+
++++
+
+| Task | Before the patch | After the patch |
+| --- | --- | --- |
+| The smallest values, `which='SM'` | **No.** Most results are wrong, with no error message | **Yes**, with the two limits below. It is as reliable as ARPACK in the test below, and often uses fewer products |
+| The largest values, `which='LM'`, default options | **Poor.** More than half of the searches in the test end with an error message | **The same.** Matrices of low rank now work |
+| The largest values, with `maxiter=200` | **Yes**, but not for matrices of low rank | **Yes** |
+
+There are two limits after the patch. PROPACK can miss a singular value that is exactly 0, and it can miss
+a copy of a repeated value. It gives no error message then.
+
+`maxiter` is the largest number of columns that PROPACK builds. The default is $10k$, for $k$
+singular values. This is often too small for `LM`, because that search does not restart.
+
++++
+
+(sec-alg-collection)=
+
+### The test
+
+The test uses 53 matrices from published sources: the SuiteSparse
+collection, a collection of test problems for LAPACK, SciPy's own test data, and examples in papers.
+[The script](propack_fixes/algorithm_collection.py) has the list. Many of them are difficult, by design. For each matrix there are four searches for `SM` and four for `LM`:
+$k = 1$ and $k = 6$, each with two random seeds. That is 212 searches in each row below.
+
+A result is *right* if all its values, residuals and dot products have an error of less than $10^{-6}$.
+It is *wrong* if one of them is larger, and there is no error message. ARPACK is the default solver
+of `svds`.
+
+```{code-cell} ipython3
+collection = pd.DataFrame(collection)
+KINDS = ['right', 'wrong', 'error']
+ROWS = ['before', 'after', 'before, maxiter 200', 'after, maxiter 200', 'ARPACK']
+
+
+def outcome_counts(which, rows=collection):
+    """Return the number of results of each kind, for each build."""
+    rows = rows[rows['which'] == which]
+    found = pd.crosstab(rows['build'], rows['result'])
+    return found.reindex(index=[row for row in ROWS if row in found.index],
+                         columns=KINDS, fill_value=0)
+
+
+fig, axes = plt.subplots(2, 1, figsize=(6.6, 4), sharex=True,
+                         height_ratios=[4, 5])
+for ax, which, title in zip(axes, ('SM', 'LM'), ('smallest', 'largest')):
+    found = outcome_counts(which)
+    left = np.zeros(len(found))
+    for kind, color in zip(KINDS, (C_FIXED, C_NOW, '#c3c2b7')):
+        bars = ax.barh(found.index, found[kind], left=left, height=0.62,
+                       color=color, edgecolor='white', lw=1.5, label=kind)
+        ax.bar_label(bars, [n if n > 7 else '' for n in found[kind]],
+                     label_type='center', fontsize=8,
+                     color=INK if kind == 'error' else 'white')
+        left += found[kind].to_numpy()
+    ax.invert_yaxis()
+    ax.spines[['bottom', 'left']].set_visible(False)
+    ax.tick_params(length=0, labelbottom=False)
+    ax.set_title(f"The {title} values, which='{which}'", loc='left')
+axes[0].legend(['right', 'wrong, no message', 'error message'], ncols=3, frameon=False,
+               loc='lower right', bbox_to_anchor=(1, 1.12))
+fig.tight_layout()
+plt.show()
+```
+
+```{code-cell} ipython3
+pd.concat({which: outcome_counts(which) for which in ('SM', 'LM')}).rename(
+    columns={'error': 'error message'})
+```
+
++++
+
+### The smallest values
+
+- **Before the patch**, 170 of the 212 results are wrong, 2 have an error message, and 40 are right.
+- **After it**, 8 are wrong, 57 have an error message, and 147 are right.
+- **ARPACK** gives 4 wrong results, 66 errors and 142 right results.
+- **With `maxiter=200`**, 192 of the 212 results are right, 18 have an error message, and 2 are wrong.
+
+The 8 wrong results are from three matrices. Each of these has a singular value of 0,
+which PROPACK can miss: [](#sec-alg-limits) says why. The 4 wrong results of ARPACK are from one of the same matrices.
+
+PROPACK and ARPACK both give the right result in 129 of the searches. For these searches, the next cell
+compares the number of products with $A$ or its transpose:
+
+```{code-cell} ipython3
+def product_ratio(which):
+    """Return products of ARPACK / products of PROPACK, if both are right."""
+    rows = collection[collection['which'] == which]
+    wide = rows.pivot(index=['matrix', 'k', 'seed'], columns='build',
+                      values=['result', 'products'])
+    both = (wide['result'][['after', 'ARPACK']] == 'right').all(axis=1)
+    products = wide['products'][both].astype(float)
+    return products['ARPACK'] / products['after']
+
+
+ratio = product_ratio('SM')
+print(f'both right: {len(ratio)} searches')
+print(f'PROPACK uses fewer products in {(ratio > 1).sum()}')
+print(f'median of ARPACK / PROPACK: {ratio.median():.1f}')
+```
+
+The number of products is not the time. PROPACK also corrects each new column against all the
+others after a restart. [The other notebook](#sec-small-performance) measures the time.
+
++++
+
+### The largest values
+
+- **The patch changes nothing here with the default options**: 90 of the 212 results are right, 121 have an error message, and 1 is wrong, before and after it.
+- **ARPACK** gives 209 right results. It restarts, and PROPACK does not.
+- **A larger `maxiter` is the remedy.** With `maxiter=200`, 197 of the 212 results are right, 12 have an error message, and 3 are wrong. This is the same before and after the patch.
+
+The wrong results are from two matrices with largest values that are equal, or almost equal.
+
+These matrices do not show the fault that the patch corrects for `LM`. It needs a matrix of low rank, and
+[the comparison](#sec-alg-often) has it.
+
++++
+
+(sec-alg-random)=
+
+### What is still wrong after the patch
+
+The next test has 4000 small matrices, with random shapes, data types, $k$ and `maxiter`. Most of them have
+repeated values or low rank, by design. The table counts the results:
+
+```{code-cell} ipython3
+pd.concat({name: pd.DataFrame(demos[build]['random_searches']).T.rename(
+               columns={'error': 'error message'})
+           for name, build in {'before the patch': 'before', 'after the patch': 'after'}.items()},
+          axis=1)
+```
+
+If the values are distinct and not 0, no result is wrong after the patch. Before it, 208 of 904 are. All the
+wrong results that remain have a wanted value of 0, or repeated values.
+
+Many searches here end with an error message, because `maxiter` is random and often too small.
+
++++
+
+### When to use it
+
+Without the patch, do not use `solver='propack'` with `which='SM'`.
+
+With the patch:
+
+- For the smallest values, PROPACK is a good alternative to ARPACK if a product with $A$ is slow. If it
+  raises the error, use a larger `maxiter`.
+- For the largest values, set `maxiter` to 200 or more, or use ARPACK.
+- If $A$ can have a singular value of 0, or repeated values, do not depend on PROPACK to find all of them.
+  [](#sec-alg-limits) says why.
 
 +++
 
@@ -90,13 +250,12 @@ Before the patch, all three values are 0. There is no error and no warning.
 
 (sec-alg-often)=
 
-### How often
+### Ordinary matrices
 
-The next table has 480 searches for the smallest values (`which='SM'`), and 576 for the
-largest (`which='LM'`). They use five or six kinds of matrix, four data types, eight random
-seeds, and $k = 1, 3, 5$. Each result is compared with the dense SVD. A result is *wrong* if
-it has a large error and no error message. *Products* is the average number of products
-with $A$ or its transpose in one search.
+The matrices in [the first test](#sec-alg-collection) are hard on purpose. The next table has small matrices
+that are not: 576 searches for the smallest values, and 576 for the largest. They use six kinds of
+matrix, four data types, eight random seeds, and $k = 1, 3, 5$, with the default options.
+*Products* is the average number of products with $A$ or its transpose in one search.
 
 ```{code-cell} ipython3
 def counts(build, which):
@@ -121,13 +280,14 @@ table[columns].loc[['SM', 'LM']]
 
 Each row has 96 searches.
 
-- **The smallest values are not usable before the patch.** 479 of the 480 results are
-  wrong, and none has an error message. After the patch, none is wrong.
+- **The smallest values are not usable before the patch.** 532 of the 576 results are
+  wrong, and none has an error message. After the patch, all are right.
 - **The search is also slow before the patch.** It uses about 54,000 products for each of
-  the four larger kinds of matrix, because it restarts until it reaches its limit. After
-  the patch it uses 220 to 660. ARPACK, the default solver, uses 350 to 2000.
+  the four larger kinds of matrix with full rank, because it restarts until it reaches its limit. After
+  the patch it uses 220 to 660. ARPACK uses 350 to 2000.
 - **The largest values have one fault.** For matrices of rank 3, 12 of 96
   results are wrong before the patch, and none after it.
+- **Matrices of rank 3** have 47 singular values of 0. PROPACK finds them after the patch. ARPACK raises an error in 24 of 96 searches.
 
 The error messages for `LM` are the same before and after the patch. [](#sec-alg-limits)
 comes back to them.
@@ -136,16 +296,16 @@ comes back to them.
 
 ### Why these changes are correct
 
-There are 13 changes. The evidence is of three kinds:
+There are 17 changes. The evidence is of three kinds:
 
 1. **Changes 1 to 6 are errors in the code.** The code does not do what the method, or the
    code itself, says. For example, a loop stops too early, and a function does not use
    one of its arguments.
-2. **Changes 7 to 12 bring the code to published methods.** Each one has a source, which
+2. **Changes 7 to 16 bring the code to published methods.** Each one has a source, which
    the text gives. [](#sec-alg-own) lists what does not come from a source.
-3. **Change 13 is a norm that needs absolute values.** It has no test.
+3. **Change 17 is a norm that needs absolute values.** The definition of the norm says so.
 
-Each change has a demonstration, except change 13. A separate build of SciPy has the full
+Each change has a demonstration, except [change 7](#sec-alg-7). A separate build of SciPy has the full
 patch *without* that one change. If the demonstration fails there, the patch needs the
 change. The same builds ran SciPy's PROPACK tests:
 
@@ -153,10 +313,12 @@ change. The same builds ran SciPy's PROPACK tests:
 changes = {'shifts': '1: too few shifts', 'transpose': '2: transpose not used',
            'error': '3: no error', 'subspace': '4: subspace too large',
            'last row': '5: last row of B', 'bound': '6: bound for a complete subspace',
-           'deflation': '7: after a random vector', 'estimate': '8: after a restart',
-           'split': '9: B in two parts', 'keep k': '10: how many vectors to keep',
-           'refine': '11: smaller error bounds', 'limit': '12: what counts as zero',
-           'norm': '13: absolute values'}
+           'deflation': '7: after a random vector', 'second pass': '8: second pass',
+           'estimate': '9: after a restart', 'last column': '10: last column',
+           'fallback': '11: no new vector from a product', 'split': '12: B in two parts',
+           'purge': '13: only unwanted values', 'keep k': '14: how many vectors to keep',
+           'refine': '15: smaller error bounds', 'limit': '16: what counts as zero',
+           'norm': '17: absolute values'}
 
 
 def failed(build):
@@ -179,16 +341,21 @@ right vectors. Change 3 makes it say when it does not. For complex matrices, cha
 necessary too. Change 5 needs change 6, or the search never accepts its result. A patch
 with only some of the changes still gives wrong results, or searches that fail.
 
+The search for the largest values has the same problem. For matrices of rank 10 and 20,
+a patch without [change 8](#sec-alg-8) gives 76 of 640 wrong results.
+
 +++
 
 (sec-alg-own)=
 
 ### Choices that have no source
 
-- **The size of "almost 0"** in [change 12](#sec-alg-12). The papers say that it must be
+- **The size of "almost 0"** in [change 16](#sec-alg-16). The papers say that it must be
   close to the rounding error, and do not give the constant.
-- **One more vector than the paper** in [change 10](#sec-alg-10), for a small subspace.
-- **The new start** in [change 9](#sec-alg-9). The papers describe the problem. The sum of
+- **When the second pass uses all the columns**, in [change 8](#sec-alg-8). The paper gives the assumption
+  behind the second pass. The test for a case where it is not true is a choice of this patch.
+- **One more vector than the paper** in [change 14](#sec-alg-14), for a small subspace.
+- **The new start** in [change 12](#sec-alg-12). The papers describe the problem. The sum of
   vectors that solves it here is a choice of this patch.
 
 +++
@@ -224,21 +391,24 @@ rest again [@sorensen1992implicit_application]. The numbers are the changes in t
 ```{mermaid}
 flowchart TD
     size["Choose the size of the subspace (4)"] --> extend
-    extend["Extend U, V and B to d columns (7, 12, 13)"] --> ritz["Ritz values and their error bounds (5, 6, 11)"]
+    extend["Extend U, V and B to d columns (7, 8, 10, 11, 16, 17)"] --> ritz["Ritz values and their error bounds (5, 6, 15)"]
     ritz --> test{"Are all k values accurate?"}
     test -->|yes| done["Calculate the vectors (5)"]
     test -->|"no, after 1000 restarts"| error["Raise an error (3)"]
     test -->|no| split{"Is B in two parts?"}
-    split -->|"yes (9)"| new["Start again from one vector"]
-    split -->|no| keep["Choose how many columns to keep (10)"]
+    split -->|yes| wanted{"Is a wanted value in the first part?"}
+    wanted -->|"yes (12)"| new["Start again from one vector"]
+    wanted -->|"no (13)"| discard["Discard the first part"]
+    split -->|no| keep["Choose how many columns to keep (14)"]
     keep --> shift["Apply the shifts (1, 2)"]
-    shift --> full["Correct against all columns from now on (8)"]
+    shift --> full["Correct against all columns from now on (9)"]
     new --> extend
+    discard --> extend
     full --> extend
 ```
 
 The search for the largest values with `svds` does not restart. It makes the subspace
-larger until the values are accurate, or $d$ reaches its limit. Changes 5, 6, 7, 12 and 13
+larger until the values are accurate, or $d$ reaches its limit. Changes 5 to 8, 10, 11, 16 and 17
 apply there too.
 
 +++
@@ -260,6 +430,8 @@ that are *not* wanted. For the smallest singular values, those are the largest.
 
 +++
 
+(sec-alg-versions)=
+
 ### The errors are in PROPACK 2.1
 
 The Fortran lines below come from [the last version that SciPy
@@ -267,6 +439,18 @@ used](https://github.com/scipy/PROPACK/tree/8a6b20767d74fe560d616d51e83e35b01bce
 [the same in the version of 2005](https://github.com/scipy/PROPACK/commit/8cee9afd7634d379359fc454169e3c4d28e95384).
 The C code says the same. The one exception is change 4, in SciPy's
 Python code.
+
+The author of PROPACK has a newer version, 2.2, in [another
+repository](https://github.com/rmlarsen/propack/tree/1323a0c53040e49afbbf18efd7f618c5bc779313). SciPy never used it. It has some of
+the same corrections, made independently:
+
+| Change | Version 2.2, `float64` |
+| --- | --- |
+| [1](#sec-alg-1), too few shifts | corrected: [`do i=1,dim-k`](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlansvd_irl.F#L312) |
+| [2](#sec-alg-2), transpose | corrected: [`dgemm` gets `transb`](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/complex16/zgemm_ovwr.F#L40) |
+| [3](#sec-alg-3), no error | in part: [`info = -nconv`](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlansvd_irl.F#L426) is still 0 if nothing converges |
+| [16](#sec-alg-16), what counts as 0 | corrected in the same way: [`anorm*epsn2`](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlanbpro.F#L396) |
+| [5](#sec-alg-5), [6](#sec-alg-6), [15](#sec-alg-15), [17](#sec-alg-17) | not corrected: the lines for [5](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlansvd_irl.F#L222), [6](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlansvd_irl.F#L251), [15](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlansvd_irl.F#L258) and [17](https://github.com/rmlarsen/propack/blob/1323a0c53040e49afbbf18efd7f618c5bc779313/double/dlanbpro.F#L283) are as in 2.1 |
 
 PROPACK has a copy of each routine for each data type. The text reads the `float64` copy.
 Change 2 is only in the complex copies. In the code below, `-` is a line that the patch
@@ -368,17 +552,16 @@ $10^{-80}$ relative to the largest. After it, the three wanted parts are the lar
 parts at $\sigma \ge 50$ are more than $10^5$ times smaller.
 
 **What goes wrong.** The search loses the smallest values again at each restart. With the
-full patch except this change, 51 of 150 results in `float32` are wrong, and 33 more end
-with an error message. It is not all of them, because [change 10](#sec-alg-10) keeps more
+full patch except this change, 44 of 150 results in `float32` are wrong, and 45 more end
+with an error message. It is not all of them, because [change 14](#sec-alg-14) keeps more
 columns, and then this loop is longer.
 
 :::{admonition} Tests
 :class: tip
 
 `test_smallest_after_restart` compares the smallest values with the known ones, for three
-shapes and four data types. All 12 cases fail before the patch. Without this change, 34
-cases of 7 tests change their result. One of them is
-`test_smallest_exact_zero`, which is an expected failure and then passes.
+shapes and four data types. All 12 cases fail before the patch. Without this change, 46 cases of 9 tests change
+their result. Two of them are cases of `test_smallest_exact_zero`, which is an expected failure and then passes.
 :::
 
 :::{dropdown} The same change in the other data types
@@ -429,7 +612,7 @@ message. With this change, all are right.
 :::{admonition} Tests
 :class: tip
 
-25 cases fail without this change. All of them are complex.
+32 cases fail without this change. All of them are complex.
 :::
 
 :::{dropdown} The same change in the other data types
@@ -525,19 +708,20 @@ rows and 3 columns, and the singular values 3, 2 and 1.
 +    kmax = min(m, n, kmax)
 ```
 
-**Slowly.** $V$ has `kmax` columns with $N$ elements each. There are at most $N$ orthogonal
-columns of that length. The old limit allows $N + 1$. The last one cannot be orthogonal, so
-PROPACK gives it a length of 0. $B$ then has an extra singular value of 0.
+**Slowly.** `kmax` is the largest number of columns of $V$. $B$ has one singular value for each of them. But $A$
+has only $\min(M, N)$ singular values. The old limit allows one column too many, so $B$ can have an extra value. That
+value is 0, and it is not a value of $A$. A search for the smallest values can return it.
 
-**What goes wrong.** For the matrix with 3 columns, $V$ gets 4. The smallest value is 0
-in place of 1. The largest values are not affected.
+**What goes wrong.** Before the patch, the smallest value of the tall matrix is 0 in place of 1. Its transpose,
+a wide matrix, gives the right value. With the full patch except this change, it is the opposite: the tall matrix is right, and the
+wide matrix gives 0. The largest values are not affected.
 
 :::{admonition} Tests
 :class: tip
 
 `test_complete_subspace` asks for 1 to 4 values of tall, square and wide matrices with 4
-columns or rows. One of its parameters makes `kmax` larger than the matrix. 14 cases fail
-without this change.
+columns or rows. One of its parameters makes `kmax` larger than the matrix. 20 cases
+fail without this change: 8 of this test, and 12 of `test_svdp`, which is older.
 :::
 
 +++
@@ -645,8 +829,8 @@ The same 40 cases fail as for change 5.
 ## Vectors that are not orthogonal
 
 PROPACK corrects a new column only if its estimates say so, and only against the columns
-that need it. This is *partial reorthogonalization* [@larsen1998lanczos_bidiagonalization]. The estimates are
-not valid in two situations.
+that need it. This is *partial reorthogonalization* [@larsen1998lanczos_bidiagonalization]. In three
+situations, this method selects too few columns.
 
 +++
 
@@ -669,7 +853,7 @@ else if (.not. force_reorth) then
 +                deflated = 1;
 ...
 -            if ((full_reorth) || (eta == 0.0))
-+            if ((full_reorth) || (eta == 0.0) || deflated)
++            if (full_reorth || (eta == 0.0) || deflated || (force_reorth && (numax > delta)))
 ...
 +            deflated = 0;
 ```
@@ -686,19 +870,25 @@ else if (.not. force_reorth) then
 the same list is right for both. After a random vector, `force_reorth` is on too. But then
 the old list says nothing about the new column. There may even be no old list.
 
-The patch adds one flag. If the last new vector was random, the correction uses all the
-columns. Larsen says the same [@larsen1998lanczos_bidiagonalization, p. 64].
+The patch adds a flag, `deflated`. If the last new vector was random, the correction uses all the
+columns. Larsen says the same [@larsen1998lanczos_bidiagonalization, p. 64]. The last condition in the new line is
+[change 8](#sec-alg-8).
 
 **What goes wrong.** Take matrices of rank 3, and ask for 5 values. The largest error in the
-dot products of the singular vectors is 0.32. After the patch it is $3 \times 10^{-15}$.
-This is also the fault for [the largest values](#sec-alg-often). Without this change, 19 of
-the 96 results for rank 3 are wrong there. With it, none is.
+dot products of the singular vectors is 0.32 before the patch. After it, it is $4 \times 10^{-15}$.
+
+The largest values of matrices of rank 3 [in the table](#sec-alg-often) are wrong 12 times before the patch. This
+change and [change 8](#sec-alg-8) each correct them: with only one of the two, none is wrong.
+
+**With change 8, this change has no measured effect.** If only this change is left out, all the demonstrations here
+give the same counts, except [the 4000 random searches](#sec-alg-random). There, 573 results are wrong with this change, and
+579 without it. That is too small a difference to be evidence. The reason to keep this change is the rule that Larsen gives. It does not depend on an estimate.
 
 :::{admonition} Tests
 :class: tip
 
-`test_new_vector_orthogonal_to_all` has 20 matrices of rank 3 for each data type. All four
-cases fail without this change.
+`test_new_vector_orthogonal_to_all` has 20 matrices of rank 3 for each data type. Two of the four
+cases fail before the patch. No case fails if only this change is left out.
 :::
 
 :::{dropdown} The same change in the other data types
@@ -714,7 +904,57 @@ cases fail without this change.
 
 (sec-alg-8)=
 
-### Change 8: the columns after a restart
+### Change 8: a second pass that needs more columns
+
+**Fortran**: the same line as [change 7](#sec-alg-7).
+
+**The patch**, for $V$. The line for $U$ has `mumax`:
+
+```diff
+-            if ((full_reorth) || (eta == 0.0))
++            if (full_reorth || (eta == 0.0) || deflated || (force_reorth && (numax > delta)))
+```
+
+**Slowly.** `numax` is the largest estimate for the new column of $V$. A correction starts when
+it is larger than `delta`. PROPACK then corrects the *next* column too, against the same columns. This
+is the second pass.
+
+The second pass can use the same list only if orthogonality is lost slowly. Then the columns
+with large estimates are the same ones, one step later [@simon1984lanczos_algorithm, section 7]. A very small $\alpha$ or
+$\beta$ breaks this. The formula for the estimates divides by it, so all the estimates can
+become large in one step. This happens when the number of columns reaches the rank of $A$.
+
+After the first pass, the estimates for the corrected columns are small. If an estimate is
+too large *again* at the second pass, the old list is not enough. The patch then uses all the
+columns.
+
+**What goes wrong.** Take matrices with 40 rows and columns, and rank 10 or 20. Ask for the 4
+largest values. PROPACK returns values that $A$ does not have, such as 19.99 as well as 20:
+
+```{code-cell} ipython3
+def outcomes(demo, builds):
+    """Return the counts of one demonstration, for several builds."""
+    return pd.DataFrame({name: demos[build][demo] for name, build in builds.items()}
+                        ).T.rename(columns={'error': 'error message'})
+
+
+outcomes('second_pass', {'before the patch': 'before',
+                         'without change 7': 'deflation',
+                         'without change 8': 'second pass', 'the patch': 'after'})
+```
+
+:::{admonition} Tests
+:class: tip
+
+`test_largest_low_rank` has 40 matrices of each rank. 6 cases of three tests fail without this change, and 3 of them are
+of this test.
+:::
+
++++
+
+(sec-alg-9)=
+
+### Change 9: the columns after a restart
 
 **Fortran**, [`dlanbpro.F`, lines 248 and 249](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlanbpro.F#L248), sets the estimates after a
 restart:
@@ -746,8 +986,8 @@ small. [The other notebook](#sec-small-estimate) follows them step by step.
 @hernandez2008robust_efficient also use full reorthogonalization in a method with restarts.
 
 **What goes wrong.** For 140 random matrices with 80 rows and columns, look at the 5
-smallest singular vectors. Without this change, 67 matrices have an error above $10^{-10}$ in
-the dot products. The largest error is 0.84. With this change, it is $7 \times 10^{-12}$.
+smallest singular vectors. Without this change, 64 matrices have an error above $10^{-10}$ in
+the dot products. The largest error is 0.93. With this change, it is $7 \times 10^{-12}$.
 
 :::{admonition} Tests
 :class: tip
@@ -766,13 +1006,140 @@ other notebook [measures the time](#sec-small-performance).
 
 +++
 
+## Vectors that the products cannot give
+
+[](#sec-alg-7) says that PROPACK puts a random vector in place of a column with a length of almost
+0. PROPACK makes that vector as a product: $A^\top x$ for $V$, and $A x$ for $U$, with a random $x$. The
+next two changes are for the cases where this does not give a usable column.
+
++++
+
+(sec-alg-10)=
+
+### Change 10: the last column
+
+**Fortran**, [`dlanbpro.F`, line 372](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlanbpro.F#L372):
+
+```fortran
+if (alpha .lt. anorm*epsn .and. j.lt.k) then
+```
+
+**The patch**, `lanbpro.c`, lines [725](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L725) and [842](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L842). The first new line has [change 16](#sec-alg-16) too:
+
+```diff
+-        if ((alpha < anorm * epsn) && (j < *k - 1))
++        const int last = (j == *k - 1);
++        if (alpha < anorm * epsn2)
+...
+-        if ((beta < anorm * epsn) && (j < *k - 1))
++        if ((beta < anorm * epsn2) && (j < m - 1))
+```
+
+**Slowly.** `j.lt.k` leaves out the last column. PROPACK does not look for a small length
+there, because no later column needs it. But the *result* needs it. The singular vectors are
+combinations of all the columns.
+
+If the length is only rounding error, the column has no useful direction. PROPACK then scales
+it to length 1, so it is not orthogonal to the others. Or its length is 0, and it stays a column
+of zeros. The patch puts a random vector there, and makes it orthogonal.
+
+For the last column, this vector is $x$ itself, not a product. No later column depends on
+it. For $U$, the limit is now $M$ columns: if there are $M$ already, there is no other vector.
+
+**What goes wrong.** Take 120 matrices with one singular value of 0, and `kmax` $= \min(M, N)$. $V$ or
+$U$ is then complete. The search must find the 0. Without this change it often gives a
+singular vector that is wrong:
+
+```{code-cell} ipython3
+outcomes('last_column', {'before the patch': 'before',
+                         'without change 10': 'last column', 'the patch': 'after'})
+```
+
+:::{admonition} Tests
+:class: tip
+
+- `test_smallest_zero_right_vector` is about the last column of $V$.
+- `test_smallest_zero_left_vector` is about the last column of $U$.
+- `test_more_values_than_rank_small_kmax` asks for 5 values of matrices of rank 3. The old code
+  raised an error, because a small coefficient of the last column did not go away.
+
+36 cases of five tests fail without this change.
+:::
+
+:::{dropdown} The same change in the other data types
+
+| Type | Fortran lines | C lines |
+| --- | --- | --- |
+| `float32` | `slanbpro.F` [373](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/single/slanbpro.F#L373), [504](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/single/slanbpro.F#L504) | `lanbpro.c` [339](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L339), [455](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L455) |
+| `complex64` | `clanbpro.F` [389](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex8/clanbpro.F#L389), [525](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex8/clanbpro.F#L525) | `lanbpro.c` [1113](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1113), [1226](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1226) |
+| `complex128` | `zlanbpro.F` [389](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex16/zlanbpro.F#L389), [526](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex16/zlanbpro.F#L526) | `lanbpro.c` [1498](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1498), [1611](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1611) |
+:::
+
++++
+
+(sec-alg-11)=
+
+### Change 11: a product that gives no new vector
+
+**Fortran**, `dlanbpro.F`, lines [379](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlanbpro.F#L379) and [510](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlanbpro.F#L510):
+
+```fortran
+call dgetu0('t', m, n, j-1, 3, V(1,j), alpha, V, ldv,
+call dgetu0('n', m, n, j, 3, U(1,j+1), beta, U, ldu, aprod,
+```
+
+**The patch**, `lanbpro.c`, after lines [731](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L731) and [847](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L847). For $V$:
+
+```diff
++            if (!last) { dgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, ...
++            if (alpha == 0.0) { dgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, ...
+```
+
+**Slowly.** `dgetu0` makes a random $x$, multiplies it by $A^\top$, and removes the parts along the
+columns of $V$. The product is always in the range of $A^\top$. If $A$ has rank 2, and $V$ already
+has the two vectors of that range, nothing is left. PROPACK tried three times, and then gave up:
+`An invariant subspace of dimension 2 was found`.
+
+But the subspace is not complete. The columns that are missing are in the null space of $A$, and
+their singular values are 0. The patch adds a second call. `NULL` in place of `aprod` means no
+product: `dgetu0` uses $x$ itself. A random $x$ has a part in the null space.
+
+@barlow2013reorthogonalization_golubkahanlanczos, section 3.1, also continues from a vector that is not a
+product. The product is still the first choice, as in the original code.
+
+**What goes wrong.** Take 240 searches for 5 values, with matrices of rank 1, 2 and 4:
+
+```{code-cell} ipython3
+outcomes('very_low_rank', {'before the patch': 'before',
+                           'without change 11': 'fallback', 'the patch': 'after'})
+```
+
+:::{admonition} Tests
+:class: tip
+
+`test_new_vectors_outside_range` has 72 cases. It starts from a vector in the range of $A$, so that rounding
+errors do not hide the problem. All of
+them fail without this change.
+:::
+
+:::{dropdown} The same change in the other data types
+
+| Type | Fortran lines | C lines |
+| --- | --- | --- |
+| `float32` | `slanbpro.F` [380](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/single/slanbpro.F#L380), [511](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/single/slanbpro.F#L511) | `lanbpro.c` [345](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L345), [460](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L460) |
+| `complex64` | `clanbpro.F` [396](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex8/clanbpro.F#L396), [532](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex8/clanbpro.F#L532) | `lanbpro.c` [1119](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1119), [1232](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1232) |
+| `complex128` | `zlanbpro.F` [397](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex16/zlanbpro.F#L397), [533](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/complex16/zlanbpro.F#L533) | `lanbpro.c` [1504](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1504), [1617](https://github.com/scipy/scipy/blob/4fa2f48b10b4cb0829ad15b472a9e1f1f52fd2d0/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L1617) |
+:::
+
++++
+
 ## Steps of the method
 
 +++
 
-(sec-alg-9)=
+(sec-alg-12)=
 
-### Change 9: a matrix $B$ in two parts
+### Change 12: a matrix $B$ in two parts
 
 This situation follows a random vector too. The column had a length of 0, so PROPACK puts 0
 in $B$.
@@ -811,29 +1178,97 @@ get to the front. Each restart then removes them.
 The patch does two things:
 
 1. `dis_split` looks for an element that is almost 0.
-2. If there is one, `dsum_smallest` adds the vectors that are now the best estimates. The
+2. If there is one, and [change 13](#sec-alg-13) does not apply, `dsum_smallest` adds the vectors that are now the best estimates. The
    search starts again from this one vector, with no other columns.
 
 A restart with ideal shifts also starts from a combination of the wanted vectors
 [@morgan1996restarting_arnoldi]. The sum is one such combination.
 
 **What goes wrong.** Take the diagonal matrix with 1, 2, ..., 40, and start from the vectors
-for 38, 39 and 40. The subspace is soon complete, so PROPACK adds a random vector. The two
-smallest values are in the second block. Without this change, the search does not converge in
-1000 restarts. With it, the values are 1 and 2.
+for 1 and 2. Ask for the three smallest values. The first block of $B$ soon has the values 1 and 2, and is
+complete, so PROPACK adds a random vector. The value 3 is in the second block. Without this change, the
+search does not converge in 1000 restarts. With it, the values are 1, 2 and 3.
 
 :::{admonition} Tests
 :class: tip
 
-`test_restart_after_new_vector` does this calculation. All four cases fail without this
-change.
+`test_restart_after_new_vector` does this calculation. All four cases with this start fail without
+this change.
 :::
 
 +++
 
-(sec-alg-10)=
+(sec-alg-13)=
 
-### Change 10: how many columns to keep
+### Change 13: a block with only unwanted values
+
+[Change 12](#sec-alg-12) starts again from one vector, and loses the rest of the subspace. That
+is not always necessary.
+
+**The patch**, `lansvd_irl.c`, before the code of change 12. The Fortran code has no such step:
+
+```diff
++            const CBLAS_INT purge = (which != 0) ? 0 : dnum_purge(
++                dim, *neig, &work[ialpha], &work[ibeta], &work[ialpha1], eps * anorm, &work[ip], &work[iq], &work[iwrk]);
++            if (purge > 0)
++            {
++                kold = dim - purge;
++                move_columns(U, sizeof(*U), ldu, purge, kold + 1);
++                move_columns(V, sizeof(*V), ldv, purge, kold);
+```
+
+**Slowly.** If an element of the lower diagonal is 0, each block of $B$ belongs to its own columns of
+$U$ and $V$:
+
+$$
+B = \begin{bmatrix} B_1 & 0 \\ 0 & B_2 \end{bmatrix}
+$$
+
+The singular values of $B_1$ are then singular values of $A$. If the search does not want any of
+them, it can discard $B_1$ and its columns. $B_2$ and its columns are a complete state of the method,
+so the search continues from them. This is *purging* [@lehoucq1996deflation_techniques, section 4].
+
+`dnum_purge` returns the number of columns to discard. It must not discard a wanted
+value. The singular values of $B$ are never smaller than the corresponding smallest ones of $A$. So
+a block is safe to discard if all its values are larger than the $k$ smallest values of $B$.
+
+| $B_1$ contains | What the patch does |
+| --- | --- |
+| only unwanted values | discards $B_1$, and keeps $B_2$ (change 13) |
+| a wanted value | starts again from one vector (change 12) |
+
+**When does it happen?** One case is a largest value that is far from the others. Its vectors
+converge after a few restarts, and separate from the rest. If the search then starts again from one vector, it
+loses its progress towards the smallest values. The same thing happens again, and
+again.
+
+**What goes wrong.** The matrix is diagonal, with 1, 2, ..., 199 and 1000. Ask for the three
+smallest values, from three random starts:
+
+```{code-cell} ipython3
+pd.DataFrame({name: [f'{result}, {count:,} products' for count, result
+                     in demos[build]['isolated_largest']]
+              for name, build in {'before the patch': 'before',
+                                  'without change 13': 'purge',
+                                  'the patch': 'after'}.items()},
+             index=[f'start {i}' for i in (1, 2, 3)]).T
+```
+
+:::{admonition} Tests
+:class: tip
+
+- `test_smallest_with_isolated_largest` does this calculation. It allows 1000 products.
+- `test_restart_after_new_vector` has one start for change 12, and one for this change.
+
+All four cases of the first test fail without this change. The second test passes without it, because
+a new start also finds those values.
+:::
+
++++
+
+(sec-alg-14)=
+
+### Change 14: how many columns to keep
 
 **Fortran**, [`dlansvd_irl.F`, line 171](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlansvd_irl.F#L171), where `p` is the number of
 shifts. SciPy asks for $d - k$ shifts, so a restart keeps only the $k$ wanted vectors:
@@ -962,8 +1397,8 @@ number.
 :class: tip
 
 - `test_smallest_restart_size` counts the products for the matrix in the figure.
-- `test_smallest_default_shifts` has a case with $d = 6$ and $k = 3$. One case of this test
-  is the only one that fails with the limit in the paper.
+- `test_smallest_default_shifts` has a case with $d = 6$ and $k = 3$. One case of this
+  test is the only one that fails with the limit in the paper.
 - `test_smallest_explicit_shifts` counts the products if `shifts` has a value.
 - `test_shifts_minus_one_raises` checks that $-1$ is not a value for users.
 :::
@@ -979,9 +1414,9 @@ number.
 
 +++
 
-(sec-alg-11)=
+(sec-alg-15)=
 
-### Change 11: error bounds that are too small
+### Change 15: error bounds that are too small
 
 **Fortran**, [`dlansvd_irl.F`, line 246](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlansvd_irl.F#L246):
 
@@ -1027,7 +1462,7 @@ appears very late, the search can still miss it.
 :::{admonition} Tests
 :class: tip
 
-`test_smallest_repeated` does this calculation for two sizes and four data types. 5 of the 8
+`test_smallest_repeated` does this calculation for two sizes and four data types. 4 of the 8
 cases fail without this change.
 :::
 
@@ -1042,9 +1477,9 @@ cases fail without this change.
 
 +++
 
-(sec-alg-12)=
+(sec-alg-16)=
 
-### Change 12: what counts as 0
+### Change 16: what counts as 0
 
 **Fortran**, [`dlanbpro.F`, line 372](https://github.com/scipy/PROPACK/blob/8a6b20767d74fe560d616d51e83e35b01bce6861/double/dlanbpro.F#L372):
 
@@ -1058,8 +1493,10 @@ if (alpha .lt. anorm*epsn .and. j.lt.k) then
 -    const double epsn = (double)int_max(m, n) * eps;
 ...
 -        if ((alpha < anorm * epsn) && (j < *k - 1))
-+        if ((alpha < anorm * epsn2) && (j < *k - 1))
++        if (alpha < anorm * epsn2)
 ```
+
+The condition on `j` is [change 10](#sec-alg-10).
 
 **Slowly.** This is the test for a length of almost 0. If it is true, PROPACK writes 0 in $B$,
 and uses a random vector. `anorm` is the size of $A$. The two limits, relative to it, with
@@ -1105,9 +1542,9 @@ without this change.
 
 +++
 
-(sec-alg-13)=
+(sec-alg-17)=
 
-### Change 13: a norm needs absolute values
+### Change 17: a norm needs absolute values
 
 PROPACK does not know the size of $A$. It estimates it from $B$, as the 1-norm of $B^\top B$. The
 1-norm is the largest sum of the *absolute values* in a column.
@@ -1130,15 +1567,14 @@ But the rotations of a restart can make them negative. The maximum then ignores 
 negative element, and the sums can cancel. The code also divides by `amax`, so a wrong
 maximum can give very large numbers.
 
-**What goes wrong.** With the full patch except this change, no demonstration here fails. Before
-the other changes, the fault had an effect: [the other notebook](#sec-small-four) has the
-case. The other changes seem to hide it. The argument for this change is the definition of
-the norm.
+**What goes wrong.** Take the matrix of [change 13](#sec-alg-13) in `float32`, with three random starts. Without this
+change, one of the three searches returns 0, 0 and 0, with no error message. With it, all three return 1, 2 and 3.
+[The other notebook](#sec-small-four) has another case, from before the other changes.
 
 :::{admonition} Tests
 :class: tip
 
-No test fails without this change.
+One case of `test_smallest_with_isolated_largest` fails without this change.
 :::
 
 :::{dropdown} The same change in the other data types
@@ -1162,13 +1598,17 @@ No test fails without this change.
 | [4](#sec-alg-4) | `min(m, n, kmax)` | a false 0 | at most $N$ orthogonal columns | `complete_subspace` |
 | [5](#sec-alg-5) | `dim == m` | wrong values for tall matrices | the shape of $B$ | `complete_subspace` |
 | [6](#sec-alg-6) | bound 0 for `dim == n` | exact values are not accepted | $A = U B V^\top$ | `complete_subspace` |
-| [7](#sec-alg-7) | `deflated` | vectors not orthogonal | [@larsen1998lanczos_bidiagonalization] | `new_vector_orthogonal_to_all` |
-| [8](#sec-alg-8) | `delta` 0 after a restart | vectors not orthogonal | [@hernandez2008robust_efficient] | `orthogonal_after_restart` |
-| [9](#sec-alg-9) | new start if $B$ is split | no convergence | [@sorensen1992implicit_application; @lehoucq1996deflation_techniques] | `restart_after_new_vector` |
-| [10](#sec-alg-10) | choose how many to keep | slow, or no convergence | [@wu2000thickrestart_lanczos] | `smallest_restart_size`, `smallest_default_shifts` |
-| [11](#sec-alg-11) | bounds without the gap theorem | misses repeated values | [@baglama2005augmented_implicitly] | `smallest_repeated` |
-| [12](#sec-alg-12) | limit of $\sqrt{n}\,\varepsilon$ | large residuals for large matrices | [@lehoucq1996deflation_techniques; @larsen1998lanczos_bidiagonalization] | `small_coupling_kept` |
-| [13](#sec-alg-13) | absolute values | none seen | the definition of a norm | none |
+| [7](#sec-alg-7) | `deflated` | none seen, because of change 8 | [@larsen1998lanczos_bidiagonalization] | `new_vector_orthogonal_to_all` |
+| [8](#sec-alg-8) | second pass with all columns, if necessary | wrong largest values, for low rank | [@simon1984lanczos_algorithm] | `largest_low_rank` |
+| [9](#sec-alg-9) | `delta` 0 after a restart | vectors not orthogonal | [@hernandez2008robust_efficient] | `orthogonal_after_restart` |
+| [10](#sec-alg-10) | a vector for the last column | wrong vectors for the value 0 | [@barlow2013reorthogonalization_golubkahanlanczos] | `smallest_zero_right_vector`, `smallest_zero_left_vector` |
+| [11](#sec-alg-11) | $x$ if a product gives nothing | error for very low rank | [@barlow2013reorthogonalization_golubkahanlanczos] | `new_vectors_outside_range` |
+| [12](#sec-alg-12) | new start if $B$ is split | no convergence | [@sorensen1992implicit_application; @lehoucq1996deflation_techniques] | `restart_after_new_vector` |
+| [13](#sec-alg-13) | discard a block of unwanted values | slow, and wrong or no result | [@lehoucq1996deflation_techniques] | `smallest_with_isolated_largest` |
+| [14](#sec-alg-14) | choose how many to keep | slow, or no convergence | [@wu2000thickrestart_lanczos] | `smallest_restart_size`, `smallest_default_shifts` |
+| [15](#sec-alg-15) | bounds without the gap theorem | misses repeated values | [@baglama2005augmented_implicitly] | `smallest_repeated` |
+| [16](#sec-alg-16) | limit of $\sqrt{n}\,\varepsilon$ | large residuals for large matrices | [@lehoucq1996deflation_techniques; @larsen1998lanczos_bidiagonalization] | `small_coupling_kept` |
+| [17](#sec-alg-17) | absolute values | zeros, with no error | the definition of a norm | `smallest_with_isolated_largest` |
 
 +++
 
@@ -1177,17 +1617,23 @@ No test fails without this change.
 ## What the patch does not solve
 
 - **A singular value of exactly 0.** The first right vector is $A^\top u$. It has no part along
-  the vectors for 0, and neither have the later ones. The search misses the 0, and returns
+  the vectors for 0, and neither have the later ones. The search can miss the 0, and return
   the next values with no error. A search that starts from a random *right* vector does not
   have this problem [@goldenberg2019golubkahan_davidson]. `test_smallest_exact_zero` records it as an expected
   failure.
-- **Repeated values** can still be missed, as [change 11](#sec-alg-11) says.
-- **Some searches for the smallest values do not converge.** For the matrix in
-  [change 10](#sec-alg-10) with $k = 1$, the default subspace has 10 columns. The search ends
-  with the error message, after 11,049 products.
-- **The largest values often need a larger `maxiter`.** In [the comparison](#sec-alg-often), 230
-  of the 576 searches end with an error message, before and after the patch. The default limit
-  is $10k$ columns, and there are no restarts. This is a separate problem.
+
+  The patch solves two cases of this problem. If the subspace becomes complete, [change 10](#sec-alg-10)
+  gives a vector for the 0. If the rank is so low that the products give no new vector,
+  [change 11](#sec-alg-11) does. Of the matrices in [the collection](#sec-alg-collection), 12 have a singular value that is 0, or below $10^{-13}$ of the largest. With default options, 26 of their
+  48 searches are right, 8 are wrong, and 14 have an error message. There are published methods
+  that look for the null space separately [@huang2026lsqrbased_algorithm;
+  @kressner2026randomized_smallblock]. A test of this type can be a later patch.
+- **Repeated values** can still be missed, as [change 15](#sec-alg-15) says.
+- **Some searches for the smallest values do not converge.** In the collection, 57 of the 212 searches
+  with default options end with the error message. With `maxiter=200`, 18 do.
+- **The largest values often need a larger `maxiter`.** 121 of the 212 searches in the collection end with an
+  error message, before and after the patch, and 230 of the 576 in [the comparison](#sec-alg-often). A larger default
+  is a separate change.
 - **Some calls now raise an error** where they gave a result. That result had not converged.
 
 +++
@@ -1197,8 +1643,9 @@ No test fails without this change.
 ## Check the numbers
 
 The saved results come from builds of SciPy: before the patch, after it, and with the full patch
-except for one change. Two scripts made them:
-[`algorithm_compare.py`](propack_fixes/algorithm_compare.py) for the comparison, and
+except for one change. Three scripts made them:
+[`algorithm_collection.py`](propack_fixes/algorithm_collection.py) for the published matrices,
+[`algorithm_compare.py`](propack_fixes/algorithm_compare.py) for the ordinary ones, and
 [`algorithm_demos.py`](propack_fixes/algorithm_demos.py) for the demonstrations.
 [`algorithm_sources.py`](propack_fixes/algorithm_sources.py) found the lines for the links. The
 tests are in [a separate patch](propack_fixes/algorithm_tests.patch). This cell checks the text:
@@ -1208,42 +1655,93 @@ tests are in [a separate patch](propack_fixes/algorithm_tests.patch). This cell 
 
 before, after = demos['before'], demos['after']
 
+
+def tally(build, which, rows=collection):
+    """Return the numbers of right, wrong and error results."""
+    return outcome_counts(which, rows).loc[build].tolist()
+
+
+# The published matrices.
+assert collection['matrix'].nunique() == 53
+assert (collection.groupby(['build', 'which']).size() == 212).all()
+assert tally('before', 'SM') == [40, 170, 2]
+assert tally('after', 'SM') == [147, 8, 57]
+assert tally('after, maxiter 200', 'SM') == [192, 2, 18]
+assert tally('ARPACK', 'SM') == [142, 4, 66]
+assert tally('before', 'LM') == tally('after', 'LM') == [90, 1, 121]
+assert tally('ARPACK', 'LM') == [209, 1, 2]
+assert (tally('before, maxiter 200', 'LM') == tally('after, maxiter 200', 'LM')
+        == [197, 3, 12])
+missed = collection[collection['result'] == 'wrong'].groupby(['build', 'which'])
+missed = missed['matrix'].agg(set)
+assert missed['after', 'SM'] == {'Maragal_2', 'Maragal_3', 'two equal columns'}
+assert missed['ARPACK', 'SM'] == {'two equal columns'}
+assert (missed['after', 'LM'] | missed['after, maxiter 200', 'LM']
+        == {'B_Kimura_429', 'Clement'})
+singular = collection[collection['zeros'] > 0]
+assert singular['matrix'].nunique() == 12
+assert missed['after', 'SM'] < set(singular['matrix'])
+assert tally('after', 'SM', singular) == [26, 8, 14]
+assert len(ratio) == 129 and (ratio > 1).sum() == 105
+
 # The comparison.
 total = {(build, which): counts(build, which).sum()
          for build in compare for which in compare[build]}
-assert total['before', 'SM'][['searches', 'wrong', 'error']].tolist() == [480, 479, 0]
+assert total['before', 'SM'][['searches', 'wrong', 'error']].tolist() == [576, 532, 0]
 assert total['after', 'SM'][['wrong', 'error']].tolist() == [0, 0]
 assert total['before', 'LM'][['searches', 'wrong', 'error']].tolist() == [576, 12, 230]
 assert total['after', 'LM'][['wrong', 'error']].tolist() == [0, 230]
 assert counts('before', 'LM')['wrong']['rank 3, 60 x 50'] == 12
-assert counts('deflation', 'LM')['wrong']['rank 3, 60 x 50'] == 19
+assert (counts('deflation', 'LM')['wrong'] == 0).all()
+assert (counts('second pass', 'LM')['wrong'] == 0).all()
+assert counts('ARPACK', 'SM')['error']['rank 3, 60 x 50'] == 24
 assert (counts('before', 'LM')['error'] == counts('after', 'LM')['error']).all()
 for build, low, high in (('before', 53_000, 55_000), ('after', 220, 660),
                          ('ARPACK', 350, 2000)):
-    frame = counts(build, 'SM').drop('random, 12 x 8')
+    frame = counts(build, 'SM').drop(['random, 12 x 8', 'rank 3, 60 x 50'])
     assert (frame['products'] / frame['searches']).between(low, high).all()
 
 # The demonstrations: before, after, and with one change left out.
+wrong = {build: {kind: row['wrong'] for kind, row in
+                 demos[build]['random_searches'].items()} for build in demos}
+distinct = [f'{which}, distinct values' for which in ('SM', 'LM')]
+assert [sum(wrong[build][kind] for kind in distinct)
+        for build in ('before', 'after')] == [208, 0]
+assert sum(after['random_searches'][kind]['searches'] for kind in distinct) == 904
+assert [sum(wrong[build].values()) for build in ('after', 'deflation')] == [573, 579]
 assert before['smallest_of_100'] == [0, 0, 0]
 assert np.allclose(after['smallest_of_100'], [1, 2, 3])
-assert demos['shifts']['single_precision'] == {'wrong': 51, 'error': 33}
+assert demos['shifts']['single_precision'] == {'wrong': 44, 'error': 45}
 assert demos['transpose']['complex_smallest'] == {'wrong': 20, 'error': 0}
 assert after['complex_smallest'] == after['single_precision'] == {'wrong': 0, 'error': 0}
 assert before['restart_limit'] == demos['error']['restart_limit'] == [0]
 assert 'and 1000 restarts' in after['restart_limit']
-assert demos['subspace']['tall_smallest'] == [0]
+assert before['tall_smallest'] == [0] and np.allclose(before['wide_smallest'], 1)
+assert demos['subspace']['wide_smallest'] == [0]
+assert np.allclose(demos['subspace']['tall_smallest'], 1)
+assert np.allclose(after['tall_smallest'] + after['wide_smallest'], 1)
 assert np.allclose(demos['subspace']['tall_all'], [1, 2, 3])
 assert np.allclose(demos['last row']['tall_all'], [0.228, 1.412, 2.9996], atol=5e-4)
 assert 'did not converge' in demos['bound']['tall_all']
 assert np.allclose(after['tall_all'], [1, 2, 3])
-assert round(demos['deflation']['low_rank_vectors'], 2) == 0.32
+assert round(before['low_rank_vectors'], 2) == 0.32
 assert after['low_rank_vectors'] < 4e-15
-assert demos['estimate']['restarted_vectors']['above 1e-10'] == 67
-assert round(demos['estimate']['restarted_vectors']['worst'], 2) == 0.84
+assert all(demos['deflation'][name] == after[name] for name in after
+           if name != 'random_searches')
+assert demos['second pass']['second_pass'] == {'searches': 640, 'wrong': 76, 'error': 0}
+assert after['second_pass']['wrong'] == after['last_column']['wrong'] == 0
+assert demos['last column']['last_column']['wrong'] == 60
+assert demos['fallback']['very_low_rank'] == {'searches': 240, 'wrong': 0, 'error': 120}
+assert after['very_low_rank'] == {'searches': 240, 'wrong': 0, 'error': 0}
+assert demos['estimate']['restarted_vectors']['above 1e-10'] == 64
+assert round(demos['estimate']['restarted_vectors']['worst'], 2) == 0.93
 assert after['restarted_vectors']['converged'] == 140
 assert after['restarted_vectors']['worst'] < 7e-12
-assert 'did not converge' in demos['split']['split_matrix']
-assert np.allclose(after['split_matrix'], [1, 2])
+assert 'did not converge' in demos['split']['split_matrix']['1, 2']
+assert np.allclose(after['split_matrix']['1, 2'], [1, 2, 3])
+assert all(result == 'wrong' for _, result in demos['purge']['isolated_largest'])
+assert all(result == 'right' and count < 1000
+           for count, result in after['isolated_largest'])
 assert [demos[build]['small_subspace']['error']
         for build in ('keep k', 'paper limit', 'after')] == [14, 7, 0]
 assert after['products']['1'] == [11049, 'error']
@@ -1254,35 +1752,48 @@ assert round(after['small_coupling']) == 5
 assert np.isclose(20_000 * 2**-53, 2.2e-12, rtol=0.02)
 assert np.isclose(20_000**0.5 * 2**-53, 1.6e-14, rtol=0.02)
 assert np.isclose(20_000 * 2**-52 / 5, 8.9e-13, rtol=0.01)
-# Without change 13, only the number of products can differ.
-assert all(demos['norm'][name] == after[name] for name in after)
+assert demos['norm']['isolated_largest_single'].count([0, 0, 0]) == 1
+assert np.allclose(after['isolated_largest_single'], [1, 2, 3], atol=1e-4)
 
 # The tests that fail if one change is left out.
 failures = {build: {name: result['failed'] for name, result in results.items()
                     if result.get('failed')} for build, results in tests.items()}
 assert failures['before']['test_smallest_after_restart'] == 12
-assert len(failures['shifts']) == 7 and failed('shifts') == 34
-assert failures['shifts']['test_smallest_exact_zero'] == 1
-assert failed('transpose') == 25
+assert failures['before']['test_new_vector_orthogonal_to_all'] == 2
+assert len(failures['shifts']) == 9 and failed('shifts') == 46
+assert failures['shifts']['test_smallest_exact_zero'] == 2
+assert failed('transpose') == 32
 assert {'test_restart_limit_raises', 'test_not_converged_message',
         'test_shifts'} < set(failures['error'])
-assert failures['subspace'] == {'test_complete_subspace': 14}
+assert failures['subspace'] == {'test_svdp': 12, 'test_complete_subspace': 8}
 assert failures['last row'] == failures['bound'] == {
     'test_thin_hilbert': 4, 'test_complete_subspace': 36}
-assert failures['deflation']['test_new_vector_orthogonal_to_all'] == 4
-assert failures['estimate'] == {'test_orthogonal_after_restart': 2}
+assert failures['deflation'] == failures['after'] == {}
+assert len(failures['second pass']) == 3 and failed('second pass') == 6
+assert failures['second pass']['test_largest_low_rank'] == 3
+assert failures['estimate']['test_orthogonal_after_restart'] == 2
 assert round(1e5 * np.finfo(float).eps, 12) == 2.2e-11
+assert len(failures['last column']) == 5 and failed('last column') == 36
+assert failures['last column']['test_more_values_than_rank_small_kmax'] == 12
+assert failures['fallback']['test_new_vectors_outside_range'] == 72
 assert failures['split'] == {'test_restart_after_new_vector': 4}
+assert failures['purge'] == {'test_smallest_with_isolated_largest': 4}
 assert {'test_smallest_restart_size',
         'test_smallest_default_shifts'} < set(failures['keep k'])
 assert failures['paper limit'] == {'test_smallest_default_shifts': 1}
-assert failures['refine'] == {'test_smallest_repeated': 5}
+assert failures['refine'] == {'test_smallest_repeated': 4}
 assert failures['limit'] == {'test_small_coupling_kept': 8}
-assert failures['norm'] == failures['after'] == {}
+assert failures['norm'] == {'test_smallest_with_isolated_largest': 1}
 
 # The Fortran lines are the same in the version of 2005.
 assert all(line['in 2005'] for lines in sources['fortran'].values()
            for line in lines.values())
+# Version 2.2 has these lines.
+assert sources['author']['shifts']['text'] == 'do i=1,dim-k'
+assert 'epsn2' in sources['author']['limit']['text']
+for name in 'last row, lansvd_irl', 'bound, lansvd_irl', 'norm':
+    old = sources['fortran'][name]['d']['text'][0]
+    assert sources['author'][name.split(',')[0]]['text'] == old
 
 print('passed with the full patch:',
       sum(result.get('passed', 0) for result in tests['after'].values()))
@@ -1292,9 +1803,13 @@ print('passed with the full patch:',
 
 ## Limits
 
-- The matrices in [the comparison](#sec-alg-often) have at most 150 rows or columns. For `SM`,
-  none is singular, and none has repeated values by design.
-- The demonstrations show that each change is necessary for some matrix. They do not show how
+- The matrices in [the comparison](#sec-alg-often) have at most 150 rows or columns. Those in [the
+  collection](#sec-alg-collection) have at most a few thousand. Larger matrices were not tested here.
+- The collection is a choice of difficult matrices. The fraction of right results for ordinary problems can be
+  higher.
+- The test counts products with $A$. It does not measure time or memory. `maxiter=200` needs room for 200 columns
+  of $U$ and of $V$.
+- The demonstrations show that each change, except change 7, is necessary for some matrix. They do not show how
   common such matrices are.
 - The Fortran code was compared as source. It was not run.
 - The builds were tested on macOS (ARM), with the BLAS from Apple. The full patch also passes

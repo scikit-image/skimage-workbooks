@@ -43,11 +43,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
-   "passed": 4
+  "test_smallest_k_larger_than_rank_small_kmax": {
+   "failed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
-   "passed": 12
+  "test_mismatched_products": {
+   "failed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "failed": 72
   },
   "test_complete_subspace": {
    "failed": 26,
@@ -70,6 +73,9 @@
    "failed": 2
   },
   "test_restart_after_new_vector": {
+   "failed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "failed": 4
   },
   "test_smallest_after_restart": {
@@ -96,6 +102,22 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "failed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "failed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "failed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 6,
+   "failed": 2
+  },
+  "test_smallest_published": {
+   "failed": 8
   }
  },
  "after": {
@@ -141,11 +163,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -166,6 +191,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -191,6 +219,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "shifts": {
@@ -236,11 +279,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -261,15 +307,18 @@
    "failed": 2
   },
   "test_restart_after_new_vector": {
-   "passed": 4
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "failed": 4
   },
   "test_smallest_after_restart": {
-   "passed": 9,
-   "failed": 3
+   "failed": 5,
+   "passed": 7
   },
   "test_smallest_default_shifts": {
-   "failed": 10,
-   "passed": 6
+   "failed": 11,
+   "passed": 5
   },
   "test_smallest_restart_size": {
    "failed": 8
@@ -287,8 +336,24 @@
    "failed": 8
   },
   "test_smallest_exact_zero": {
-   "xfailed": 7,
-   "failed": 1
+   "xfailed": 6,
+   "failed": 2
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "failed": 4,
+   "passed": 4
   }
  },
  "transpose": {
@@ -334,11 +399,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -360,6 +428,10 @@
    "failed": 1
   },
   "test_restart_after_new_vector": {
+   "passed": 4,
+   "failed": 4
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 2,
    "failed": 2
   },
@@ -390,6 +462,22 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 5,
+   "failed": 3
   }
  },
  "error": {
@@ -436,11 +524,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -462,6 +553,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -487,11 +581,27 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "subspace": {
   "test_svdp": {
-   "passed": 48
+   "passed": 36,
+   "failed": 12
   },
   "test_examples": {
    "passed": 8
@@ -532,15 +642,18 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
   },
+  "test_new_vectors_outside_range": {
+   "passed": 72
+  },
   "test_complete_subspace": {
-   "passed": 94,
-   "failed": 14
+   "passed": 100,
+   "failed": 8
   },
   "test_new_vector_orthogonal_to_all": {
    "passed": 4
@@ -558,6 +671,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -583,6 +699,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "last row": {
@@ -628,11 +759,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "failed": 36,
@@ -654,6 +788,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -679,6 +816,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "bound": {
@@ -724,11 +876,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "failed": 36,
@@ -750,6 +905,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -775,6 +933,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "deflation": {
@@ -815,23 +988,25 @@
    "passed": 4
   },
   "test_new_vector_large_entries": {
-   "passed": 3,
-   "failed": 1
+   "passed": 4
   },
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
   },
   "test_new_vector_orthogonal_to_all": {
-   "failed": 4
+   "passed": 4
   },
   "test_small_coupling_kept": {
    "passed": 8
@@ -846,6 +1021,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -871,6 +1049,374 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
+  }
+ },
+ "second pass": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_rank_small_kmax": {
+   "passed": 4
+  },
+  "test_mismatched_products": {
+   "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "failed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 5,
+   "failed": 3
+  },
+  "test_smallest_published": {
+   "passed": 7,
+   "failed": 1
+  }
+ },
+ "last column": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_rank_small_kmax": {
+   "failed": 2,
+   "passed": 2
+  },
+  "test_mismatched_products": {
+   "passed": 10,
+   "failed": 2
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 64,
+   "failed": 8
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "failed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "failed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
+  }
+ },
+ "fallback": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_rank_small_kmax": {
+   "failed": 4
+  },
+  "test_mismatched_products": {
+   "failed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "failed": 72
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "estimate": {
@@ -916,11 +1462,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -941,6 +1490,9 @@
    "failed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -966,6 +1518,22 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 5,
+   "failed": 3
   }
  },
  "split": {
@@ -1011,11 +1579,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1036,6 +1607,126 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 4,
+   "failed": 4
+  },
+  "test_smallest_with_isolated_largest": {
+   "passed": 4
+  },
+  "test_smallest_after_restart": {
+   "passed": 12
+  },
+  "test_smallest_default_shifts": {
+   "passed": 16
+  },
+  "test_smallest_restart_size": {
+   "passed": 8
+  },
+  "test_smallest_explicit_shifts": {
+   "passed": 12
+  },
+  "test_shifts_minus_one_raises": {
+   "passed": 2
+  },
+  "test_smallest_sparse": {
+   "passed": 2
+  },
+  "test_smallest_repeated": {
+   "passed": 8
+  },
+  "test_smallest_exact_zero": {
+   "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
+  }
+ },
+ "purge": {
+  "test_svdp": {
+   "passed": 48
+  },
+  "test_examples": {
+   "passed": 8
+  },
+  "test_shifts": {
+   "passed": 12
+  },
+  "test_shifts_accuracy": {
+   "passed": 3
+  },
+  "test_shifts_keep_subspace_size": {
+   "passed": 24
+  },
+  "test_restart_small_subspace_in_bounds": {
+   "passed": 12
+  },
+  "test_unset_ranges_in_bounds": {
+   "passed": 12
+  },
+  "test_reorthogonalize_single_columns": {
+   "passed": 8
+  },
+  "test_reorthogonalize_against_first_column": {
+   "passed": 8
+  },
+  "test_k_larger_than_rank": {
+   "passed": 24
+  },
+  "test_thin_hilbert": {
+   "passed": 4
+  },
+  "test_fat_random": {
+   "passed": 4
+  },
+  "test_new_vector_large_entries": {
+   "passed": 4
+  },
+  "test_start_from_singular_vector": {
+   "passed": 8
+  },
+  "test_smallest_k_larger_than_rank_small_kmax": {
+   "passed": 4
+  },
+  "test_mismatched_products": {
+   "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
+  },
+  "test_complete_subspace": {
+   "passed": 108
+  },
+  "test_new_vector_orthogonal_to_all": {
+   "passed": 4
+  },
+  "test_small_coupling_kept": {
+   "passed": 8
+  },
+  "test_restart_limit_raises": {
+   "passed": 8
+  },
+  "test_not_converged_message": {
+   "passed": 2
+  },
+  "test_orthogonal_after_restart": {
+   "passed": 2
+  },
+  "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "failed": 4
   },
   "test_smallest_after_restart": {
@@ -1061,6 +1752,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "keep k": {
@@ -1106,11 +1812,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1131,14 +1840,17 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
-   "passed": 4
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "failed": 4
   },
   "test_smallest_after_restart": {
    "passed": 12
   },
   "test_smallest_default_shifts": {
-   "failed": 4,
-   "passed": 12
+   "failed": 5,
+   "passed": 11
   },
   "test_smallest_restart_size": {
    "failed": 8
@@ -1158,6 +1870,22 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "failed": 4,
+   "passed": 4
   }
  },
  "keep 2k": {
@@ -1203,11 +1931,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1228,6 +1959,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -1254,6 +1988,22 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 6,
+   "failed": 2
   }
  },
  "paper limit": {
@@ -1299,11 +2049,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1324,6 +2077,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -1350,6 +2106,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "refine": {
@@ -1395,11 +2166,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1420,6 +2194,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -1441,11 +2218,26 @@
    "passed": 2
   },
   "test_smallest_repeated": {
-   "failed": 5,
-   "passed": 3
+   "passed": 4,
+   "failed": 4
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "limit": {
@@ -1491,11 +2283,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1516,6 +2311,9 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
    "passed": 4
   },
   "test_smallest_after_restart": {
@@ -1541,6 +2339,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  },
  "norm": {
@@ -1586,11 +2399,14 @@
   "test_start_from_singular_vector": {
    "passed": 8
   },
-  "test_smallest_k_larger_than_invariant_subspace": {
+  "test_smallest_k_larger_than_rank_small_kmax": {
    "passed": 4
   },
-  "test_invariant_subspace_without_converged_values": {
+  "test_mismatched_products": {
    "passed": 12
+  },
+  "test_new_vectors_outside_range": {
+   "passed": 72
   },
   "test_complete_subspace": {
    "passed": 108
@@ -1611,7 +2427,11 @@
    "passed": 2
   },
   "test_restart_after_new_vector": {
-   "passed": 4
+   "passed": 8
+  },
+  "test_smallest_with_isolated_largest": {
+   "failed": 1,
+   "passed": 3
   },
   "test_smallest_after_restart": {
    "passed": 12
@@ -1636,6 +2456,21 @@
   },
   "test_smallest_exact_zero": {
    "xfailed": 8
+  },
+  "test_smallest_zero_right_vector": {
+   "passed": 12
+  },
+  "test_smallest_zero_left_vector": {
+   "passed": 2
+  },
+  "test_more_values_than_rank_small_kmax": {
+   "passed": 12
+  },
+  "test_largest_low_rank": {
+   "passed": 8
+  },
+  "test_smallest_published": {
+   "passed": 8
   }
  }
 }

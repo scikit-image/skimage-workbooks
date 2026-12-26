@@ -52,8 +52,6 @@ def compare(solver, which, dtype):
     counts = {}
     for seed in SEEDS:
         for name, A in matrices(dtype, seed):
-            if which == 'SM' and name.startswith('rank 3'):
-                continue  # A smallest value of 0 is a known limit.
             A = A.astype(dtype)
             true = np.linalg.svd(A, compute_uv=False)
             for k in KS:

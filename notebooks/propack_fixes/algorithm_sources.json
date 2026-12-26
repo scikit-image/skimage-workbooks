@@ -578,6 +578,56 @@
     "in 2005": true
    }
   },
+  "new vector": {
+   "s": {
+    "path": "single/slanbpro.F",
+    "lines": [
+     380,
+     511
+    ],
+    "text": [
+     "call sgetu0('t', m, n, j-1, 3, V(1,j), alpha, V, ldv,",
+     "call sgetu0('n', m, n, j, 3, U(1,j+1), beta, U, ldu, aprod,"
+    ],
+    "in 2005": true
+   },
+   "d": {
+    "path": "double/dlanbpro.F",
+    "lines": [
+     379,
+     510
+    ],
+    "text": [
+     "call dgetu0('t', m, n, j-1, 3, V(1,j), alpha, V, ldv,",
+     "call dgetu0('n', m, n, j, 3, U(1,j+1), beta, U, ldu, aprod,"
+    ],
+    "in 2005": true
+   },
+   "c": {
+    "path": "complex8/clanbpro.F",
+    "lines": [
+     396,
+     532
+    ],
+    "text": [
+     "call cgetu0('c', m, n, j-1, 3, V(1,j), alpha, V, ldv,",
+     "call cgetu0('n', m, n, j, 3, U(1,j+1), beta, U, ldu, aprod,"
+    ],
+    "in 2005": true
+   },
+   "z": {
+    "path": "complex16/zlanbpro.F",
+    "lines": [
+     397,
+     533
+    ],
+    "text": [
+     "call zgetu0('c', m, n, j-1, 3, V(1,j), alpha, V, ldv,",
+     "call zgetu0('n', m, n, j, 3, U(1,j+1), beta, U, ldu, aprod,"
+    ],
+    "in 2005": true
+   }
+  },
   "norm": {
    "s": {
     "path": "single/slanbpro.F",
@@ -1124,6 +1174,52 @@
     ]
    }
   },
+  "new vector": {
+   "s": {
+    "path": "lanbpro.c",
+    "lines": [
+     345,
+     460
+    ],
+    "text": [
+     "sgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);",
+     "sgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);"
+    ]
+   },
+   "d": {
+    "path": "lanbpro.c",
+    "lines": [
+     731,
+     847
+    ],
+    "text": [
+     "dgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);",
+     "dgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);"
+    ]
+   },
+   "c": {
+    "path": "lanbpro.c",
+    "lines": [
+     1119,
+     1232
+    ],
+    "text": [
+     "cgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);",
+     "cgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);"
+    ]
+   },
+   "z": {
+    "path": "lanbpro.c",
+    "lines": [
+     1504,
+     1617
+    ],
+    "text": [
+     "zgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);",
+     "zgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);"
+    ]
+   }
+  },
   "norm": {
    "s": {
     "path": "lanbpro.c",
@@ -1181,6 +1277,48 @@
      "double b_val = B[j + l * ldb];"
     ]
    }
+  }
+ },
+ "author": {
+  "shifts": {
+   "path": "double/dlansvd_irl.F",
+   "line": 312,
+   "text": "do i=1,dim-k"
+  },
+  "transpose": {
+   "path": "complex16/zgemm_ovwr.F",
+   "line": 40,
+   "text": "call dgemm('n',transb,2*m,n,k,1d0,A,2*lda,B,ldb,0d0,C,2*ldc)"
+  },
+  "error": {
+   "path": "double/dlansvd_irl.F",
+   "line": 426,
+   "text": "info = -nconv"
+  },
+  "limit": {
+   "path": "double/dlanbpro.F",
+   "line": 396,
+   "text": "if (alpha .lt. anorm*epsn2 .and. j.lt.k) then"
+  },
+  "last row": {
+   "path": "double/dlansvd_irl.F",
+   "line": 222,
+   "text": "call dbdqr((dim.eq.min(m,n)),'N',dim,work(ialpha1),"
+  },
+  "bound": {
+   "path": "double/dlansvd_irl.F",
+   "line": 251,
+   "text": "work(ibnd+i-1) = abs(rnorm*work(ibnd+i-1))"
+  },
+  "refine": {
+   "path": "double/dlansvd_irl.F",
+   "line": 258,
+   "text": "call drefinebounds(dim,dim,work(ialpha1),work(ibnd),"
+  },
+  "norm": {
+   "path": "double/dlanbpro.F",
+   "line": 283,
+   "text": "amax = max(amax,B(j,1),B(j,2))"
   }
  }
 }
