@@ -1,5 +1,5 @@
 diff --git a/scipy/sparse/linalg/tests/test_propack.py b/scipy/sparse/linalg/tests/test_propack.py
-index 90b9704676..67b211c780 100644
+index 24398ae598..6ef85c873c 100644
 --- a/scipy/sparse/linalg/tests/test_propack.py
 +++ b/scipy/sparse/linalg/tests/test_propack.py
 @@ -1,12 +1,13 @@
@@ -17,53 +17,7 @@ index 90b9704676..67b211c780 100644
  from scipy.sparse.linalg._svdp import _svdp
  from scipy.sparse import csr_array, csc_array, diags_array
  
-@@ -410,22 +411,22 @@ def test_start_from_singular_vector(dtype, kmax):
- 
- 
- @pytest.mark.parametrize('dtype', TOLS)
--def test_smallest_k_larger_than_invariant_subspace(dtype):
--    # The subspace cannot grow to `k` vectors, because A has rank 1. Without a
--    # bounds check, BLAS gets invalid sizes, which can stop the interpreter.
-+def test_smallest_k_larger_than_rank(dtype):
-+    # The products with A and A^H give only one vector, because A has rank 1. PROPACK
-+    # used to stop there. It has to continue with vectors from the null spaces.
-     A = np.zeros((30, 30), dtype=dtype)
-     A[0, 0] = 1
--    with pytest.raises(LinAlgError, match="invariant subspace"):
--        _svdp(A, 3, which='SM', kmax=4, rng=np.random.default_rng(0))
-+    u, s, vt, _ = _svdp(A, 3, which='SM', kmax=4, rng=np.random.default_rng(0))
-+    _check_triplets(A, u, s, vt, np.zeros(3))
- 
- 
- @pytest.mark.parametrize('irl_mode, which', ((False, 'LM'), (True, 'LM'), (True, 'SM')))
- @pytest.mark.parametrize('dtype', TOLS)
- def test_invariant_subspace_without_converged_values(dtype, irl_mode, which):
-     # The products with A and A^H disagree by a small multiple of eps. The second
--    # Lanczos vector is then small enough for PROPACK to stop at an invariant subspace,
--    # but too large for the first singular value to converge. PROPACK used to divide by
--    # the number of converged values, 0, which stops the interpreter on x86.
-+    # Lanczos vector is then small enough for PROPACK to replace it by a random vector,
-+    # but too large for the first singular value to converge. PROPACK used to stop, and
-+    # divide by the number of converged values, 0, which stops the interpreter on x86.
-     # The limit for "small enough" grows with the square root of n.
-     n = 10_000
-     e0 = np.zeros(n, dtype=dtype)
-@@ -435,9 +436,11 @@ def test_invariant_subspace_without_converged_values(dtype, irl_mode, which):
-                         rmatvec=lambda x: (x[0] + mismatch * x[1]) * e0, dtype=dtype)
-     v0 = np.zeros(n)
-     v0[:2] = 1
--    with pytest.raises(LinAlgError, match="invariant subspace"):
--        _svdp(op, 2, irl_mode=irl_mode, which=which, kmax=20, v0=v0, delta=1,
--              elr=False, rng=np.random.default_rng(0))
-+    u, s, vt, _ = _svdp(op, 2, irl_mode=irl_mode, which=which, kmax=20, v0=v0, delta=1,
-+                        elr=False, rng=np.random.default_rng(0))
-+    expected = [1, 0] if which == 'LM' else [0, 0]
-+    A = csr_array(([1], ([0], [0])), shape=(n, n), dtype=dtype)
-+    _check_triplets(A, u, s, vt, expected)
- 
- 
- @pytest.mark.parametrize('k, kmax', ((1, 10), (3, 12), (3, 20), (3, 30), (20, 20)))
-@@ -547,3 +550,156 @@ def test_orthogonality_of_complete_basis(dtype):
+@@ -546,3 +547,156 @@ def test_orthogonality_of_complete_basis(dtype):
          _, _, vt, _ = _svdp(A, 120, irl_mode=True, kmax=120, rng=rng)
          errors.append(abs(vt @ vt.conj().T - np.eye(120)).max())
      assert np.median(errors) < 2.5e-11

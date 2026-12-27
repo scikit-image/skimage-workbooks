@@ -1,5 +1,5 @@
 ---
-title: 'On the PROPACK thick restart in SciPy: five more changes'
+title: 'On the PROPACK thick restart in SciPy: four more changes'
 date: '2026-12-27'
 bibliography:
   - ../library.bib
@@ -17,17 +17,18 @@ https://github.com/scipy/scipy/pull/27400 | The first patch, now in SciPy: error
 :::
 
 :::{changelog}
+2026-12-27 | claude-code:claude-opus-5-6 | Compare with the new version of #27415, which includes the fifth change; four changes remain
 2026-12-27 | claude-code:claude-opus-5-6 | Create workbook
 :::
 
 `scipy.sparse.linalg.svds(..., solver='propack')` finds a few singular values of a matrix
 with PROPACK. The pull request [scipy#27415](https://github.com/scipy/scipy/pull/27415)
-corrects most of the wrong results for the smallest values. This notebook is about [five
+corrects most of the wrong results for the smallest values. This notebook is about [four
 changes on top of it](propack_fixes/thick.patch). They make the search for the smallest
 values faster, and they correct faults that remain.
 
-*Main* is SciPy without #27415. *#27415* is that pull request, at commit `0d19fc722f`. *The
-branch* is #27415 with the five changes. `SM` and `LM` are the values of the option `which`:
+*Main* is SciPy without #27415. *#27415* is that pull request, at commit `d6917a20b6`. *The
+branch* is #27415 with the four changes. `SM` and `LM` are the values of the option `which`:
 the smallest and the largest singular values.
 
 ```{code-cell} ipython3
@@ -69,7 +70,7 @@ old_collection, old_compare = (
 
 +++
 
-The five changes, in the order of this notebook:
+The four changes, in the order of this notebook:
 
 | | Change | What it gives |
 | :---: | --- | --- |
@@ -77,7 +78,6 @@ The five changes, in the order of this notebook:
 | [2](#sec-thick-2) | Do not make the error bounds smaller with the gap theorem, for `SM` | Change 1 does not miss copies of repeated values |
 | [3](#sec-thick-3) | Correct against all vectors after a restart | The singular vectors are orthogonal |
 | [4](#sec-thick-4) | Correct against all vectors if one correction was not enough | No wrong vectors for repeated values, for `LM` too |
-| [5](#sec-thick-5) | Use a random vector itself if its product with $A$ gives nothing new | Right vectors for singular values of 0, and no error for a very low rank |
 
 +++
 
@@ -118,7 +118,7 @@ left = np.zeros(len(found))
 for kind, color in zip(KINDS, (C_FIXED, C_NOW, '#c3c2b7')):
     bars = ax.barh(found.index, found[kind], left=left, height=0.62,
                    color=color, edgecolor='white', lw=1.5, label=kind)
-    ax.bar_label(bars, [n if n > 7 else '' for n in found[kind]],
+    ax.bar_label(bars, [n if n > 5 else '' for n in found[kind]],
                  label_type='center', fontsize=8,
                  color=INK if kind == 'error' else 'white')
     left += found[kind].to_numpy()
@@ -137,12 +137,13 @@ pd.concat({which: outcome_counts(which) for which in ('SM', 'LM')}).rename(
     columns={'error': 'error message'})
 ```
 
-- **#27415 is a large improvement on main.** 170 of the 212 results for `SM` are wrong on main, and 8 in #27415.
-- **The branch gives 53 more right results** than #27415 with the default options: 153 and 100. With `maxiter=200`,
-  it gives 30 more: 196 and 166.
+- **#27415 is a large improvement on main.** 170 of the 212 results for `SM` are wrong on main, and 6 in #27415.
+- **The branch gives 51 more right results** than #27415 with the default options: 153 and 102. With `maxiter=200`,
+  it gives 24 more: 196 and 172.
 - **No right result is lost.** Each search for `SM` that is right in #27415 is right in the branch too.
-- **Four error messages become wrong results.** Two are for `Maragal_3`, which has 247 singular values of 0. Two are for
-  `two equal columns`, which has one.
+- **The branch has 2 more wrong results** with the default options, 8 and 6. Four error messages of #27415 become wrong
+  results. Two are for `Maragal_3`, which has 247 singular values of 0. Two are for `two equal columns`, which has one. With
+  `maxiter=200`, the branch has 4 fewer wrong results: 2 and 6.
 - **All 8 wrong results of the branch for `SM`** are for matrices with a singular value of 0. [](#sec-thick-limits) comes back to them.
 - **The counts for `LM` are the same** in the two builds.
 
@@ -255,19 +256,20 @@ pd.DataFrame({build: {'largest error in the dot products':
 
 ### Each change is necessary
 
-There is one build of SciPy for each change, with the other four changes and *without* that one. The table counts the test cases
+There is one build of SciPy for each change, with the other three changes and *without* that one. The table counts the test cases
 in the branch's `test_propack.py` that fail in each build:
 
 ```{code-cell} ipython3
 changes = {'keep': '1: how many vectors to keep', 'vary': '1, only the variation',
            'refine': '2: the gap theorem',
-           'restart': '3: after a restart', 'second': '4: the second correction',
-           'product': '5: a random vector'}
+           'restart': '3: after a restart', 'second': '4: the second correction'}
 pd.DataFrame({'failed test cases': {
     name: sum(tests[build].values()) for build, name in
-    ({'#27415': 'all five'} | changes | {'the branch': 'none'}).items()}}
+    ({'#27415': 'all four'} | changes | {'the branch': 'none'}).items()}}
     ).rename_axis('left out')
 ```
+
+Two of the 28 cases in the first row test the text of the error message, which the branch also changes.
 
 +++
 
@@ -386,8 +388,10 @@ assert np.allclose(ritz[-5:], np.linalg.svd(B_new, compute_uv=False))
 | The last row of $B$ is ignored for some shapes, and exact values are not accepted | Corrected |
 | Rounding errors become a new column | Uses the limit $\sqrt{n}\,\varepsilon$, and corrects a short column against all others |
 | `tol` is relative to the largest value for `SM` | Relative to each value |
+| The search stops, or gives a wrong result, if the products with $A$ give no new vector | Continues from a random vector, as in #27433 |
 
-[The earlier notebook](on_propack_algorithm.md) explains the first five.
+[The earlier notebook](on_propack_algorithm.md) explains the first five. It explains the last one too, in its changes
+[10](#sec-alg-10) and [11](#sec-alg-11).
 
 In the code below, `-` is a line that the branch removes, `+` is a line that it adds, and `...` stands
 for text that does not change. PROPACK has a copy of each routine for each data type. The text reads the `float64` copy. Links go to the
@@ -403,8 +407,8 @@ code of #27415.
 
 ### Change 1: how many vectors to keep
 
-[`_svdp.py`, line 225](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_svdp.py#L225), and
-[`lansvd_irl.c`, line 518](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L518):
+[`_svdp.py`, line 225](https://github.com/scipy/scipy/blob/d6917a20b69b4d62e9e61c3e50c9b86c8c3f24e1/scipy/sparse/linalg/_svdp.py#L225), and
+[`lansvd_irl.c`, line 518](https://github.com/scipy/scipy/blob/d6917a20b69b4d62e9e61c3e50c9b86c8c3f24e1/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L518):
 
 ```diff
 -            shifts = kmax - k
@@ -671,7 +675,7 @@ periods
 
 ### Change 2: error bounds that are too small
 
-[`lansvd_irl.c`, line 464](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L464):
+[`lansvd_irl.c`, line 464](https://github.com/scipy/scipy/blob/d6917a20b69b4d62e9e61c3e50c9b86c8c3f24e1/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L464):
 
 ```diff
 -        if (which == 0)  // which == 'S' (smallest)
@@ -766,7 +770,7 @@ change.
 
 ### Change 3: the vectors after a restart
 
-[`lansvd_irl.c`, before line 518](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L518):
+[`lansvd_irl.c`, before line 518](https://github.com/scipy/scipy/blob/d6917a20b69b4d62e9e61c3e50c9b86c8c3f24e1/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c#L518):
 
 ```diff
 +            // After a restart, the relation A * V = U * B has larger rounding errors than [sdcz]lanbpro
@@ -830,7 +834,7 @@ precision. Both of its cases fail without this change.
 
 ### Change 4: a second correction that needs more vectors
 
-[`lanbpro.c`, line 721](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L721), for $V$. The line for $U$ has `mumax`:
+[`lanbpro.c`, line 733](https://github.com/scipy/scipy/blob/d6917a20b69b4d62e9e61c3e50c9b86c8c3f24e1/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L733), for $V$. The line for $U$ has `mumax`:
 
 ```diff
 -            if ((full_reorth) || (reorth_all) || (eta == 0.0))
@@ -897,77 +901,6 @@ All four cases of `test_largest_repeated` fail without this change.
 
 +++
 
-(sec-thick-5)=
-
-### Change 5: a product that gives no new vector
-
-[`lanbpro.c`, after line 746](https://github.com/scipy/scipy/blob/0d19fc722f1c2c692b525075e9f4a8de7435beac/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c#L746), for $V$. There is a similar line for $U$:
-
-```diff
-             dgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, ...
-+            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
-+            // range, then use x itself, which has a part in the null space of A. ...
-+            if (alpha == 0.0)
-+            {
-+                dgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, ...
-+            }
-```
-
-**Slowly.** If a new vector has a length of almost 0, PROPACK puts a random vector in its place. `dgetu0` makes a random $x$,
-multiplies it by $A^\top$, and removes the parts along the columns of $V$. The product is always in the
-range of $A^\top$. If $V$ already has all the vectors of that range, nothing is left.
-
-The missing vectors are in the null space of $A$, and their singular values are 0. Change 5 adds a second call. `NULL` in place
-of `aprod` means no product: `dgetu0` uses $x$ itself. A random $x$ has a part in the null space:
-
-```{code-cell} ipython3
-rng = np.random.default_rng(0)
-A = rng.standard_normal((30, 2)) @ rng.standard_normal((2, 20))  # Rank 2.
-V = np.linalg.svd(A)[2][:2].T  # The range of the transpose.
-
-
-def remaining(x):
-    """Return the part of x that is left after removing V, relative to x."""
-    return np.linalg.norm(x - V @ (V.T @ x)) / np.linalg.norm(x)
-
-
-product, plain = remaining(A.T @ rng.standard_normal(30)), remaining(rng.standard_normal(20))
-print(f'left of A^T x: {product:.0e}, left of x: {plain:.2f}')
-assert product < 1e-14 and plain > 0.5
-```
-
-@barlow2013reorthogonalization_golubkahanlanczos, section 3.1, also continues from a vector that is not a product. The product is still
-the first choice, as in the original code.
-
-**What goes wrong.** There are two cases.
-
-If the rank is very low, the search stops too early, with the message `An invariant subspace of dimension 2 was found`. This
-test asks for 5 values of matrices of rank 1, 2 and 4:
-
-```{code-cell} ipython3
-outcomes('very_low_rank', {'#27415': '#27415', 'without change 5': 'product',
-                           'the branch': 'the branch'})
-```
-
-If only the last column of $V$ is missing, the result is wrong with no message. This test asks for the 4 smallest
-values of matrices with one singular value of 0. `maxiter` is the number of columns, so $V$ becomes complete:
-
-```{code-cell} ipython3
-outcomes('last_column', {'#27415': '#27415', 'without change 5': 'product',
-                         'the branch': 'the branch'})
-```
-
-:::{admonition} Tests
-:class: tip
-
-- `test_k_larger_than_very_low_rank` has matrices of rank 1, 2 and 4, for `SM` and `LM`.
-- `test_smallest_zero_complete_subspace` has the second case.
-- Two tests of #27415 expect the message about the invariant subspace. The branch changes them to
-  expect the right result.
-:::
-
-+++
-
 ### Smaller changes
 
 - **The error message** gives the limits and some advice, in terms of the options of `svds`:
@@ -985,15 +918,13 @@ outcomes('last_column', {'#27415': '#27415', 'without change 5': 'product',
 Changes 1, 2 and 3 belong together. Change 1 makes the search faster. Without change 2, it then misses repeated values. Without change 3, the
 vectors are less accurate than those of #27415.
 
-Changes 4 and 5 are independent of the others. Each of them corrects a fault of #27415 that change 1 does not
-touch. They can be a separate patch. One build has #27415 with only these two. It gives the same results as the branch in the
-demonstrations of changes 4 and 5:
+Change 4 is independent of the others. It corrects a fault of #27415 that change 1 does not touch, so it can be a separate patch. One
+build has #27415 with only this change. It gives the same counts as the branch in [the test with repeated values](#sec-thick-largest). This
+is the row for four copies:
 
 ```{code-cell} ipython3
-pd.concat([outcomes(demo, {f'{text}: {name}': build for name, build in
-                           {'#27415': '#27415', '#27415 with 4 and 5': '4 and 5'}.items()})
-           for demo, text in (('very_low_rank', 'very low rank'),
-                              ('last_column', 'last column'))])
+repeated_counts({'#27415': '#27415', '#27415 with change 4': 'only 4',
+                 'the branch': 'the branch'}).loc[['4']]
 ```
 
 +++
@@ -1007,11 +938,10 @@ has others:
 
 | Change in the earlier patch | On top of #27415 |
 | --- | --- |
-| [1](#sec-alg-1), [2](#sec-alg-2), [3](#sec-alg-3), [5](#sec-alg-5), [6](#sec-alg-6), [16](#sec-alg-16) | #27415 has them, or does not need them |
+| [1](#sec-alg-1), [2](#sec-alg-2), [3](#sec-alg-3), [5](#sec-alg-5), [6](#sec-alg-6), [10](#sec-alg-10), [11](#sec-alg-11), [16](#sec-alg-16) | #27415 has them, or does not need them |
 | [4](#sec-alg-4): at most $\min(M, N)$ columns | Not included. In a separate build it saved a few products, and changed no result |
 | [7](#sec-alg-7): correct the vector after a random one against all columns | Not included. In a separate build it changed no result |
 | [8](#sec-alg-8), [9](#sec-alg-9), [14](#sec-alg-14), [15](#sec-alg-15) | Changes 4, 3, 1 and 2 of the branch |
-| [10](#sec-alg-10), [11](#sec-alg-11): a vector that no product gives | One change, 5 |
 | [12](#sec-alg-12): start again if $B$ is in two parts | Not necessary: the thick restart does not depend on rotations that go through $B$ |
 | [13](#sec-alg-13): discard unwanted values that have converged | Not necessary: a thick restart keeps only the values that it selects |
 | [17](#sec-alg-17): absolute values in a norm | Not necessary: after a thick restart, all the elements of $B$ are positive or 0 |
@@ -1082,7 +1012,6 @@ The products are the same in the second and third columns, for each $n$. For the
 | [2](#sec-thick-2) | bounds without the gap theorem | misses repeated values | [@baglama2005augmented_implicitly; @stoll2012krylovschur_approach] | `smallest_repeated` |
 | [3](#sec-thick-3) | `delta` 0 after a restart | vectors less accurate, or wrong | [@hernandez2008robust_efficient; @stoll2012krylovschur_approach] | `orthogonal_after_restart` |
 | [4](#sec-thick-4) | second pass with all columns, if necessary | wrong vectors for repeated values | [@simon1984lanczos_algorithm] | `largest_repeated` |
-| [5](#sec-thick-5) | $x$ if a product gives nothing | error for very low rank; wrong vectors for the value 0 | [@barlow2013reorthogonalization_golubkahanlanczos] | `k_larger_than_very_low_rank`, `smallest_zero_complete_subspace` |
 
 The paper for change 4 gives the reason for the second pass. The test for a case where it needs more columns is a choice of
 this branch. The variation is also a choice of this branch. Two of its papers describe the fault, but have another remedy. The third is about
@@ -1126,7 +1055,8 @@ pd.concat({build: pd.DataFrame(demos[build]['random_searches']).T.rename(
 ### A start from the right
 
 PROPACK starts from a left vector. Each right vector then comes from a product with $A^\top$, so it has no part in the null space of
-$A$. The search cannot find the right vector for a value of 0, except from rounding errors or from [change 5](#sec-thick-5).
+$A$. The search cannot find the right vector for a value of 0, except from rounding errors, or from a random vector
+if the products give nothing new.
 
 @stoll2012krylovschur_approach uses the other form of the bidiagonalization. It starts from a *right* vector, and $B$ is
 square, with its second diagonal above the first. A random right vector has a part in the null space of $A$, and the later steps keep it. The
@@ -1150,7 +1080,7 @@ pd.DataFrame([{'shape': '{rows} x {columns}'.format(**row), 'values of 0': row['
 - **With more than one, the start from the right is not enough.** In exact arithmetic, the method finds one copy of a
   repeated value, and 0 is then a repeated value. Of the 40 searches in the last two rows, 5 are right.
 
-This is a larger change than the five in this notebook. $B$ has another shape, so the restart, the error bounds and the
+This is a larger change than the four in this notebook. $B$ has another shape, so the restart, the error bounds and the
 calculation of the vectors must change. A matrix with more columns than rows always has a null space, so the search must use its
 transpose. The branch does not include this.
 
@@ -1184,12 +1114,12 @@ def tally(build, which):
 assert collection['matrix'].nunique() == 53
 assert (collection.groupby(['build', 'which']).size() == 212).all()
 assert tally('main', 'SM') == [40, 170, 2]
-assert tally('#27415', 'SM') == [100, 8, 104]
+assert tally('#27415', 'SM') == [102, 6, 104]
 assert tally('the branch', 'SM') == [153, 8, 51]
 assert tally('without the variation', 'SM') == [136, 6, 70]
 assert tally('#27433', 'SM') == [147, 8, 57]
 assert tally('ARPACK', 'SM') == [142, 4, 66]
-assert tally('#27415, maxiter 200', 'SM') == [166, 12, 34]
+assert tally('#27415, maxiter 200', 'SM') == [172, 6, 34]
 assert tally('the branch, maxiter 200', 'SM') == [196, 2, 14]
 assert tally('#27433, maxiter 200', 'SM') == [192, 2, 18]
 assert tally('#27415', 'LM') == tally('the branch', 'LM') == [90, 1, 121]
@@ -1259,13 +1189,10 @@ steps = {row['matrix'] + str(row['step']): row for row in trace['second']}
 assert steps['U10']['corrected'] == steps['U10']['earlier'] == 10 and steps['U10']['short']
 assert steps['U20']['corrected'] == 1 and not steps['U20']['short']
 assert steps['U20']['after'] > 4e-6 and steps['U21']['after'] > 8e-7
-for build in base, demos['product']:
-    assert build['very_low_rank'] == {'searches': 240, 'wrong': 0, 'error': 120}
-    assert build['last_column'] == {'searches': 120, 'wrong': 60, 'error': 0}
-assert branch['very_low_rank']['error'] == branch['last_column']['wrong'] == 0
-alone = demos['4 and 5']
-assert all(alone[name] == branch[name]
-           for name in ('repeated_largest', 'very_low_rank', 'last_column'))
+for build in base, branch:
+    assert build['very_low_rank'] == {'searches': 240, 'wrong': 0, 'error': 0}
+    assert build['last_column'] == {'searches': 120, 'wrong': 0, 'error': 0}
+assert demos['only 4']['repeated_largest'] == branch['repeated_largest']
 assert all(np.allclose(found, [1, 2, 3]) for build in (base, branch)
            for found in build['split_matrix'].values())
 searches = {name: demos[name]['random_searches'] for name in ('#27415', 'the branch')}
@@ -1295,8 +1222,9 @@ assert round(slow[0] / slow[1]) == 5 and speedup.min() > 1
 
 # The tests.
 failed = {name: sum(row.values()) for name, row in tests.items()}
-assert failed == {'#27415': 164, 'the branch': 0, 'keep': 21, 'vary': 10, 'refine': 5, 'restart': 2,
-                  'second': 4, 'product': 136}
+assert failed == {'#27415': 28, 'the branch': 0, 'keep': 21, 'vary': 10, 'refine': 5, 'restart': 2,
+                  'second': 4}
+assert tests['#27415']['test_not_converged_message'] == 2
 assert tests['refine'] == {'test_smallest_repeated': 5}
 
 assert tests['vary'] == {'test_smallest_varied_restart_size': 10}

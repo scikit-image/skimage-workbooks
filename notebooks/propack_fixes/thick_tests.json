@@ -1,15 +1,11 @@
 {
  "#27415": {
-  "test_invariant_subspace_without_converged_values": 12,
-  "test_k_larger_than_very_low_rank": 108,
   "test_largest_repeated": 4,
   "test_not_converged_message": 2,
   "test_orthogonal_after_restart": 2,
-  "test_smallest_k_larger_than_rank": 4,
   "test_smallest_random": 2,
   "test_smallest_restart_size": 8,
-  "test_smallest_varied_restart_size": 10,
-  "test_smallest_zero_complete_subspace": 12
+  "test_smallest_varied_restart_size": 10
  },
  "the branch": {},
  "keep": {
@@ -29,11 +25,5 @@
  },
  "second": {
   "test_largest_repeated": 4
- },
- "product": {
-  "test_invariant_subspace_without_converged_values": 12,
-  "test_k_larger_than_very_low_rank": 108,
-  "test_smallest_k_larger_than_rank": 4,
-  "test_smallest_zero_complete_subspace": 12
  }
 }

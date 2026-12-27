@@ -48,126 +48,17 @@ index ac6dd23058..5b607943af 100644
   * @param neig     In/out: number of requested/converged singular values.
   * @param maxiter  Maximum number of iterations.
   * @param aprod    Matrix–vector callback: y := A*x or A^H*x depending on transa.
-diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c b/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
-index 6ab867290d..55dac7e80c 100644
---- a/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
-+++ b/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
-@@ -1,3 +1,4 @@
-+#include <stddef.h>
- #include "getu0.h"
- 
- 
-@@ -27,7 +28,11 @@ void sgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, f
-         float nrm = BLAS_FUNC(snrm2)(&rsize, work, &ione);
- 
-         // Apply matrix operation: u0 = Op(A) * work
--        aprod(transa, m, n, work, u0, dparm, iparm);
-+        if (aprod != NULL) {
-+            aprod(transa, m, n, work, u0, dparm, iparm);
-+        } else {
-+            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
-+        }
- 
-         // Compute norm of result and estimate operator norm
-         *u0norm = BLAS_FUNC(snrm2)(&usize, u0, &ione);
-@@ -79,7 +84,11 @@ void dgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, d
-         double nrm = BLAS_FUNC(dnrm2)(&rsize, work, &ione);
- 
-         // Apply matrix operation: u0 = Op(A) * work
--        aprod(transa, m, n, work, u0, dparm, iparm);
-+        if (aprod != NULL) {
-+            aprod(transa, m, n, work, u0, dparm, iparm);
-+        } else {
-+            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
-+        }
- 
-         // Compute norm of result and estimate operator norm
-         *u0norm = BLAS_FUNC(dnrm2)(&usize, u0, &ione);
-@@ -134,7 +143,11 @@ void cgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
-         float nrm = BLAS_FUNC(scnrm2)(&rsize, work, &ione);
- 
-         // Apply matrix operation: u0 = Op(A) * work
--        aprod(transa, m, n, work, u0, cparm, iparm);
-+        if (aprod != NULL) {
-+            aprod(transa, m, n, work, u0, cparm, iparm);
-+        } else {
-+            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
-+        }
- 
-         // Compute norm of result and estimate operator norm
-         *u0norm = BLAS_FUNC(scnrm2)(&usize, u0, &ione);
-@@ -189,7 +202,11 @@ void zgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
-         double nrm = BLAS_FUNC(dznrm2)(&rsize, work, &ione);
- 
-         // Apply matrix operation: u0 = Op(A) * work
--        aprod(transa, m, n, work, u0, zparm, iparm);
-+        if (aprod != NULL) {
-+            aprod(transa, m, n, work, u0, zparm, iparm);
-+        } else {
-+            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
-+        }
- 
-         // Compute norm of result and estimate operator norm
-         *u0norm = BLAS_FUNC(dznrm2)(&usize, u0, &ione);
-diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h b/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
-index fffc5ac37f..08a1934d1c 100644
---- a/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
-+++ b/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
-@@ -22,7 +22,8 @@
-  * @param u0norm     Pointer to norm of u0 (output)
-  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
-  * @param ldu        Leading dimension of U
-- * @param aprod      Matrix-vector operation callback function
-+ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
-+ *                   random vector itself, not its product with A; this needs m == n
-  * @param dparm      Double parameters for aprod
-  * @param iparm      Integer parameters for aprod
-  * @param ierr       Error flag (0=success, -1=failure)
-@@ -49,7 +50,8 @@ void sgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, f
-  * @param u0norm     Pointer to norm of u0 (output)
-  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
-  * @param ldu        Leading dimension of U
-- * @param aprod      Matrix-vector operation callback function
-+ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
-+ *                   random vector itself, not its product with A; this needs m == n
-  * @param dparm      Double parameters for aprod
-  * @param iparm      Integer parameters for aprod
-  * @param ierr       Error flag (0=success, -1=failure)
-@@ -76,7 +78,8 @@ void dgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, d
-  * @param u0norm     Pointer to norm of u0 (output)
-  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
-  * @param ldu        Leading dimension of U
-- * @param aprod      Matrix-vector operation callback function
-+ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
-+ *                   random vector itself, not its product with A; this needs m == n
-  * @param cparm      Float complex parameters for aprod
-  * @param iparm      Integer parameters for aprod
-  * @param ierr       Error flag (0=success, -1=failure)
-@@ -104,7 +107,8 @@ void cgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
-  * @param u0norm     Pointer to norm of u0 (output)
-  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
-  * @param ldu        Leading dimension of U
-- * @param aprod      Matrix-vector operation callback function
-+ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
-+ *                   random vector itself, not its product with A; this needs m == n
-  * @param zparm      Double complex parameters for aprod
-  * @param iparm      Integer parameters for aprod
-  * @param ierr       Error flag (0=success, -1=failure)
 diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
-index 9faee086eb..ab074f8d44 100644
+index 77e4846de2..570529ff65 100644
 --- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
 +++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
-@@ -1,7 +1,17 @@
- #include <math.h>
- #include <float.h>
-+#include <stddef.h>
+@@ -3,6 +3,13 @@
+ #include <stddef.h>
  #include "lanbpro.h"
  
 +/*
-+ * References for the comments in this file:
++ * Reference for the comments in this file:
 + *
-+ * J. L. Barlow (2013), "Reorthogonalization for the Golub-Kahan-Lanczos bidiagonal reduction",
-+ *     Numer. Math. 124(2), 237-278.
 + * H. D. Simon (1984), "The Lanczos algorithm with partial reorthogonalization", Math. Comp.
 + *     42(165), 115-142.
 + */
@@ -175,7 +66,7 @@ index 9faee086eb..ab074f8d44 100644
  
  static inline CBLAS_INT int_min(const CBLAS_INT a, const CBLAS_INT b) { return a < b ? a : b; }
  static inline CBLAS_INT int_max(const CBLAS_INT a, const CBLAS_INT b) { return a > b ? a : b; }
-@@ -321,7 +331,12 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+@@ -322,7 +329,12 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
          // Reorthogonalize if necessary
          if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0f)
          {
@@ -189,22 +80,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j - 1;
-@@ -349,6 +364,14 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
-             // Try to build an orthogonal subspace starting with a random vector
-             sgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
- 
-+            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
-+            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
-+            // 3.1, also continues with a vector that is not a product.
-+            if (alpha == 0.0f)
-+            {
-+                sgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
-+            }
-+
-             if (alpha == 0.0f)
-             {
-                 // We failed to generate a new random vector
-@@ -433,7 +456,8 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+@@ -440,7 +452,8 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
          // Reorthogonalize u_{j+1} if necessary
          if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && beta != 0.0f)
          {
@@ -214,20 +90,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j;
-@@ -469,6 +493,12 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
-             // Try to build an orthogonal subspace starting with a random vector
-             sgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
- 
-+            // As for V above, use x itself if U already spans the range of A.
-+            if (beta == 0.0f)
-+            {
-+                sgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
-+            }
-+
-             if (beta == 0.0f)
-             {
-                 // We failed to generate a new random vector
-@@ -718,7 +748,12 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+@@ -730,7 +743,12 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
          // Reorthogonalize if necessary
          if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0)
          {
@@ -241,22 +104,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j - 1;
-@@ -745,6 +780,14 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
-             // Try to build an orthogonal subspace starting with a random vector
-             dgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
- 
-+            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
-+            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
-+            // 3.1, also continues with a vector that is not a product.
-+            if (alpha == 0.0)
-+            {
-+                dgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
-+            }
-+
-             if (alpha == 0.0)
-             {
-                 // We failed to generate a new random vector
-@@ -829,7 +872,8 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+@@ -847,7 +865,8 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
          // Reorthogonalize u_{j+1} if necessary
          if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && (beta != 0.0))
          {
@@ -266,20 +114,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j;
-@@ -866,6 +910,12 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
-             // Try to build an orthogonal subspace starting with a random vector
-             dgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
- 
-+            // As for V above, use x itself if U already spans the range of A.
-+            if (beta == 0.0)
-+            {
-+                dgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
-+            }
-+
-             if (beta == 0.0)
-             {
-                 // We failed to generate a new random vector
-@@ -1115,7 +1165,12 @@ void clanbpro(
+@@ -1138,7 +1157,12 @@ void clanbpro(
          // Reorthogonalize if necessary
          if ((full_reorth || (numax > delta) || force_reorth || reorth_all) && alpha != 0.0f)
          {
@@ -293,22 +128,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j - 1;
-@@ -1143,6 +1198,14 @@ void clanbpro(
-             // Try to build an orthogonal subspace starting with a random vector
-             cgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
- 
-+            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
-+            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
-+            // 3.1, also continues with a vector that is not a product.
-+            if (alpha == 0.0f)
-+            {
-+                cgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
-+            }
-+
-             if (alpha == 0.0f)
-             {
-                 // We failed to generate a new random vector
-@@ -1223,7 +1286,8 @@ void clanbpro(
+@@ -1252,7 +1276,8 @@ void clanbpro(
          // Reorthogonalize u_{j+1} if necessary
          if ((full_reorth || mumax > delta || force_reorth || reorth_all) && beta != 0.0f)
          {
@@ -318,20 +138,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j;
-@@ -1261,6 +1325,12 @@ void clanbpro(
-             // Try to build an orthogonal subspace starting with a random vector
-             cgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
- 
-+            // As for V above, use x itself if U already spans the range of A.
-+            if (beta == 0.0f)
-+            {
-+                cgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
-+            }
-+
-             if (beta == 0.0f)
-             {
-                 // We failed to generate a new random vector
-@@ -1510,7 +1580,12 @@ void zlanbpro(
+@@ -1544,7 +1569,12 @@ void zlanbpro(
          // Reorthogonalize if necessary
          if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0)
          {
@@ -345,22 +152,7 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j - 1;
-@@ -1538,6 +1613,14 @@ void zlanbpro(
-             // Try to build an orthogonal subspace starting with a random vector
-             zgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
- 
-+            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
-+            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
-+            // 3.1, also continues with a vector that is not a product.
-+            if (alpha == 0.0)
-+            {
-+                zgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
-+            }
-+
-             if (alpha == 0.0)
-             {
-                 // We failed to generate a new random vector
-@@ -1618,7 +1701,8 @@ void zlanbpro(
+@@ -1658,7 +1688,8 @@ void zlanbpro(
          // Reorthogonalize u_{j+1} if necessary
          if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && (beta != 0.0))
          {
@@ -370,19 +162,6 @@ index 9faee086eb..ab074f8d44 100644
              {
                  iwork[iidx] = 0;
                  iwork[iidx + 1] = j;
-@@ -1656,6 +1740,12 @@ void zlanbpro(
-             // Try to build an orthogonal subspace starting with a random vector
-             zgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
- 
-+            // As for V above, use x itself if U already spans the range of A.
-+            if (beta == 0.0)
-+            {
-+                zgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
-+            }
-+
-             if (beta == 0.0)
-             {
-                 // We failed to generate a new random vector
 diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
 index 735f82e19c..ac7a28bc64 100644
 --- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c

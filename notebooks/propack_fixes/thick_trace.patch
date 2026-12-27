@@ -8,7 +8,7 @@
  #include <float.h>
  #include <stddef.h>
  #include "lanbpro.h"
-@@ -742,7 +745,7 @@
+@@ -757,7 +760,7 @@
              } else if (!force_reorth) {
                  dcompute_int(&work[inu], j - 1, delta, eta, &iwork[iidx]);
              }
@@ -17,7 +17,7 @@
              dset_mu(j - 1, &work[inu], &iwork[iidx], eps);
              numax = eta;
  
-@@ -869,7 +872,7 @@
+@@ -886,7 +889,7 @@
                  }
              }
  
