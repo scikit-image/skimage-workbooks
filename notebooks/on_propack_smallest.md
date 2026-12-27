@@ -19,6 +19,7 @@ https://github.com/scipy/scipy/issues/13902 | Closed issue on `svds` solvers tha
 :::
 
 :::{changelog}
+2026-12-26 | claude-code:claude-opus-5-6 | Time the full second patch for SciPy, against SciPy without it and ARPACK
 2026-12-24 | claude-code:claude-opus-5-6 | Create workbook
 :::
 
@@ -1497,7 +1498,80 @@ takes 307 restarts, and to keep 3 takes 109.
 
 ## Performance
 
-[`benchmark.py`](propack_fixes/benchmark.py) timed `svds` in three builds of
+(sec-small-now)=
+
+### The second patch for SciPy
+
+The fixes in this notebook are early versions. [](on_propack_algorithm.md) describes the final set, the *second patch*,
+with 17 changes. This section times that patch. *Before* is SciPy with the first patch only, and *after* has both.
+[`benchmark.py`](propack_fixes/benchmark.py) ran three times for each build and for ARPACK, in turn, on one Mac (ARM) with one thread.
+The table has the shortest time, in milliseconds, and the number of products with $A$ and $A^\top$:
+
+```{code-cell} ipython3
+timings = json.loads(Path('propack_fixes/timings.json').read_text())
+NOW = {'before': 'before, now', 'after': 'after, now', 'ARPACK': 'ARPACK, now'}
+
+
+def now(field):
+    """Return one field of the saved cases, for the second patch."""
+    return pd.DataFrame({name: {case: row[field] for case, row
+                                in timings[label]['cases'].items()}
+                         for name, label in NOW.items()})
+
+
+now_ms, now_products, now_right = (now(f) for f in ('ms', 'products', 'right'))
+pd.concat({'ms': now_ms.round(2), 'products': now_products}, axis=1)
+```
+
+The names give `which`, the size, and the number of entries per row of a sparse
+matrix. "Slow" means that the wanted values are close to others. Those two cases
+have a larger `maxiter` for PROPACK: 400 for `LM`, and 200 for `SM`.
+All the results are right, except the last three from *before*.
+
+The next table has ratios of these times. The last row is the median for 120 small matrices, from
+`measure.restart_corpus`, with `which='SM'`:
+
+```{code-cell} ipython3
+now_corpus = pd.DataFrame({name: timings[label]['corpus ms']
+                           for name, label in NOW.items()})
+now_ratio = pd.DataFrame({
+    'before / after': now_ms['before'] / now_ms['after'],
+    'ARPACK / after': now_ms['ARPACK'] / now_ms['after']})
+now_ratio.loc['corpus, median'] = [
+    (now_corpus[name] / now_corpus['after']).median() for name in ('before', 'ARPACK')]
+now_ratio.round(2)
+```
+
+```{code-cell} ipython3
+# The text below depends on this.
+now_largest = now_ms.index.str.startswith('LM')
+now_wrong = ['SM, 60 x 60 dense', 'SM, 20000, 5 per row', 'SM, 2000, slow']
+assert now_right[['after', 'ARPACK']].all(axis=None)
+assert now_right.index[~now_right['before']].tolist() == now_wrong
+speed, arpack = now_ratio['before / after'], now_ratio['ARPACK / after']
+assert speed.iloc[:4].between(.98, 1.03).all()
+assert (now_products['before'] == now_products['after'])[now_largest].all()
+assert speed[now_wrong].min() > 20 and speed[now_wrong].max() > 400
+assert arpack.iloc[:4].between(1.5, 1.95).all()
+assert .85 < arpack['SM, 20000, 5 per row'] < .95
+assert arpack.drop('SM, 20000, 5 per row').iloc[4:].min() > 6
+assert (now_corpus['ARPACK'] / now_corpus['after']).min() > 4
+```
+
+- **The largest values: no change in speed.** The number of products is the same, and the times agree to within 3%.
+- **The smallest values: more than 20 times faster**, if PROPACK must restart. In one case it is more than 400 times
+  faster. *Before* uses all of its 1000 restarts, and its result is then wrong.
+- **PROPACK is faster than ARPACK in all the cases except one.** For the largest values, ARPACK takes 1.5 to 1.9 times as long.
+  For the smallest values, it takes more than 6 times as long in three of the four cases, and more than 4 times as long for each matrix in the corpus. For the sparse matrix
+  with 20000 rows, ARPACK takes about 11% less time.
+
+The matrices in the corpus have fewer than 90 rows. Their times do not predict the times for large matrices.
+These cases need few restarts, or have a large enough `maxiter`. [The other notebook](#sec-alg-collection) has matrices
+where PROPACK does not converge with the default options.
+
+### The early fixes
+
+The rest of this section is about the early versions of the fixes. [`benchmark.py`](propack_fixes/benchmark.py) timed `svds` in three builds of
 SciPy: `main`, `main` with two patches (`crash.patch` and `smallest.patch`), and
 `main` with all three. It also timed ARPACK. Each run used one thread on one
 Mac (ARM). Each time is the shortest of several, except that slow calls ran once
@@ -1505,7 +1579,6 @@ or twice. These are the [saved times](propack_fixes/timings.json), in
 milliseconds:
 
 ```{code-cell} ipython3
-timings = json.loads(Path('propack_fixes/timings.json').read_text())
 BUILDS = ['main', 'two patches', 'three patches', 'ARPACK']
 
 

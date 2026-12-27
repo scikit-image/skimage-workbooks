@@ -18,6 +18,7 @@ https://github.com/rmlarsen/propack | The current version of PROPACK, from its a
 :::
 
 :::{changelog}
+2026-12-26 | claude-code:claude-opus-5-6 | Give the times for the full patch
 2026-12-26 | claude-code:claude-opus-5-6 | Explain and measure the improvements for the largest values of low-rank matrices, and correct the summary of that case
 2026-12-26 | claude-code:claude-opus-5-6 | Assess the use of PROPACK before and after the patch, on 53 published matrices; add changes 8, 10, 11 and 13, and give the later changes new numbers
 2026-12-26 | claude-code:claude-opus-5-6 | Create workbook
@@ -167,7 +168,9 @@ print(f'median of ARPACK / PROPACK: {ratio.median():.1f}')
 ```
 
 The number of products is not the time. PROPACK also corrects each new column against all the
-others after a restart. [The other notebook](#sec-small-performance) measures the time.
+others after a restart. [The other notebook](#sec-small-now) measures the time, for eight cases and 120 small matrices. The patch does not make
+the search for the largest values slower. For the smallest values, PROPACK after the patch is faster than ARPACK in three of the four
+cases, and about 13% slower in the other.
 
 +++
 
@@ -1157,7 +1160,7 @@ machine precision, which is $2.2 \times 10^{-11}$. Both cases fail without this 
 :class: note
 
 A correction against all the columns does more work, but it needs no products with $A$. The
-other notebook [measures the time](#sec-small-performance).
+other notebook [measures the time](#sec-small-now).
 :::
 
 +++
@@ -1989,7 +1992,7 @@ print('passed with the full patch:',
   collection](#sec-alg-collection) have at most a few thousand. Larger matrices were not tested here.
 - The collection is a choice of difficult matrices. The fraction of right results for ordinary problems can be
   higher.
-- The test counts products with $A$. It does not measure time or memory. `maxiter=200` needs room for 200 columns
+- The test counts products with $A$. It does not measure time or memory. The [times](#sec-small-now) are for other matrices. `maxiter=200` needs room for 200 columns
   of $U$ and of $V$.
 - The demonstrations show that each change, except change 7, is necessary for some matrix. They do not show how
   common such matrices are.
