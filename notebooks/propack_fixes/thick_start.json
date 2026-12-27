@@ -1,0 +1,92 @@
+[
+ {
+  "rows": 100,
+  "columns": 100,
+  "zeros": 0,
+  "from the left": {
+   "right": 20,
+   "wrong": 0,
+   "error": 0
+  },
+  "from the right": {
+   "right": 20,
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ {
+  "rows": 100,
+  "columns": 100,
+  "zeros": 1,
+  "from the left": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  },
+  "from the right": {
+   "right": 20,
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ {
+  "rows": 160,
+  "columns": 100,
+  "zeros": 1,
+  "from the left": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  },
+  "from the right": {
+   "right": 20,
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ {
+  "rows": 100,
+  "columns": 160,
+  "zeros": 1,
+  "from the left": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  },
+  "from the right": {
+   "right": 20,
+   "wrong": 0,
+   "error": 0
+  }
+ },
+ {
+  "rows": 100,
+  "columns": 100,
+  "zeros": 2,
+  "from the left": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  },
+  "from the right": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  }
+ },
+ {
+  "rows": 100,
+  "columns": 100,
+  "zeros": 10,
+  "from the left": {
+   "right": 0,
+   "wrong": 20,
+   "error": 0
+  },
+  "from the right": {
+   "right": 5,
+   "wrong": 15,
+   "error": 0
+  }
+ }
+]

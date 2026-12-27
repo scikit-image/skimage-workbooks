@@ -1,0 +1,28 @@
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -1,4 +1,7 @@
+ #include <math.h>
++#include <stdio.h>
++static double wd(int n,int j,double*V,int ld,double*v){double w=0;for(int i=0;i<=j;i++){double t=0;for(int l=0;l<n;l++)t+=V[l+(size_t)i*ld]*v[l];t=fabs(t);if(t>w)w=t;}return w;}
++
+ #include <float.h>
+ #include <stddef.h>
+ #include "lanbpro.h"
+@@ -742,7 +745,7 @@
+             } else if (!force_reorth) {
+                 dcompute_int(&work[inu], j - 1, delta, eta, &iwork[iidx]);
+             }
+-            dreorth(n, j - 1, V, ldv, &V[j * ldv], &alpha, &iwork[iidx], kappa, &work[is], cgs);
++            { double b0=wd(n,j - 1,V,ldv,&V[j * ldv])/alpha, a0=alpha; int nl=0; for(int z=0; iwork[iidx+z] <= j - 1; z+=2) nl += iwork[iidx+z+1]-iwork[iidx+z]+1; dreorth(n, j - 1, V, ldv, &V[j * ldv], &alpha, &iwork[iidx], kappa, &work[is], cgs); fprintf(stderr,"V j=%d len %.1e->%.1e est %.1e force %d all %d ncorr %d dots %.1e -> %.1e\n",(int)j,a0,alpha,numax,(int)force_reorth,(int)reorth_all,nl,b0,wd(n,j - 1,V,ldv,&V[j * ldv])/alpha); }
+             dset_mu(j - 1, &work[inu], &iwork[iidx], eps);
+             numax = eta;
+ 
+@@ -869,7 +872,7 @@
+                 }
+             }
+ 
+-            dreorth(m, j, U, ldu, &U[(j + 1) * ldu], &beta, &iwork[iidx], kappa, &work[is], cgs);
++            { double b0=wd(m,j,U,ldu,&U[(j + 1) * ldu])/beta, a0=beta; int nl=0; for(int z=0; iwork[iidx+z] <= j; z+=2) nl += iwork[iidx+z+1]-iwork[iidx+z]+1; dreorth(m, j, U, ldu, &U[(j + 1) * ldu], &beta, &iwork[iidx], kappa, &work[is], cgs); fprintf(stderr,"U j=%d len %.1e->%.1e est %.1e force %d all %d ncorr %d dots %.1e -> %.1e\n",(int)j,a0,beta,mumax,(int)force_reorth,(int)reorth_all,nl,b0,wd(m,j,U,ldu,&U[(j + 1) * ldu])/beta); }
+             dset_mu(j, &work[imu], &iwork[iidx], eps);
+             mumax = eta;
+ 

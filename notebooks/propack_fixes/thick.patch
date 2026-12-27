@@ -1,0 +1,741 @@
+diff --git a/scipy/sparse/linalg/_eigen/_svds_doc.py b/scipy/sparse/linalg/_eigen/_svds_doc.py
+index 5d7cd887c9..0bed77adc0 100644
+--- a/scipy/sparse/linalg/_eigen/_svds_doc.py
++++ b/scipy/sparse/linalg/_eigen/_svds_doc.py
+@@ -326,6 +326,9 @@ def _svds_propack_doc(A, k=6, ncv=None, tol=0, which='LM', v0=None,
+     The current default is to run with IRL mode disabled unless seeking the
+     smallest singular values/vectors (``which='SM'``).
+ 
++    A larger ``maxiter`` than the default can be necessary for either choice of
++    ``which``. If the singular values do not converge, `LinAlgError` is raised.
++
+     With ``which='SM'``, zero singular values and copies of repeated singular
+     values may be missed. The next larger singular values are then returned
+     instead. This is a shortcoming of the algorithm, not a deliberate choice.
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/include/propack/propack.h b/scipy/sparse/linalg/_propack/PROPACK/include/propack/propack.h
+index ac6dd23058..5b607943af 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/include/propack/propack.h
++++ b/scipy/sparse/linalg/_propack/PROPACK/include/propack/propack.h
+@@ -151,6 +151,7 @@ void zlansvd(int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT k, CBLAS_IN
+  * @param n        Number of columns of the implicit matrix A.
+  * @param dim      Subspace dimension (typically p + neig).
+  * @param p        Number of singular values to filter out at each restart.
++ *                 If negative, choose it at each restart; only for which = 0 (smallest).
+  * @param neig     In/out: number of requested/converged singular values.
+  * @param maxiter  Maximum number of iterations.
+  * @param aprod    Matrix–vector callback: y := A*x or A^T*x depending on transa.
+@@ -186,6 +187,7 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+  * @param n        Number of columns of the implicit matrix A.
+  * @param dim      Subspace dimension (typically p + neig).
+  * @param p        Number of singular values to filter out at each restart.
++ *                 If negative, choose it at each restart; only for which = 0 (smallest).
+  * @param neig     In/out: number of requested/converged singular values.
+  * @param maxiter  Maximum number of iterations.
+  * @param aprod    Matrix–vector callback: y := A*x or A^T*x depending on transa.
+@@ -221,6 +223,7 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+  * @param n        Number of columns of the implicit matrix A.
+  * @param dim      Subspace dimension (typically p + neig).
+  * @param p        Number of singular values to filter out at each restart.
++ *                 If negative, choose it at each restart; only for which = 0 (smallest).
+  * @param neig     In/out: number of requested/converged singular values.
+  * @param maxiter  Maximum number of iterations.
+  * @param aprod    Matrix–vector callback: y := A*x or A^H*x depending on transa.
+@@ -259,6 +262,7 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+  * @param n        Number of columns of the implicit matrix A.
+  * @param dim      Subspace dimension (typically p + neig).
+  * @param p        Number of singular values to filter out at each restart.
++ *                 If negative, choose it at each restart; only for which = 0 (smallest).
+  * @param neig     In/out: number of requested/converged singular values.
+  * @param maxiter  Maximum number of iterations.
+  * @param aprod    Matrix–vector callback: y := A*x or A^H*x depending on transa.
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c b/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
+index 6ab867290d..55dac7e80c 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/getu0.c
+@@ -1,3 +1,4 @@
++#include <stddef.h>
+ #include "getu0.h"
+ 
+ 
+@@ -27,7 +28,11 @@ void sgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, f
+         float nrm = BLAS_FUNC(snrm2)(&rsize, work, &ione);
+ 
+         // Apply matrix operation: u0 = Op(A) * work
+-        aprod(transa, m, n, work, u0, dparm, iparm);
++        if (aprod != NULL) {
++            aprod(transa, m, n, work, u0, dparm, iparm);
++        } else {
++            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
++        }
+ 
+         // Compute norm of result and estimate operator norm
+         *u0norm = BLAS_FUNC(snrm2)(&usize, u0, &ione);
+@@ -79,7 +84,11 @@ void dgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, d
+         double nrm = BLAS_FUNC(dnrm2)(&rsize, work, &ione);
+ 
+         // Apply matrix operation: u0 = Op(A) * work
+-        aprod(transa, m, n, work, u0, dparm, iparm);
++        if (aprod != NULL) {
++            aprod(transa, m, n, work, u0, dparm, iparm);
++        } else {
++            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
++        }
+ 
+         // Compute norm of result and estimate operator norm
+         *u0norm = BLAS_FUNC(dnrm2)(&usize, u0, &ione);
+@@ -134,7 +143,11 @@ void cgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
+         float nrm = BLAS_FUNC(scnrm2)(&rsize, work, &ione);
+ 
+         // Apply matrix operation: u0 = Op(A) * work
+-        aprod(transa, m, n, work, u0, cparm, iparm);
++        if (aprod != NULL) {
++            aprod(transa, m, n, work, u0, cparm, iparm);
++        } else {
++            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
++        }
+ 
+         // Compute norm of result and estimate operator norm
+         *u0norm = BLAS_FUNC(scnrm2)(&usize, u0, &ione);
+@@ -189,7 +202,11 @@ void zgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
+         double nrm = BLAS_FUNC(dznrm2)(&rsize, work, &ione);
+ 
+         // Apply matrix operation: u0 = Op(A) * work
+-        aprod(transa, m, n, work, u0, zparm, iparm);
++        if (aprod != NULL) {
++            aprod(transa, m, n, work, u0, zparm, iparm);
++        } else {
++            for (CBLAS_INT i = 0; i < usize; i++) { u0[i] = work[i]; }
++        }
+ 
+         // Compute norm of result and estimate operator norm
+         *u0norm = BLAS_FUNC(dznrm2)(&usize, u0, &ione);
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h b/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
+index fffc5ac37f..08a1934d1c 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/include/getu0.h
+@@ -22,7 +22,8 @@
+  * @param u0norm     Pointer to norm of u0 (output)
+  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
+  * @param ldu        Leading dimension of U
+- * @param aprod      Matrix-vector operation callback function
++ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
++ *                   random vector itself, not its product with A; this needs m == n
+  * @param dparm      Double parameters for aprod
+  * @param iparm      Integer parameters for aprod
+  * @param ierr       Error flag (0=success, -1=failure)
+@@ -49,7 +50,8 @@ void sgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, f
+  * @param u0norm     Pointer to norm of u0 (output)
+  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
+  * @param ldu        Leading dimension of U
+- * @param aprod      Matrix-vector operation callback function
++ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
++ *                   random vector itself, not its product with A; this needs m == n
+  * @param dparm      Double parameters for aprod
+  * @param iparm      Integer parameters for aprod
+  * @param ierr       Error flag (0=success, -1=failure)
+@@ -76,7 +78,8 @@ void dgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, d
+  * @param u0norm     Pointer to norm of u0 (output)
+  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
+  * @param ldu        Leading dimension of U
+- * @param aprod      Matrix-vector operation callback function
++ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
++ *                   random vector itself, not its product with A; this needs m == n
+  * @param cparm      Float complex parameters for aprod
+  * @param iparm      Integer parameters for aprod
+  * @param ierr       Error flag (0=success, -1=failure)
+@@ -104,7 +107,8 @@ void cgetu0(int transa, CBLAS_INT m, CBLAS_INT n, CBLAS_INT j, CBLAS_INT ntry, P
+  * @param u0norm     Pointer to norm of u0 (output)
+  * @param U          Matrix of existing vectors (column-major, ldu x (j+1))
+  * @param ldu        Leading dimension of U
+- * @param aprod      Matrix-vector operation callback function
++ * @param aprod      Matrix-vector operation callback function. If NULL, then u0 is the
++ *                   random vector itself, not its product with A; this needs m == n
+  * @param zparm      Double complex parameters for aprod
+  * @param iparm      Integer parameters for aprod
+  * @param ierr       Error flag (0=success, -1=failure)
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+index 9faee086eb..ab074f8d44 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lanbpro.c
+@@ -1,7 +1,17 @@
+ #include <math.h>
+ #include <float.h>
++#include <stddef.h>
+ #include "lanbpro.h"
+ 
++/*
++ * References for the comments in this file:
++ *
++ * J. L. Barlow (2013), "Reorthogonalization for the Golub-Kahan-Lanczos bidiagonal reduction",
++ *     Numer. Math. 124(2), 237-278.
++ * H. D. Simon (1984), "The Lanczos algorithm with partial reorthogonalization", Math. Comp.
++ *     42(165), 115-142.
++ */
++
+ 
+ static inline CBLAS_INT int_min(const CBLAS_INT a, const CBLAS_INT b) { return a < b ? a : b; }
+ static inline CBLAS_INT int_max(const CBLAS_INT a, const CBLAS_INT b) { return a > b ? a : b; }
+@@ -321,7 +331,12 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         // Reorthogonalize if necessary
+         if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0f)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0f))
++            // Reorthogonalize two vectors in a row, because the loss of orthogonality of a new vector
++            // depends on the two before it; see Simon (1984), section 7. The second time (force_reorth)
++            // uses the same columns as the first. That is not enough if the vector is short, because it
++            // can then lose orthogonality to other columns too. If the estimate is too large again, then
++            // use all columns.
++            if ((full_reorth) || (reorth_all) || (eta == 0.0f) || (force_reorth && (numax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j - 1;
+@@ -349,6 +364,14 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+             // Try to build an orthogonal subspace starting with a random vector
+             sgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
+ 
++            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
++            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
++            // 3.1, also continues with a vector that is not a product.
++            if (alpha == 0.0f)
++            {
++                sgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
++            }
++
+             if (alpha == 0.0f)
+             {
+                 // We failed to generate a new random vector
+@@ -433,7 +456,8 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         // Reorthogonalize u_{j+1} if necessary
+         if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && beta != 0.0f)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0f))
++            // As for v_j above
++            if ((full_reorth) || (reorth_all) || (eta == 0.0f) || (force_reorth && (mumax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j;
+@@ -469,6 +493,12 @@ void slanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+             // Try to build an orthogonal subspace starting with a random vector
+             sgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
+ 
++            // As for V above, use x itself if U already spans the range of A.
++            if (beta == 0.0f)
++            {
++                sgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
++            }
++
+             if (beta == 0.0f)
+             {
+                 // We failed to generate a new random vector
+@@ -718,7 +748,12 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         // Reorthogonalize if necessary
+         if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0))
++            // Reorthogonalize two vectors in a row, because the loss of orthogonality of a new vector
++            // depends on the two before it; see Simon (1984), section 7. The second time (force_reorth)
++            // uses the same columns as the first. That is not enough if the vector is short, because it
++            // can then lose orthogonality to other columns too. If the estimate is too large again, then
++            // use all columns.
++            if ((full_reorth) || (reorth_all) || (eta == 0.0) || (force_reorth && (numax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j - 1;
+@@ -745,6 +780,14 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+             // Try to build an orthogonal subspace starting with a random vector
+             dgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
+ 
++            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
++            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
++            // 3.1, also continues with a vector that is not a product.
++            if (alpha == 0.0)
++            {
++                dgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
++            }
++
+             if (alpha == 0.0)
+             {
+                 // We failed to generate a new random vector
+@@ -829,7 +872,8 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+         // Reorthogonalize u_{j+1} if necessary
+         if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && (beta != 0.0))
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0))
++            // As for v_j above
++            if ((full_reorth) || (reorth_all) || (eta == 0.0) || (force_reorth && (mumax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j;
+@@ -866,6 +910,12 @@ void dlanbpro(CBLAS_INT m, CBLAS_INT n, CBLAS_INT k0, CBLAS_INT* k, PROPACK_apro
+             // Try to build an orthogonal subspace starting with a random vector
+             dgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
+ 
++            // As for V above, use x itself if U already spans the range of A.
++            if (beta == 0.0)
++            {
++                dgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, dparm, iparm, ierr, cgs, &anormest, &work[is], rng_state);
++            }
++
+             if (beta == 0.0)
+             {
+                 // We failed to generate a new random vector
+@@ -1115,7 +1165,12 @@ void clanbpro(
+         // Reorthogonalize if necessary
+         if ((full_reorth || (numax > delta) || force_reorth || reorth_all) && alpha != 0.0f)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0f))
++            // Reorthogonalize two vectors in a row, because the loss of orthogonality of a new vector
++            // depends on the two before it; see Simon (1984), section 7. The second time (force_reorth)
++            // uses the same columns as the first. That is not enough if the vector is short, because it
++            // can then lose orthogonality to other columns too. If the estimate is too large again, then
++            // use all columns.
++            if ((full_reorth) || (reorth_all) || (eta == 0.0f) || (force_reorth && (numax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j - 1;
+@@ -1143,6 +1198,14 @@ void clanbpro(
+             // Try to build an orthogonal subspace starting with a random vector
+             cgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
+ 
++            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
++            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
++            // 3.1, also continues with a vector that is not a product.
++            if (alpha == 0.0f)
++            {
++                cgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
++            }
++
+             if (alpha == 0.0f)
+             {
+                 // We failed to generate a new random vector
+@@ -1223,7 +1286,8 @@ void clanbpro(
+         // Reorthogonalize u_{j+1} if necessary
+         if ((full_reorth || mumax > delta || force_reorth || reorth_all) && beta != 0.0f)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0f))
++            // As for v_j above
++            if ((full_reorth) || (reorth_all) || (eta == 0.0f) || (force_reorth && (mumax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j;
+@@ -1261,6 +1325,12 @@ void clanbpro(
+             // Try to build an orthogonal subspace starting with a random vector
+             cgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
+ 
++            // As for V above, use x itself if U already spans the range of A.
++            if (beta == 0.0f)
++            {
++                cgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, cparm, iparm, ierr, cgs, &anormest, &cwork[is], rng_state);
++            }
++
+             if (beta == 0.0f)
+             {
+                 // We failed to generate a new random vector
+@@ -1510,7 +1580,12 @@ void zlanbpro(
+         // Reorthogonalize if necessary
+         if ((full_reorth || numax > delta || force_reorth || reorth_all) && alpha != 0.0)
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0))
++            // Reorthogonalize two vectors in a row, because the loss of orthogonality of a new vector
++            // depends on the two before it; see Simon (1984), section 7. The second time (force_reorth)
++            // uses the same columns as the first. That is not enough if the vector is short, because it
++            // can then lose orthogonality to other columns too. If the estimate is too large again, then
++            // use all columns.
++            if ((full_reorth) || (reorth_all) || (eta == 0.0) || (force_reorth && (numax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j - 1;
+@@ -1538,6 +1613,14 @@ void zlanbpro(
+             // Try to build an orthogonal subspace starting with a random vector
+             zgetu0(1, m, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
+ 
++            // The vector is A^T * x, for a random x, so it is in the range of A^T. If V already spans that
++            // range, then use x itself, which has a part in the null space of A. Barlow (2013), section
++            // 3.1, also continues with a vector that is not a product.
++            if (alpha == 0.0)
++            {
++                zgetu0(1, n, n, j - 1, 3, &V[j * ldv], &alpha, V, ldv, NULL, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
++            }
++
+             if (alpha == 0.0)
+             {
+                 // We failed to generate a new random vector
+@@ -1618,7 +1701,8 @@ void zlanbpro(
+         // Reorthogonalize u_{j+1} if necessary
+         if ((full_reorth || (mumax > delta) || force_reorth || reorth_all) && (beta != 0.0))
+         {
+-            if ((full_reorth) || (reorth_all) || (eta == 0.0))
++            // As for v_j above
++            if ((full_reorth) || (reorth_all) || (eta == 0.0) || (force_reorth && (mumax > delta)))
+             {
+                 iwork[iidx] = 0;
+                 iwork[iidx + 1] = j;
+@@ -1656,6 +1740,12 @@ void zlanbpro(
+             // Try to build an orthogonal subspace starting with a random vector
+             zgetu0(0, m, n, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, aprod, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
+ 
++            // As for V above, use x itself if U already spans the range of A.
++            if (beta == 0.0)
++            {
++                zgetu0(0, m, m, j, 3, &U[(j + 1) * ldu], &beta, U, ldu, NULL, zparm, iparm, ierr, cgs, &anormest, &zwork[is], rng_state);
++            }
++
+             if (beta == 0.0)
+             {
+                 // We failed to generate a new random vector
+diff --git a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+index 735f82e19c..ac7a28bc64 100644
+--- a/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
++++ b/scipy/sparse/linalg/_propack/PROPACK/src/lansvd_irl.c
+@@ -8,6 +8,23 @@
+ #include "ritzvec.h"
+ #include "blaslapack_declarations.h"
+ 
++/*
++ * References for the comments in this file:
++ *
++ * J. Baglama and L. Reichel (2005), "Augmented implicitly restarted Lanczos bidiagonalization
++ *     methods", SIAM J. Sci. Comput. 27(1), 19-42.
++ * A. Breuer (2016), "New filtering strategies for implicitly restarted Lanczos iteration",
++ *     Electron. Trans. Numer. Anal. 45, 16-32.
++ * D. Calvetti, L. Reichel and D. C. Sorensen (1994), "An implicitly restarted Lanczos method for
++ *     large symmetric eigenvalue problems", Electron. Trans. Numer. Anal. 2, 1-21.
++ * V. Hernandez, J. E. Roman and A. Tomas (2008), "A robust and efficient parallel SVD solver based
++ *     on restarted Lanczos bidiagonalization", Electron. Trans. Numer. Anal. 31, 68-85.
++ * M. Stoll (2012), "A Krylov-Schur approach to the truncated SVD", Linear Algebra Appl. 436(8),
++ *     2795-2806.
++ * K. Wu and H. Simon (2000), "Thick-restart Lanczos method for large symmetric eigenvalue
++ *     problems", SIAM J. Matrix Anal. Appl. 22(2), 602-616.
++ */
++
+ 
+ static inline CBLAS_INT int_min(const CBLAS_INT a, const CBLAS_INT b) { return a < b ? a : b; }
+ static inline CBLAS_INT int_max(const CBLAS_INT a, const CBLAS_INT b) { return a > b ? a : b; }
+@@ -199,6 +216,76 @@ static CBLAS_INT drestart(
+ }
+ 
+ 
++/**
++ * @brief Choose how many of the smallest singular triplets to keep at a restart.
++ *
++ * If a restart keeps more triplets, then each later step reduces the error more, but there are
++ * fewer steps before the next restart. With q triplets kept, there are dim - q steps, and each
++ * reduces the residual by a factor proportional to exp(-sqrt(gamma)), where
++ *
++ *     gamma = (next^2 - wanted^2) / (largest^2 - wanted^2)
++ *
++ * `wanted` is the largest of the wanted singular values, and `next` is the smallest one that is
++ * not kept. So the best q maximizes xi = (dim - q) * sqrt(gamma). This strategy, and the limit
++ * (3 * dim + 2 * nconv) / 5 for q, are from Wu and Simon (2000), section 4. The eigenvalues in
++ * that paper are the squares of the singular values here.
++ *
++ * In a small subspace, the restarts can fall into a cycle: every second one removes almost the
++ * same values, and there is little progress. Calvetti et al. (1994), section 3, and Breuer
++ * (2016), section 2, describe this for eigenvalues, and use other shifts to prevent it. A
++ * thick restart has no shifts, so instead, every 16th restart keeps only half of the extra
++ * triplets, those that are not wanted. The number 16 is empirical.
++ *
++ * @param dim     Number of singular values of B
++ * @param neig    Number of wanted singular values
++ * @param nconv   Number of converged singular values
++ * @param theta   Singular values of B, in descending order
++ * @param iter    Number of earlier restarts
++ * @return        Number of triplets to keep, at least neig
++ */
++static CBLAS_INT snum_keep(const CBLAS_INT dim, const CBLAS_INT neig, const CBLAS_INT nconv, const float* theta,
++                           const CBLAS_INT iter)
++{
++    const CBLAS_INT limit = int_min((3 * dim + 2 * nconv) / 5, dim - 2);
++    const float wanted = theta[dim - neig] / theta[0];
++    CBLAS_INT keep = neig;
++    float best = 0.0f;
++
++    for (CBLAS_INT q = neig; q <= limit; q++)
++    {
++        const float next = theta[dim - 1 - q] / theta[0];
++        // Leave out the denominator of gamma, because it is the same for every q.
++        const float xi = (dim - q) * sqrtf((next - wanted) * (next + wanted));
++        if (xi > best) { best = xi; keep = q; }
++    }
++
++    if (iter % 16 == 15) { keep = (neig + keep) / 2; }  // Break a possible cycle
++    return keep;
++}
++
++
++// See snum_keep.
++static CBLAS_INT dnum_keep(const CBLAS_INT dim, const CBLAS_INT neig, const CBLAS_INT nconv, const double* theta,
++                           const CBLAS_INT iter)
++{
++    const CBLAS_INT limit = int_min((3 * dim + 2 * nconv) / 5, dim - 2);
++    const double wanted = theta[dim - neig] / theta[0];
++    CBLAS_INT keep = neig;
++    double best = 0.0;
++
++    for (CBLAS_INT q = neig; q <= limit; q++)
++    {
++        const double next = theta[dim - 1 - q] / theta[0];
++        // Leave out the denominator of gamma, because it is the same for every q.
++        const double xi = (dim - q) * sqrt((next - wanted) * (next + wanted));
++        if (xi > best) { best = xi; keep = q; }
++    }
++
++    if (iter % 16 == 15) { keep = (neig + keep) / 2; }  // Break a possible cycle
++    return keep;
++}
++
++
+ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_INT dim, CBLAS_INT p, CBLAS_INT *neig, CBLAS_INT maxiter,
+                  PROPACK_aprod_s aprod, float* U, CBLAS_INT ldu, float* sigma, float* bnd, float* V, CBLAS_INT ldv,
+                  float tolin, float* work, CBLAS_INT lwork, CBLAS_INT* iwork, float* doption, CBLAS_INT* ioption,
+@@ -222,7 +309,8 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+     // Guard against absurd arguments
+     dim = int_min(int_min(dim, n + 1), m + 1);
+-    k = dim - p;
++    // If p is negative, [sd]num_keep chooses k at each restart.
++    k = (p < 0) ? *neig : dim - p;
+     tol = fminf(1.0f, fmaxf(16.0f * eps, tolin));
+     anorm = 0.0f;
+ 
+@@ -290,11 +378,12 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             work[ibnd + i] = (dim == n) ? 0.0f : fabsf(rnorm * work[ibnd + i]);
+         }
+ 
+-        // Refine error bounds using the "Gap theorem"
+-        if (which == 0)  // which == 'S' (smallest)
++        // Refine error bounds using the "Gap theorem", but not for the smallest singular values. The
++        // theorem needs the gap to every singular value of A, and B has only those found so far. The
++        // second copy of a repeated value appears late, and until then the gap seems too large.
++        // Baglama and Reichel (2005), equation 2.13, also test the bounds without refinement.
++        if (which != 0)
+         {
+-            srefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+-        } else {  // which == 'L' (largest)
+             srefinebounds(int_min(m, n), int_min(dim, *neig), &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+         }
+ 
+@@ -343,6 +432,19 @@ void slansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+         if (nconv < *neig)
+         {
++            if (p < 0)
++            {
++                k = snum_keep(dim, *neig, nconv, &work[ialpha1], iter);
++                kold = k;
++            }
++
++            // After a restart, the relation A * V = U * B has larger rounding errors than [sdcz]lanbpro
++            // assumes, so its estimates of the loss of orthogonality are too small. From now on, use full
++            // reorthogonalization (delta = 0). The cost is acceptable, because a search with restarts has
++            // few vectors; see Stoll (2012), section 6. That paper and Hernandez et al. (2008) also
++            // combine restarts with full reorthogonalization, but of only one of U and V.
++            doption[0] = 0.0f;
++
+             // Restart: replace the basis by U_{dim+1} * P and V_{dim} * Q, which keeps the k
+             // wanted singular triplets of B.
+             lapinfo = srestart(which, dim, k, &work[ialpha], &work[ibeta], &work[ip], &work[iq], &work[iwrk], lwrk);
+@@ -395,7 +497,8 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+     // Guard against absurd arguments
+     dim = int_min(int_min(dim, n + 1), m + 1);
+-    k = dim - p;
++    // If p is negative, [sd]num_keep chooses k at each restart.
++    k = (p < 0) ? *neig : dim - p;
+     tol = fmin(1.0, fmax(16.0 * eps, tolin));
+     anorm = 0.0;
+ 
+@@ -460,11 +563,12 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             work[ibnd + i] = (dim == n) ? 0.0 : fabs(rnorm * work[ibnd + i]);
+         }
+ 
+-        // Refine error bounds using the "Gap theorem"
+-        if (which == 0)  // which == 'S' (smallest)
++        // Refine error bounds using the "Gap theorem", but not for the smallest singular values. The
++        // theorem needs the gap to every singular value of A, and B has only those found so far. The
++        // second copy of a repeated value appears late, and until then the gap seems too large.
++        // Baglama and Reichel (2005), equation 2.13, also test the bounds without refinement.
++        if (which != 0)
+         {
+-            drefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+-        } else {  // which == 'L' (largest)
+             drefinebounds(int_min(m, n), int_min(dim, *neig), &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+         }
+ 
+@@ -513,6 +617,19 @@ void dlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+         if (nconv < *neig)
+         {
++            if (p < 0)
++            {
++                k = dnum_keep(dim, *neig, nconv, &work[ialpha1], iter);
++                kold = k;
++            }
++
++            // After a restart, the relation A * V = U * B has larger rounding errors than [sdcz]lanbpro
++            // assumes, so its estimates of the loss of orthogonality are too small. From now on, use full
++            // reorthogonalization (delta = 0). The cost is acceptable, because a search with restarts has
++            // few vectors; see Stoll (2012), section 6. That paper and Hernandez et al. (2008) also
++            // combine restarts with full reorthogonalization, but of only one of U and V.
++            doption[0] = 0.0;
++
+             // Restart: replace the basis by U_{dim+1} * P and V_{dim} * Q, which keeps the k
+             // wanted singular triplets of B.
+             lapinfo = drestart(which, dim, k, &work[ialpha], &work[ibeta], &work[ip], &work[iq], &work[iwrk], lwrk);
+@@ -566,7 +683,8 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+     // Guard against absurd arguments
+     dim = int_min(int_min(dim, n + 1), m + 1);
+-    k = dim - p;
++    // If p is negative, [sd]num_keep chooses k at each restart.
++    k = (p < 0) ? *neig : dim - p;
+     tol = fminf(1.0f, fmaxf(16.0f * eps, tolin));
+     anorm = 0.0f;
+ 
+@@ -631,11 +749,12 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             work[ibnd + i] = (dim == n) ? 0.0f : fabsf(rnorm * work[ibnd + i]);
+         }
+ 
+-        // Refine error bounds using the "Gap theorem"
+-        if (which == 0)  // which == 'S' (smallest)
++        // Refine error bounds using the "Gap theorem", but not for the smallest singular values. The
++        // theorem needs the gap to every singular value of A, and B has only those found so far. The
++        // second copy of a repeated value appears late, and until then the gap seems too large.
++        // Baglama and Reichel (2005), equation 2.13, also test the bounds without refinement.
++        if (which != 0)
+         {
+-            srefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+-        } else {  // which == 'L' (largest)
+             srefinebounds(int_min(m, n), int_min(dim, *neig), &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+         }
+ 
+@@ -684,6 +803,19 @@ void clansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+         if (nconv < *neig)
+         {
++            if (p < 0)
++            {
++                k = snum_keep(dim, *neig, nconv, &work[ialpha1], iter);
++                kold = k;
++            }
++
++            // After a restart, the relation A * V = U * B has larger rounding errors than [sdcz]lanbpro
++            // assumes, so its estimates of the loss of orthogonality are too small. From now on, use full
++            // reorthogonalization (delta = 0). The cost is acceptable, because a search with restarts has
++            // few vectors; see Stoll (2012), section 6. That paper and Hernandez et al. (2008) also
++            // combine restarts with full reorthogonalization, but of only one of U and V.
++            soption[0] = 0.0f;
++
+             // Restart: replace the basis by U_{dim+1} * P and V_{dim} * Q, which keeps the k
+             // wanted singular triplets of B.
+             lapinfo = srestart(which, dim, k, &work[ialpha], &work[ibeta], &work[ip], &work[iq], &work[iwrk], lwrk);
+@@ -737,7 +869,8 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+     // Guard against absurd arguments
+     dim = int_min(int_min(dim, n + 1), m + 1);
+-    k = dim - p;
++    // If p is negative, [sd]num_keep chooses k at each restart.
++    k = (p < 0) ? *neig : dim - p;
+     tol = fmin(1.0, fmax(16.0 * eps, tolin));
+     anorm = 0.0;
+ 
+@@ -802,11 +935,12 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+             work[ibnd + i] = (dim == n) ? 0.0 : fabs(rnorm * work[ibnd + i]);
+         }
+ 
+-        // Refine error bounds using the "Gap theorem"
+-        if (which == 0)  // which == 'S' (smallest)
++        // Refine error bounds using the "Gap theorem", but not for the smallest singular values. The
++        // theorem needs the gap to every singular value of A, and B has only those found so far. The
++        // second copy of a repeated value appears late, and until then the gap seems too large.
++        // Baglama and Reichel (2005), equation 2.13, also test the bounds without refinement.
++        if (which != 0)
+         {
+-            drefinebounds(int_min(m, n), dim, &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+-        } else {  // which == 'L' (largest)
+             drefinebounds(int_min(m, n), int_min(dim, *neig), &work[ialpha1], &work[ibnd], epsn * anorm, eps34);
+         }
+ 
+@@ -855,6 +989,19 @@ void zlansvd_irl(int which, int jobu, int jobv, CBLAS_INT m, CBLAS_INT n, CBLAS_
+ 
+         if (nconv < *neig)
+         {
++            if (p < 0)
++            {
++                k = dnum_keep(dim, *neig, nconv, &work[ialpha1], iter);
++                kold = k;
++            }
++
++            // After a restart, the relation A * V = U * B has larger rounding errors than [sdcz]lanbpro
++            // assumes, so its estimates of the loss of orthogonality are too small. From now on, use full
++            // reorthogonalization (delta = 0). The cost is acceptable, because a search with restarts has
++            // few vectors; see Stoll (2012), section 6. That paper and Hernandez et al. (2008) also
++            // combine restarts with full reorthogonalization, but of only one of U and V.
++            doption[0] = 0.0;
++
+             // Restart: replace the basis by U_{dim+1} * P and V_{dim} * Q, which keeps the k
+             // wanted singular triplets of B.
+             lapinfo = drestart(which, dim, k, &work[ialpha], &work[ibeta], &work[ip], &work[iq], &work[iwrk], lwrk);
+diff --git a/scipy/sparse/linalg/_svdp.py b/scipy/sparse/linalg/_svdp.py
+index 2294af4914..673fc24544 100644
+--- a/scipy/sparse/linalg/_svdp.py
++++ b/scipy/sparse/linalg/_svdp.py
+@@ -119,8 +119,10 @@ def _svdp(A, k, which='LM', irl_mode=True, kmax=None,
+         when obtaining singular vectors.
+     shifts : int, optional
+         Number of singular values to filter out at each restart in IRL mode.
+-        Default is ``kmax - k``.  Must satisfy ``k <= min(kmax-shifts, m, n)``
+-        and be >= 0, but a restart makes no progress with 0.
++        Must satisfy ``k <= min(kmax-shifts, m, n)`` and be >= 0, but a restart
++        makes no progress with 0.  The default for ``which='LM'`` is
++        ``kmax - k``.  The default for ``which='SM'`` is to choose the number
++        at each restart, from the current estimates of the singular values.
+         Accessed only if ``irl_mode=True``.
+     maxiter : int, optional
+         Maximum number of restarts in IRL mode.  Default is ``1000``.
+@@ -135,13 +137,14 @@ def _svdp(A, k, which='LM', irl_mode=True, kmax=None,
+     -------
+     u : ndarray
+         The `k` largest (``which="LM"``) or smallest (``which="SM"``) left
+-        singular vectors, ``shape == (A.shape[0], 3)``, returned only if
++        singular vectors, ``shape == (A.shape[0], k)``, returned only if
+         ``compute_u=True``.
+     sigma : ndarray
+-        The top `k` singular values, ``shape == (k,)``
++        The `k` largest (``which="LM"``) or smallest (``which="SM"``) singular
++        values, ``shape == (k,)``
+     vt : ndarray
+         The `k` largest (``which="LM"``) or smallest (``which="SM"``) right
+-        singular vectors, ``shape == (3, A.shape[1])``, returned only if
++        singular vectors, ``shape == (k, A.shape[1])``, returned only if
+         ``compute_v=True``.
+     sigma_bound : ndarray
+         the error bounds on the singular values sigma, returned only if
+@@ -222,8 +225,9 @@ def _svdp(A, k, which='LM', irl_mode=True, kmax=None,
+     if irl_mode:
+         # validate or find default shifts
+         if shifts is None:
+-            shifts = kmax - k
+-        if k > min(kmax - shifts, m, n):
++            # -1 tells PROPACK to choose the number at each restart
++            shifts = -1 if which == 'SM' else kmax - k
++        elif k > min(kmax - shifts, m, n):
+             raise ValueError('shifts must satisfy '
+                              'k <= min(kmax-shifts, m, n)!')
+         elif shifts < 0:
+@@ -290,9 +294,13 @@ def _svdp(A, k, which='LM', irl_mode=True, kmax=None,
+         raise LinAlgError(
+             f"An invariant subspace of dimension {info} was found.")
+     elif info < 0:
++        limit = f"kmax={kmax} iterations"
++        if irl_mode:
++            limit += f" and {maxiter} restarts"
++        # `kmax` is `maxiter` in the public function, `svds`
+         raise LinAlgError(
+-            f"k={k} singular triplets did not converge within "
+-            f"kmax={kmax} iterations")
++            f"k={k} singular triplets did not converge within {limit}. "
++            "In `svds`, try a larger `maxiter`, or `solver='arpack'`.")
+ 
+     # info == 0: The K largest (or smallest) singular triplets were computed
+     # successfully!
