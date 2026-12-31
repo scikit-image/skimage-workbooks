@@ -641,22 +641,21 @@ To find the first bug, we need the correct angle without either formula. The
 [principal axes](https://en.wikipedia.org/wiki/Principal_axis_theorem) of the conic give
 it. The major axis is the eigenvector of
 $\begin{pmatrix} a & b/2 \\ b/2 & c \end{pmatrix}$ with the smaller eigenvalue, if
-$a > 0$:
+$a > 0$. [](#sec-em-largest) shows that the ellipse has the largest eigenvalue of $M$:
 
 ```{code-cell} ipython3
 def principal_angle(points):
     """Angle of the major axis of the fitted conic, in radians."""
     values, vectors = np.linalg.eig(reduced_matrix(points)[0])
-    v = keep_real(values, vectors)
-    a, b, c = v[:, 4 * v[0] * v[2] - v[1]**2 > 0].ravel()
+    a, b, c = largest(values, vectors).ravel()
     a, b, c = np.sign(a) * np.array([a, b, c])
     x, y = np.linalg.eigh([[a, b / 2], [b / 2, c]])[1][:, 0]
     return np.arctan2(y, x)
 
 
-def keep_real(values, vectors):
-    """The eigenvectors that have a real eigenvalue."""
-    return vectors[:, np.isreal(values)].real
+def largest(values, vectors):
+    """The eigenvector with the largest eigenvalue, as a 3 by 1 matrix."""
+    return vectors[:, [np.argmax(values.real)]].real
 
 
 def is_circle(model):
@@ -716,12 +715,224 @@ ransac_errors(EllipseModel)
 (sec-em-fix)=
 ## 5. The fixes
 
-`FixedEllipseModel` has the two changes. The remaining lines do the same calculation as
-the class. `keep_real`, from section 4, replaces the check that raises the error: it
-keeps the real eigenvectors. The rule for the selection does not change. It is the rule of Halíř and
-Flusser: calculate $4ac - b^2$ for all the eigenvectors, and keep the one with a positive
-value. A real 3 by 3 matrix has one or three real eigenvalues, so at least one
-remains.
+The fix for the angle is the `arctan2` line from section 2. The fix for the eigenvalues
+has two parts:
+
+- Select the eigenvector with the largest eigenvalue. Use the real part.
+- Fail if $4ac - b^2 < 10^{-6}$ for this vector.
+
++++
+
+(sec-em-largest)=
+### The ellipse has the largest eigenvalue
+
+Multiply $S v = \lambda C v$ by $v^T$:
+
+$$\lambda\,(4ac - b^2) = v^T S v \ge 0 .$$
+
+The right side is the sum of squares. If it is not zero, $\lambda$ and $4ac - b^2$ have
+the same sign. So an ellipse has $\lambda > 0$, and a hyperbola has $\lambda < 0$. From
+Theorem 1 of Fitzgibbon and others, exactly one eigenvalue is positive if $S$ is positive
+definite. So it is the largest, and it is the one for the ellipse.
+
+If all the points are on one ellipse, its eigenvalue is 0 and the two others are
+negative. The ellipse is still the largest. Rounding can make this 0 a small negative
+number, so a test for a *positive* eigenvalue is not safe.
+
+The table compares the largest eigenvalue with the rule $4ac - b^2 > 0$, applied to the
+real eigenvectors. "One ellipse" is the number of sets with one such vector:
+
+```{code-cell} ipython3
+rng = np.random.default_rng(6)
+
+
+def on_hyperbola():
+    t = rng.uniform(-2, 2, 20)
+    return np.c_[rng.choice([-1, 1], 20) * 3 * np.cosh(t), 2 * np.sinh(t)]
+
+
+more_corpora = {name: corpora[name] for name in (
+    'evenly spaced, exact', 'evenly spaced, noise SD 0.1', 'random spacing, exact',
+    '5 random points', '5 points on a parabola')}
+more_corpora['20 random points'] = [rng.random((20, 2)) for _ in range(N_EACH)]
+more_corpora['20 points on a hyperbola'] = [on_hyperbola() for _ in range(N_EACH)]
+
+rows = {}
+for name, sets in more_corpora.items():
+    row = rows[name] = {'one ellipse': 0, 'it has the largest eigenvalue': 0,
+                        'its eigenvalue is < 0': 0, 'largest is complex': 0}
+    for points in sets:
+        values, vectors = np.linalg.eig(reduced_matrix(points)[0])
+        v = vectors.real
+        ellipses = np.flatnonzero(np.isreal(values) & (4 * v[0] * v[2] - v[1]**2 > 0))
+        first = np.argmax(values.real)
+        row['largest is complex'] += not np.isreal(values[first])
+        if len(ellipses) == 1:
+            row['one ellipse'] += 1
+            row['it has the largest eigenvalue'] += ellipses[0] == first
+            row['its eigenvalue is < 0'] += values[ellipses[0]].real < 0
+pd.DataFrame(rows).T.rename_axis(f'data ({N_EACH} sets each)')
+```
+
+If there is one ellipse, it always has the largest eigenvalue. For evenly spaced
+points, the complex pair is the two *smaller* eigenvalues. The largest is real, so the real
+part changes nothing. For points on a parabola, the pair can be the two *largest*.
+
++++
+
+(sec-em-limit)=
+### The limit for $4ac - b^2$
+
+Points on a parabola have no best ellipse (section 3), but rounding can make
+$4ac - b^2$ a small positive number. Then the fit gives a very long ellipse. A limit
+above zero rejects most of these.
+
+A parabola is the limit of longer and longer ellipses. The ellipses in this figure all
+touch the parabola $y = x^2$ at its lowest point, and have the same curvature there. For
+an axis ratio $r$, that needs semi-axes of $r^2 / 2$ and $r / 2$:
+
+```{code-cell} ipython3
+def touching_ellipse(ratio, x):
+    """Height at `x` of the lower half of the ellipse that touches y = x**2 at 0."""
+    major, minor = ratio**2 / 2, ratio / 2
+    u = (x / minor)**2
+    return major * u / (1 + np.sqrt(1 - u))
+
+
+# One hue, light to dark, for increasing ratio.
+RATIO_COLOURS = {5: '#86b6ef', 10: '#2a78d6', 20: '#104281'}
+x_marks = np.linspace(-2, 2, 9)
+fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.6))
+turn = np.linspace(0, 2 * np.pi, 1000)
+x_line = np.linspace(-2.3, 2.3, 300)
+for ratio, colour in RATIO_COLOURS.items():
+    major, minor = ratio**2 / 2, ratio / 2
+    ax.plot(minor * np.sin(turn), major * (1 - np.cos(turn)), color=colour, lw=2,
+            label=f'ellipse, {ratio}:1')
+    ax2.plot(x_line, touching_ellipse(ratio, x_line), color=colour, lw=2)
+x_wide = np.linspace(-15, 15, 300)
+ax.plot(x_wide, x_wide**2, '--', color=C_NOW, lw=2, label='parabola')
+ax2.plot(x_line, x_line**2, '--', color=C_NOW, lw=2)
+ax2.plot(x_marks, x_marks**2, 'o', color=INK, ms=6, mec='white', label='points on the parabola')
+ax.set(xlabel='$x$', ylabel='$y$', xlim=(-32, 32), ylim=(-8, 215), title='Complete ellipses')
+ax2.set(xlabel='$x$', ylabel='$y$', title='The lowest part')
+ax.legend(frameon=False, loc='lower right', fontsize=9)
+ax2.legend(frameon=False, loc='upper center')
+fig.tight_layout()
+```
+
+The axes have different scales, so the ellipses look wider than they are. The ellipse gets
+closer to the points as the ratio increases:
+
+```{code-cell} ipython3
+pd.Series({f'{ratio}:1': np.abs(touching_ellipse(ratio, x_marks) - x_marks**2).max()
+           for ratio in (5, 10, 20, 100, 1600, 10**6)},
+          name='largest distance in y from the points').map('{:.1e}'.format).to_frame()
+```
+
+So for a very long ellipse, rounding is enough to hide the difference.
+
++++
+
+The vector $(a, b, c)$ from `eig` has length 1. So $4ac - b^2$ depends only on the ratio
+of the axes $r$ and the angle. This cell finds the ratio at which it is $10^{-6}$:
+
+```{code-cell} ipython3
+def exact_cond(ratio, degrees):
+    """4ac - b^2 for an ellipse with semi-axes `ratio` and 1; a, b, c has length 1."""
+    cos, sin = np.cos(np.deg2rad(degrees)), np.sin(np.deg2rad(degrees))
+    v = np.array([cos**2 / ratio**2 + sin**2, 2 * cos * sin * (1 / ratio**2 - 1),
+                  sin**2 / ratio**2 + cos**2])
+    return 4 / ratio**2 / (v @ v)
+
+
+LIMIT = 1e-6
+ratios = np.arange(1000, 3000)
+pd.Series({f'{d}°': next(r for r in ratios if exact_cond(r, d) < LIMIT)
+           for d in (0, 15, 30, 45)}, name='smallest ratio that fails').to_frame()
+```
+
+The next table gives the percentage of sets that pass, for the vector with the largest
+eigenvalue and different limits:
+
+```{code-cell} ipython3
+def long_ellipse(ratio):
+    return ellipse_points(rng.uniform(-100, 100, 2), (100, 100 / ratio), rng.uniform(0, 180),
+                          rng.uniform(0, 2 * np.pi, 20))
+
+
+def parabola_20():
+    x = rng.uniform(-1, 1, 20)
+    return np.c_[x, x**2] @ np.linalg.qr(rng.normal(size=(2, 2)))[0]
+
+
+limit_corpora = {'5 points on a parabola': corpora['5 points on a parabola'],
+                 '20 points on a parabola': [parabola_20() for _ in range(N_EACH)]}
+limit_corpora |= {f'20 points on a {ratio}:1 ellipse': [long_ellipse(ratio) for _ in range(N_EACH)]
+                  for ratio in (10, 100, 1000, 10000)}
+
+
+def fitted_cond(points):
+    """4ac - b^2 for the eigenvector with the largest eigenvalue."""
+    a, b, c = largest(*np.linalg.eig(reduced_matrix(points)[0])).ravel()
+    return 4 * a * c - b * b
+
+
+conds = {name: np.array([fitted_cond(points) for points in sets])
+         for name, sets in limit_corpora.items()}
+rows = {name: {f'{limit:g}': 100 * np.mean(values > limit)
+               for limit in (0, 1e-12, 1e-10, 1e-8, LIMIT)} for name, values in conds.items()}
+pd.DataFrame(rows).T.rename_axis('% that pass, for a limit of').round(1)
+```
+
+The next figure shows the same values. On the left, the band is the exact value for an
+ellipse, for all angles. The dots are fits to points on ellipses. On the right are the
+values for points on a parabola, where the exact value is 0:
+
+```{code-cell} ipython3
+fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(10, 4.8), sharey=True,
+                                   width_ratios=[2.2, 1, 1])
+r_line = np.logspace(0, 4.4, 200)
+band = np.array([[exact_cond(ratio, d) for ratio in r_line] for d in (0, 45)])
+ax.fill_between(r_line, *band, color=C_NEW, alpha=0.35, lw=0, label='ellipse, exact')
+for ratio in (10, 100, 1000, 10000):
+    values = conds[f'20 points on a {ratio}:1 ellipse']
+    values = values[values > 0][:200]
+    ax.plot(np.full(len(values), ratio), values, 'o', color=C_NEW, ms=3,
+            label='ellipse, fitted' if ratio == 10 else None)
+ax.set(xscale='log', yscale='log', ylim=(1e-18, 10), xlabel='axis ratio of the ellipse',
+       ylabel='$4ac - b^2$', title='Points on an ellipse')
+bins = np.logspace(-18, 1, 39)
+for panel, n_points in [(ax2, 5), (ax3, 20)]:
+    values = conds[f'{n_points} points on a parabola']
+    panel.hist(values[values > 0], bins=bins, orientation='horizontal', color=C_NOW,
+               edgecolor='white', lw=0.5)
+    panel.set(xlabel=f'sets, of {N_EACH}', title=f'{n_points} points on\na parabola')
+    panel.text(0.97, 0.02, f'not shown:\n{np.sum(values <= 0)} at or below 0', ha='right',
+               va='bottom', transform=panel.transAxes, color=INK, fontsize=8)
+for panel in (ax, ax2, ax3):
+    panel.axhspan(1e-18, LIMIT, color=GRID, alpha=0.5, lw=0, zorder=0)
+    panel.axhline(LIMIT, color=INK, lw=1.2, ls='--')
+ax.text(1.2, LIMIT / 2, 'limit: the fit fails below this line', color=INK, va='top')
+ax.legend(frameon=False, loc='lower left')
+fig.tight_layout()
+```
+
+The limit is between the 1000:1 ellipses and most of the parabolas. It also rejects the
+10000:1 ellipses. For 20 points on a parabola, many values are only a little below the
+limit, so a much smaller limit does not reject them. Some of the sets of five points on a parabola are above the limit, and
+these still give an ellipse.
+
+No limit is perfect. A very long ellipse fits points on a parabola almost exactly, so
+rounded points do not show which one they came from. The limit $10^{-6}$ is a choice: it
+rejects most of the parabolas, and keeps ellipses with a ratio of up to about 1600.
+
++++
+
+### The code
+
+`FixedEllipseModel` has these changes. The remaining lines do the same calculation as the
+class.
 
 ```{code-cell} ipython3
 def raise_if_complex(values, vectors):
@@ -732,8 +943,9 @@ def raise_if_complex(values, vectors):
 
 
 class FixedEllipseModel(EllipseModel):
-    select = staticmethod(keep_real)
+    select = staticmethod(largest)
     angle = staticmethod(angle_fixed)
+    limit = LIMIT
     use_solve = False
 
     def _estimate(self, data, warn_only=True):
@@ -743,7 +955,7 @@ class FixedEllipseModel(EllipseModel):
             return 'Singular matrix from estimation'
         vectors = self.select(*np.linalg.eig(M))
         cond = 4 * vectors[0] * vectors[2] - vectors[1] ** 2
-        v = vectors[:, cond > 0]
+        v = vectors[:, cond > self.limit]
         if v.shape[1] != 1:
             return 'Eigenvector constraints not met'
         a, b, c = v.ravel()
@@ -766,9 +978,10 @@ class FixedEllipseModel(EllipseModel):
 
 
 class CopyOfPresentModel(FixedEllipseModel):
-    """The same code, without the two changes."""
+    """The same code, without the changes."""
     select = staticmethod(raise_if_complex)
     angle = staticmethod(angle_now)
+    limit = 0
 ```
 
 First, check the copy. Without the changes, it must give the results of the class:
@@ -828,12 +1041,17 @@ def change(r1, r2, points):
         return 'angle corrected'
     if r1[1] and r2[1] and is_circle(r1[1]) and np.allclose(params(r1[1])[:4], params(r2[1])[:4]):
         return 'circle, angle only'
+    if r1[1] and not r2[1]:
+        return 'fit, now a failed fit'
+    if r2[1] and not r1[1]:
+        return 'failed fit, now a fit'
     return 'other'
 
 
 changes = {name: pd.Series([change(*rs) for rs in zip(before[name], after[name], corpora[name])]
                            ).value_counts() for name in corpora}
 columns = ['no change', 'angle corrected', 'error, now a fit', 'error, now a failed fit',
+           'fit, now a failed fit', 'failed fit, now a fit',
            'circle, angle only', 'other']
 pd.DataFrame(changes).T.reindex(columns=columns).fillna(0).astype(int).rename_axis(
     f'data ({N_EACH} sets each)')
@@ -841,6 +1059,30 @@ pd.DataFrame(changes).T.reindex(columns=columns).fillna(0).astype(int).rename_ax
 
 For a circle, the angle has no meaning. The two formulas can give different angles for
 one.
+
+The points on the grid also show fits that now fail, and failed fits that now give an
+ellipse. This cell divides these samples by the conics through the five points:
+
+```{code-cell} ipython3
+def conics_through(points):
+    """Say if one conic goes through five points, and if it is a parabola."""
+    x, y = ((points - points.mean(axis=0)) / points.std()).T
+    sizes = np.linalg.svd(np.c_[x**2, x * y, y**2, x, y, np.ones(5)], compute_uv=False)
+    if sizes[-1] < 1e-10 * sizes[0]:
+        return 'more than one conic'
+    return 'a parabola' if abs(discriminant(points)) < LIMIT else 'one other conic'
+
+
+name = '5 points on a 10 by 10 grid'
+samples = pd.DataFrame([(change(*rs), conics_through(rs[2]))
+                        for rs in zip(before[name], after[name], corpora[name])],
+                       columns=['change', 'conics through the points'])
+keep = samples['change'].isin(['fit, now a failed fit', 'failed fit, now a fit'])
+pd.crosstab(*samples[keep].values.T, rownames=['change'], colnames=['conics through the points'])
+```
+
+None of these samples has one clear ellipse. In most of them, a point occurs twice or
+more, so more than one conic goes through the points.
 
 +++
 
@@ -870,6 +1112,37 @@ print(f'lost {n_lost} of {n_clear} clear ellipses')
 
 +++
 
+### Drop the complex pair
+
+Keep the eigenvectors with a real eigenvalue, then use the rule $4ac - b^2 > 0$. Complex
+eigenvalues of a real matrix come in pairs, so at least one of the three is real:
+
+```{code-cell} ipython3
+def keep_real(values, vectors):
+    """The eigenvectors that have a real eigenvalue."""
+    return vectors[:, np.isreal(values)].real
+
+
+class KeepRealModel(FixedEllipseModel):
+    select = staticmethod(keep_real)
+    limit = 0
+
+
+kept = {name: [try_fit(KeepRealModel, points) for points in sets]
+        for name, sets in corpora.items()}
+pd.DataFrame({name: {
+    'different result': sum(not same(r1, r2) for r1, r2 in zip(after[name], kept[name])),
+    'fits, largest eigenvalue': sum(s == 'ok' for s, _ in after[name]),
+    'fits, drop the pair': sum(s == 'ok' for s, _ in kept[name])}
+    for name in corpora}).T.rename_axis(f'data ({N_EACH} sets each)')
+```
+
+This also repairs the bug. It gives more fits for points on a parabola, because it has no
+limit. The reader must also think about complex pairs to follow the code. The largest
+eigenvalue always gives one vector, so the code has less to check.
+
++++
+
 ### Use `solve` in place of `inv`
 
 This can make $M$ more accurate, but it cannot separate two eigenvalues that are equal.
@@ -892,17 +1165,16 @@ Issue 7013 suggests this. The two vectors of a complex pair have the same real p
 either both pass the test $4ac - b^2 > 0$, and the fit fails, or neither does:
 
 ```{code-cell} ipython3
-class RealPartModel(FixedEllipseModel):
+class RealPartModel(KeepRealModel):
     select = staticmethod(lambda values, vectors: vectors.real)
 
 
 different = sum(not same(r, try_fit(RealPartModel, points))
-                for name in corpora for r, points in zip(after[name], corpora[name]))
+                for name in corpora for r, points in zip(kept[name], corpora[name]))
 print(f'differs from keep_real: {different} of {N_EACH * len(corpora)}')
 ```
 
-The results are the same here. `keep_real` is easier to justify, because it does not
-use the real part of a vector that is not an eigenvector.
+The results are the same here as for `keep_real`.
 
 +++
 
@@ -981,6 +1253,8 @@ def best_ellipse(R, vectors):
 
 
 class InverseModel(FixedEllipseModel):
+    limit = 0
+
     @staticmethod
     def candidates(R):
         return from_inverse(R)
@@ -1031,7 +1305,7 @@ pd.DataFrame(rows).T.rename_axis('five points on')
 Each problem fails where the other works. The two together work for both.
 
 This method never makes a complex number, so it also repairs issue 7013. For points on a
-parabola it gives a very long ellipse, not a failed fit:
+parabola, without the limit, it gives a very long ellipse:
 
 ```{code-cell} ipython3
 parabola_fits = [try_fit(QRModel, points)[1] for points in corpora['5 points on a parabola']]
@@ -1057,7 +1331,7 @@ def seconds(function, points, repeats):
 
 
 def with_eig(points):
-    return keep_real(*np.linalg.eig(reduced_matrix(points)[0]))
+    return largest(*np.linalg.eig(reduced_matrix(points)[0]))
 
 
 def with_qr(points):
@@ -1148,7 +1422,7 @@ from the two fixes above, because it changes the results for `float32` points.
 | Typical data | pixels that are symmetric about a diagonal | evenly spaced exact points; five points near a parabola |
 | Effect | the axes are exchanged, with only a warning | `ValueError`, which also stops `ransac` |
 | Cause | `arctan` loses the sign | rounding makes an equal pair complex |
-| Fix | `arctan2(-2b, c - a)` | keep the real eigenvectors |
+| Fix | `arctan2(-2b, c - a)` | select the largest eigenvalue; fail if $4ac - b^2 < 10^{-6}$ |
 
 +++
 
@@ -1158,6 +1432,8 @@ from the two fixes above, because it changes the results for `float32` points.
   more than one ellipse.
 - A test of the eigenvalues needs many evenly spaced ellipses. Rounding decides which
   ones fail, so one ellipse can pass on a different computer without the fix.
+- A test of the limit can use one ellipse on each side of it, such as ratios of 1000 and
+  2500.
 
 +++
 
@@ -1166,5 +1442,7 @@ from the two fixes above, because it changes the results for `float32` points.
 - All results are from one computer and one version of NumPy. The counts can be
   different on others.
 - The data are synthetic.
-- The second fix does not make the fit more accurate. It only stops the error.
+- The second fix does not make the fit more accurate. It stops the error, and rejects very
+  long ellipses.
+- The limit $10^{-6}$ comes from tests with `float64` points. It is not a derived value.
 - The two fixes do not change the `float32` problem of section 7.
