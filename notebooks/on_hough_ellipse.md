@@ -17,6 +17,7 @@ https://github.com/scikit-image/scikit-image/pull/8491 | Proposes a new voting r
 :::
 
 :::{changelog}
+2026-12-31 | claude-code:claude-opus-5-6 | Take the pair with the most votes as the method of the paper, not the first pair with enough votes
 2026-12-31 | claude-code:claude-opus-5-6 | Start from the paper and an implementation of it; compare scikit-image with that; add PR 8491; link to the test images of the paper
 2026-12-22 | claude-code:claude-opus-5-6 | Create workbook
 :::
@@ -186,6 +187,27 @@ These are the steps in section 4 of the paper, in our words:
 
 +++
 
+(sec-best-pair)=
+### The pair with the most votes
+
+As written, step 10 accepts the *first* pair with enough votes. The result then depends
+on the threshold and on the order of the pixels. The results in the paper do not agree
+with this. [](./on_xie_ji_figures.md) draws the test images of the paper again. In three
+of them, with ten ellipses, the pair with the *most* votes gives every detected value in
+the paper. The first pair does not, in the image and at the thresholds tested there
+([](#sec-xj-first)).
+
+So this notebook takes the method to be:
+
+1. Count the votes for every pair of pixels in the list.
+2. Take the pair with the most votes. If it does not have enough votes, stop.
+3. Output its ellipse, and remove the pixels of that ellipse from the list.
+4. Go back to 1.
+
+This is our reading. The paper does not say it.
+
++++
+
 (sec-paper)=
 ### What the paper leaves open
 
@@ -196,6 +218,7 @@ These are the steps in section 4 of the paper, in our words:
 | How wide is a bin? | nothing; the votes are for a length | equal bins in $b$, 1 pixel wide |
 | Which value in the bin is $b$? | nothing | the centre of the bin |
 | Which pixels are "on" a detected ellipse? | nothing | those within 1.5 pixels of the curve |
+| Which pair is accepted? | the first with enough votes | the one with the most votes ([](#sec-best-pair)) |
 
 The second question matters. Step 4 limits the distance between two ends of an
 axis. Step 6 limits a distance from the centre. If both limits are the same number,
@@ -232,8 +255,30 @@ def third_pixels(points, p1, p2):
     return d, np.where((below > 0) & (cos2 < 1), b2, np.nan)
 ```
 
-`xie_ji` follows the steps. Each pair is used once, because the order of its two
-pixels has no effect on the ellipse.
+`best_pair` does steps 3 to 10 for every pair, and keeps the pair with the most votes.
+Each pair is used once, because the order of its two pixels has no effect on the ellipse.
+
+```{code-cell} ipython3
+def best_pair(points, *, least_pair, least_d=0, bin_width=1):
+    """The ellipse with the most votes, from all pairs of `points`."""
+    best = {'votes': 0}
+    for p1, p2 in itertools.combinations(points, 2):             # steps 3 and 4
+        centre, a, theta = pair_geometry(p1, p2)                 # step 5
+        if not 2 * a > least_pair:                               # step 4
+            continue
+        d, b2 = third_pixels(points, p1, p2)                     # step 7
+        may_vote = (d > least_d) & (d < a) & np.isfinite(b2)     # step 6, section 3
+        if may_vote.sum() <= best['votes']:                      # It cannot win.
+            continue
+        b = np.sqrt(b2[may_vote])
+        votes = np.bincount((b / bin_width).astype(int))         # steps 8 and 9
+        if votes.max() > best['votes']:                          # step 10
+            best = {'votes': votes.max(), 'ci': centre[0], 'cj': centre[1], 'a': a,
+                    'b': (votes.argmax() + 0.5) * bin_width, 'theta': theta}
+    return best
+```
+
+`xie_ji` detects an ellipse, removes its pixels, and starts again:
 
 ```{code-cell} ipython3
 def on_ellipse(points, centre, a, b, theta, tolerance=1.5):
@@ -243,36 +288,28 @@ def on_ellipse(points, centre, a, b, theta, tolerance=1.5):
     return apart.min(axis=1) <= tolerance
 
 
-def xie_ji(image, *, least_pair, least_votes, least_d=0, bin_width=1):
-    """Ellipses in `image`, by the steps of Xie and Ji (2002)."""
+def without(points, found):
+    """The points that are not on the ellipse in `found`."""
+    centre = found['ci'], found['cj']
+    return points[~on_ellipse(points, centre, found['a'], found['b'], found['theta'])]
+
+
+def xie_ji(image, *, least_votes, **choices):
+    """Ellipses in `image`, by the method of Xie and Ji (2002)."""
     points = np.argwhere(image).astype(float)                    # step 1
-    present = np.ones(len(points), dtype=bool)
     ellipses = []
-    for first, second in itertools.combinations(range(len(points)), 2):
-        if not (present[first] and present[second]):
-            continue
-        p1, p2 = points[first], points[second]                   # step 3
-        centre, a, theta = pair_geometry(p1, p2)                 # step 5
-        if not 2 * a > least_pair:                               # step 4
-            continue
-        d, b2 = third_pixels(points[present], p1, p2)            # step 7
-        may_vote = (d > least_d) & (d < a) & np.isfinite(b2)     # step 6, section 3
-        if not may_vote.any():
-            continue
-        b = np.sqrt(b2[may_vote])
-        votes = np.bincount((b / bin_width).astype(int))         # steps 8 and 9
-        best = votes.argmax()                                    # step 10
-        if votes[best] > least_votes:
-            b_best = (best + 0.5) * bin_width
-            ellipses.append({'votes': votes[best], 'ci': centre[0], 'cj': centre[1],
-                             'a': a, 'b': b_best, 'theta': theta})   # step 11
-            present &= ~on_ellipse(points, centre, a, b_best, theta)  # step 12
-    return pd.DataFrame(ellipses)
+    while True:
+        found = best_pair(points, **choices)
+        if found['votes'] <= least_votes:                        # step 10
+            return pd.DataFrame(ellipses)
+        ellipses.append(found)                                   # step 11
+        points = without(points, found)                          # step 12
 ```
 
 ### Two ellipses
 
-The test image has two ellipses, and 1% of all pixels are noise:
+The test image has two ellipses, and 1% of all pixels are noise. The true semi-axes are
+20 and 10, and 16 and 12:
 
 ```{code-cell} ipython3
 TRUE_PAIR = [((28, 25), 20, 10, 0.4), ((30, 62), 16, 12, -0.6)]
@@ -280,49 +317,47 @@ two_image = np.random.default_rng(1).random((60, 90)) < 0.01
 for truth in TRUE_PAIR:
     two_image |= ellipse_image(two_image.shape, *truth)
 
-found_by_votes = {n: xie_ji(two_image, least_pair=12, least_votes=n) for n in (20, 32)}
-assert len(found_by_votes[32]) == 2
-found_by_votes[32].round(2)
+two_found = xie_ji(two_image, least_pair=12, least_votes=20)
+assert len(two_found) == 2
+two_found.round(2)
 ```
+
+It finds the two ellipses, and stops. These are the pixels in the list at each round, with
+the best ellipse of that round:
 
 ```{code-cell} ipython3
-fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.3))
-points = np.argwhere(two_image)
-for ax, (least_votes, found) in zip(axes, found_by_votes.items()):
-    ax.scatter(points[:, 1], points[:, 0], s=5, marker='s', color=MUTED)
-    for row in found.itertuples():
-        curve = ellipse_points((row.ci, row.cj), row.a, row.b, row.theta)
-        ax.plot(curve[:, 1], curve[:, 0], color=C_TWO, linewidth=1.5)
+fig, axes = plt.subplots(1, 3, figsize=(9.6, 2.6))
+points = np.argwhere(two_image).astype(float)
+round_votes = []
+for number, ax in enumerate(axes, 1):
+    found = best_pair(points, least_pair=12)
+    round_votes.append(int(found['votes']))
+    enough = found['votes'] > 20
+    ax.scatter(points[:, 1], points[:, 0], s=4, marker='s', color=MUTED)
+    curve = ellipse_points((found['ci'], found['cj']), found['a'], found['b'], found['theta'])
+    ax.plot(curve[:, 1], curve[:, 0], color=C_ONE if enough else C_TWO, linewidth=1.5,
+            linestyle='-' if enough else '--')
     ax.set(aspect='equal', xticks=[], yticks=[], xlim=(-1, 90), ylim=(60, -1),
-           title=f'least_votes = {least_votes}: {len(found)} detected')
+           title=f"round {number}: {found['votes']} votes, " + ('detected' if enough else 'stop'))
     for spine in ax.spines.values():
         spine.set_visible(False)
+    points = without(points, found)
 fig.tight_layout()
+print('votes in each round:', round_votes)
 ```
 
-The true semi-axes are 20 and 10, and 16 and 12. With `least_votes=32`, it finds the
-two ellipses and stops, but the first is almost 4 pixels too long in $a$. With
-`least_votes=20`, it also detects false ellipses.
-
-The cause is step 10. It accepts the *first* pair with enough votes, not the pair
-with the most. For the ellipse on the left, a later pair has 56 votes, and semi-axes
-of 20.6 and 9.5 ([](#sec-all-pairs)). Step 12 can then remove pixels that belong to a
-true ellipse. So the result depends on the threshold and on the order of the
-pixels.
-
-[](./on_xie_ji_figures.md) draws the test images of the paper. There, the pair with the
-most votes gives the detected values in the paper, and the first pair does not. So the
-authors probably did not use step 10 as they wrote it.
+The two ellipses have many more votes than the best pair of noise pixels. So any threshold
+between those numbers gives the same two ellipses.
 
 +++
 
 (sec-all-pairs)=
 ### The votes for every pair
 
-The sections below compare rules for the votes. For that, the order of detection
-must not matter. `detect` gives the votes for *every* pair, removes nothing, and
-sorts the result, most votes first. It calls the same two functions, and it takes
-each choice as an argument:
+The sections below compare rules for the votes. `detect` does one round. It gives the
+votes for *every* pair, and sorts them, most votes first. So the first row is the ellipse
+that the method detects first. `detect` uses the same two functions, and it takes each
+choice as an argument:
 
 - `min_length`: least distance between the two pixels of a pair;
 - `d_min`: a voting pixel must be further than this from the centre;
@@ -375,20 +410,26 @@ def detect(image, *, min_length, d_min=0, d_max='a', bins='b', width=1,
         'votes', ascending=False, kind='stable', ignore_index=True)
 ```
 
-The defaults are the choices of [](#sec-paper). Check them against `xie_ji`. The
-first ellipse that `xie_ji` detects comes before any pixel is removed, so `detect`
-must have the same row:
+The defaults are the choices of [](#sec-paper). Check them against `xie_ji`, for the two
+rounds that detect an ellipse:
 
 ```{code-cell} ipython3
-table = detect(two_image, min_length=12, threshold=32)
-first_found = found_by_votes[32].iloc[0]
-same = (np.isclose(table['ci'], first_found['ci']) & np.isclose(table['cj'], first_found['cj'])
-        & np.isclose(table['a'], first_found['a']) & np.isclose(table['theta'], first_found['theta']))
-assert same.sum() == 1
-np.testing.assert_allclose(table.loc[same, ['votes', 'b']].iloc[0], first_found[['votes', 'b']])
-assert table.loc[0, 'votes'] == 56
-table.head(3).round(2)
+image = two_image.copy()
+for number in range(2):
+    table = detect(image, min_length=12)
+    assert table.loc[0, 'votes'] > table.loc[1, 'votes']   # One pair is the best.
+    expected = two_found.iloc[number]
+    np.testing.assert_allclose(table.loc[0, ['votes', 'ci', 'cj', 'a', 'b']].astype(float),
+                               expected[['votes', 'ci', 'cj', 'a', 'b']].astype(float))
+    remaining = without(np.argwhere(image).astype(float), expected).astype(int)
+    image = np.zeros_like(image)
+    image[tuple(remaining.T)] = True
+detect(two_image, min_length=12).head(3).round(2)
 ```
+
+The best three rows are all for the same ellipse. [](#sec-removal) looks at this.
+
++++
 
 (sec-skimage)=
 ## 3. How scikit-image differs
@@ -401,7 +442,7 @@ table.head(3).round(2)
 | 8 | equal bins in $b$ | equal bins in $b^2$ | [](#sec-thin) |
 | 10 | centre of the best bin | lower edge of the best bin | [](#sec-lower-edge) |
 | 11 | $a$ is the semi-axis along the pair | exchanges `a` and `b` for some angles | [](#sec-exchange) |
-| 12 | remove the pixels of the ellipse | remove nothing | [](#sec-removal) |
+| 10 to 14 | output the best pair, remove its pixels, and count again | output every pair with enough votes, in the order of the pixels | [](#sec-removal) |
 
 +++
 
@@ -726,21 +767,46 @@ The documentation calls `a` the major axis.
 +++
 
 (sec-removal)=
-### Nothing is removed
+### It returns every pair, not the best one
 
-`hough_ellipse` returns every pair that has enough votes, and removes no pixels.
-One ellipse therefore gives many results. With the same threshold for both:
+`hough_ellipse` does one round. It returns every pair with more votes than the threshold,
+in the order of the pixels, and removes nothing. One ellipse therefore gives many results.
+With the same threshold for both:
 
 ```{code-cell} ipython3
 one_image = ellipse_image((44, 48), (21, 23), 14, 7, 0.3)
 all_pairs = hough_ellipse(one_image, threshold=20, accuracy=3, min_size=6)
 one_by_one = xie_ji(one_image, least_pair=6, least_votes=20)
+assert len(one_by_one) == 1
 print(f'hough_ellipse: {len(all_pairs)} results | xie_ji: {len(one_by_one)}')
+print('position of the result with the most votes:', all_pairs['accumulator'].argmax() + 1)
 ```
 
-This is a choice, not a bug. The user can sort the results by votes and take the
-best, which avoids the dependence on order in [](#sec-implementation). But the
-user must also separate one ellipse from the next.
+The scikit-image gallery sorts the results by votes and takes the last. That is the first
+round of the method. For a second ellipse, the next result is not enough. Use the image
+with two ellipses, and the choices of [](#sec-paper) for the votes:
+
+```{code-cell} ipython3
+table = detect(two_image, min_length=12, threshold=20)
+to_centre = [np.hypot(table['ci'] - ci, table['cj'] - cj) for (ci, cj), *_ in TRUE_PAIR]
+nearest = np.argmin(to_centre, axis=0)
+near = np.min(to_centre, axis=0) < 3
+assert nearest[0] == 0 and near[0]
+first_of_second = int(np.flatnonzero((nearest == 1) & near)[0]) + 1
+print(f'{len(table)} results; the second ellipse is first at position {first_of_second}')
+```
+
+All the results before that one are for the first ellipse again:
+
+```{code-cell} ipython3
+pd.Series({'near the first ellipse': int((near & (nearest == 0))[:first_of_second - 1].sum()),
+           'not near an ellipse': int((~near)[:first_of_second - 1].sum())},
+          name='results before the second ellipse').to_frame()
+```
+
+The documentation does not promise one result for each ellipse, or a sorted result. So
+this is a missing part of the method, and not a wrong answer. The user must do the removal
+and the next round.
 
 +++
 
@@ -782,7 +848,8 @@ root of the bin width in $b^2$. It is the width in $b$ of the first bin only
 ## 4. From scikit-image to the paper, on 30 images
 
 The corpus has 5 ellipses at 6 angles, without noise and with 2% of all pixels
-set at random. A best result is correct if it is close to the ellipse in the image.
+set at random. The best result is the pair with the most votes. It is the first ellipse
+that the method detects. It is correct if it is close to the ellipse in the image.
 
 ```{code-cell} ipython3
 SHAPE = (52, 56)
@@ -1180,6 +1247,10 @@ correction. Make these changes together:
 - the bins are equal in $b$, with width `accuracy`;
 - $b$ is the centre of the best bin.
 
+The other missing part of the method is separate: `skimage2` can sort the results by votes,
+or return one result for each ellipse ([](#sec-removal)). The three corrections do not
+need it. Each round after the first counts the votes again, for the pixels that remain.
+
 Do not:
 
 - apply $0 < d < a$ alone ([](#sec-hough-corpus));
@@ -1225,6 +1296,7 @@ for ellipses of this size.
 | false thin ellipses win | bins equal in $b^2$ are wide near $b = 0$ | bins equal in $b$ | [](#sec-thin) |
 | $b$ is too small by about half a bin | the lower edge of the bin is returned | return the centre | [](#sec-lower-edge) |
 | `a` is shorter than `b` on output | `a` and `b` are exchanged for some angles | do not exchange them | [](#sec-exchange) |
+| many results for one ellipse, in no useful order | no best pair, and no removal | sort by votes; or remove pixels and count again | [](#sec-removal) |
 | `min_size`, `max_size` and `accuracy` do not mean what the documentation says | mixed lengths, semi-axes and squares | correct the documentation or the code | [](#sec-parameters) |
 
 Limits:
@@ -1235,6 +1307,7 @@ Limits:
 - The rules, and the pull requests, were tested with `detect`, not with their
   compiled code. `detect` differs from the compiled `hough_ellipse` for a few pairs
   in each hundred ([](#sec-hough-helpers)).
-- `xie_ji` is our reading of the paper. [](#sec-paper) lists the choices that the
-  paper does not settle.
+- `xie_ji` is our reading of the paper. It takes the pair with the most votes, and the
+  paper says the first with enough votes ([](#sec-best-pair)). [](#sec-paper) lists the
+  choices that the paper does not settle.
 - Not tested: the time that the new rule takes in compiled code.
