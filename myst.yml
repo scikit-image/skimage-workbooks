@@ -10,6 +10,7 @@ project:
     - file: index.md
     - title: scikit-image
       children:
+        - file: notebooks/on_xie_ji_figures.md
         - file: notebooks/on_hough_ellipse.md
         - file: notebooks/on_hessian_gold_standards.md
         - file: notebooks/on_pyramid_laplacian.md
