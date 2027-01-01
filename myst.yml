@@ -10,6 +10,7 @@ project:
     - file: index.md
     - title: scikit-image
       children:
+        - file: notebooks/on_ellipse_accuracy.md
         - file: notebooks/on_ellipse_model.md
         - file: notebooks/on_xie_ji_figures.md
         - file: notebooks/on_hough_ellipse.md

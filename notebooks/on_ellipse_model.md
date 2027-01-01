@@ -17,6 +17,7 @@ https://github.com/scikit-image/scikit-image/issues/2646 | A different angle pro
 :::
 
 :::{changelog}
+2027-01-01 | claude-code:claude-opus-5-6 | Correct the cause of the `float32` errors in §7
 2026-12-31 | claude-code:claude-opus-5-6 | Create workbook
 :::
 
@@ -1357,8 +1358,10 @@ one fit.
 (sec-em-float32)=
 ## 7. A related problem: `float32` points
 
-For `float32` points, the class forms $S$ in `float32`. This squares the numbers, and
-loses about half of the digits if the points are on a short arc. QR does not form $S$. This
+For `float32` points, the class calculates $S$ in `float32`. One step removes the parts that
+$x$, $y$ and 1 can explain. If the points are on a short arc, this step subtracts large,
+almost equal numbers, and loses many digits. QR does not have this subtraction.
+[](./on_ellipse_accuracy.md#sec-ea-cause) measures the loss. This
 table uses the released class. The points are on exact ellipses, then rounded to
 `float32`. The reference is a fit of the same `float32` points in `float64`:
 
@@ -1408,8 +1411,9 @@ for arc in (360, 90, 60, 30, 20):
 pd.DataFrame(rows).set_index('arc (degrees)')
 ```
 
-In `float64`, both methods are accurate enough. So conversion of the points to `float64`
-is the simplest repair for this problem, and it does not need QR. It is a separate change
+In `float64`, both methods are accurate enough for these arcs.
+[](./on_ellipse_accuracy.md) shows shorter arcs, where the present method fails. So conversion of the points to `float64`
+is the simplest repair for `float32` points, and it does not need QR. It is a separate change
 from the two fixes above, because it changes the results for `float32` points.
 
 +++
